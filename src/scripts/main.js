@@ -8,12 +8,12 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const HIDDEN_FROM_GRID = ['docencia', 'helena-3d'];
-const TOP_ORDER = ['titanic', 'engefril'];
+const TOP_ORDER = ['titanic', 'formigueiro', 'engefril'];
 const topRank = id => { const i = TOP_ORDER.indexOf(id); return i < 0 ? TOP_ORDER.length : i; };
 
 /* ---------- Imagens ---------- */
 const m = (proj, id) => media[proj]?.[id];
-const objPos = { center: '50% 50%', top: '50% 0%', left: '0% 50%', right: '100% 50%' };
+const objPos = { center: '50% 50%', top: '50% 0%', left: '0% 50%', right: '100% 50%', 'top-left': '0% 0%' };
 function picture(md, alt, { eager = false } = {}) {
   return md.thumb ? `<picture><source srcset="${md.thumb}.webp" type="image/webp"><img src="${md.thumb}.jpg" alt="${esc(alt)}" width="800" height="600" ${eager ? '' : 'loading="lazy"'} decoding="async" style="object-position:${objPos[md.pos] || '50% 50%'}"></picture>` : `<img src="${md.full}" alt="${esc(alt)}" ${eager ? '' : 'loading="lazy"'} decoding="async" style="object-position:${objPos[md.pos] || '50% 50%'}">`;
 }
@@ -62,7 +62,7 @@ function cardHtml(p, i) {
 
 const gridProjects = () => projects
   .filter(p => !HIDDEN_FROM_GRID.includes(p.id))
-  // Titanic abre a grade e o ENGEFRIL 3D vem logo depois; o resto segue a ordem de projects.js.
+  // Titanic abre a grade, seguido do Meu, Formigueiro e do ENGEFRIL 3D; o resto segue a ordem de projects.js.
   .sort((a, b) => topRank(a.id) - topRank(b.id));
 
 function renderCards() {
@@ -95,7 +95,7 @@ function layoutGrid(cat) {
     const featured = cat === 'all' && p.featured;
     card.classList.toggle('is-featured', featured);
     card.classList.remove('span-3', 'is-wide', 'is-flip');
-    // Titanic e ENGEFRIL 3D sempre com a imagem à esquerda; os demais destaques alternam depois deles.
+    // Titanic, Meu, Formigueiro e ENGEFRIL 3D sempre com a imagem à esquerda; os demais destaques alternam depois deles.
     if (featured && TOP_ORDER.includes(p.id)) card.classList.remove('is-flip');
     else if (featured) { card.classList.toggle('is-flip', featuredCount % 2 === 0); featuredCount++; }
     else regular.push(card);

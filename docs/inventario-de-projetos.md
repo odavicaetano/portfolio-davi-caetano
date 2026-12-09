@@ -22,6 +22,7 @@ Levantamento feito em 22 e 23/11/2026 para a versão 2.0 do portfólio. Registra
 | REURB: o futuro tem endereço certo | Editorial, apresentação, web | Direção de arte, diagramação e grafismos (ficha técnica) | 2026 | Behance (21/11/2026), versão web | Case completo, 14 imagens | Destaque |
 | QR Studio | Ferramenta web (PWA) | Autoral | 2026 (commits de 17 a 20/11) | Repositório, app publicado | Case completo | Destaque |
 | RMS Titanic 1912 | Experiência 3D (three.js, PWA) | Autoral | 2026 | README, Pages confirmado | Case completo | Destaque |
+| Meu, Formigueiro | Jogo web (Canvas, PWA, Supabase) | Autoral | 2026 | README, jogo aberto em 09/12/2026 | Case completo, logo abaixo do Titanic | Destaque |
 | Helena Antipoff em 3D | Modelo 3D | Colaborativo (FHA e Fab Lab FHA, segundo o briefing) | A confirmar | OBJ enviado | Seção própria com visualizador | Destaque |
 | Estudo da marca de gestão Cohab Minas | Marca | Estudo visual | 2026 (Behance, 24/09) | Behance | Case completo | Normal |
 | Descansos de tela Setembro Amarelo e Azul | Comunicação interna | Criação | 2026 (Behance, 24/09) | Behance | Case completo | Normal |
@@ -70,6 +71,7 @@ Levantamento feito em 22 e 23/11/2026 para a versão 2.0 do portfólio. Registra
 | `campanhas/` | Behance (galerias 256189983 e 256189099). |
 | `qr-studio/` | `Desenvolvi o QR Studio.jpg` (anexo) e captura do app publicado. |
 | `titanic/` | `titanic.png` (anexo) e captura do museu publicado. |
+| `formigueiro/` | `Capa.jpg` (anexo) e capturas do menu e de uma colônia no jogo publicado (09/12/2026). |
 | `assinatura/` | `facilitar a criação de assinaturas institucionais de e-mail.jpg` (anexo) e captura do app publicado. |
 | `engefril/` | Captura do protótipo publicado. |
 | `guia-de-helena/` | `Guia de Helena.jpg` (anexo). |

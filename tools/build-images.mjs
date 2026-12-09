@@ -42,6 +42,9 @@ const list = [
   ['qr-studio', 'editor', C('qr-studio.png'), 'top'],
   ['titanic', 'capa', A('titanic.png'), 'contain'],
   ['titanic', 'museu', C('titanic.png'), 'center'],
+  ['formigueiro', 'capa', A('Capa.jpg'), 'top-left'],
+  ['formigueiro', 'menu', C('formigueiro-menu.png'), 'top'],
+  ['formigueiro', 'jogo', C('formigueiro-jogo.png'), 'center'],
   ['assinatura', 'capa', A('facilitar a criação de assinaturas institucionais de e-mail.jpg'), 'contain'],
   ['assinatura', 'formulario', C('assinatura.png'), 'top'],
   ['engefril', 'capa', C('engefril-capa.webp'), 'left'],
@@ -77,7 +80,7 @@ for (const [proj, id, src, pos] of list) {
   const fullW = Math.min(meta.width, 2200);
   const full = await sharp(src).rotate().resize({ width: fullW, withoutEnlargement: true })
     .flatten({ background: '#0a0a0c' }).jpeg({ quality: 84, mozjpeg: true }).toFile(base + '.jpg');
-  const position = { center: 'centre', top: 'north', left: 'west', right: 'east', contain: 'centre' }[pos];
+  const position = { center: 'centre', top: 'north', left: 'west', right: 'east', 'top-left': 'northwest', contain: 'centre' }[pos];
   // 'contain': peças com texto nas bordas; a imagem inteira entra no 4:3 sobre a cor dominante.
   const dom = pos === 'contain' ? (await sharp(src).stats()).dominant : null;
   const thumb = pos === 'contain'

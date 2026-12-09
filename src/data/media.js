@@ -206,6 +206,29 @@ export default {
       "pos": "center"
     }
   },
+  "formigueiro": {
+    "capa": {
+      "full": "assets/images/formigueiro/capa.jpg",
+      "w": 2200,
+      "h": 1228,
+      "thumb": "assets/images/formigueiro/capa-thumb",
+      "pos": "top-left"
+    },
+    "menu": {
+      "full": "assets/images/formigueiro/menu.jpg",
+      "w": 1440,
+      "h": 900,
+      "thumb": "assets/images/formigueiro/menu-thumb",
+      "pos": "top"
+    },
+    "jogo": {
+      "full": "assets/images/formigueiro/jogo.jpg",
+      "w": 1440,
+      "h": 900,
+      "thumb": "assets/images/formigueiro/jogo-thumb",
+      "pos": "center"
+    }
+  },
   "assinatura": {
     "capa": {
       "full": "assets/images/assinatura/capa.jpg",
