@@ -8,7 +8,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const HIDDEN_FROM_GRID = ['docencia', 'helena-3d'];
-const TOP_ORDER = ['titanic', 'formigueiro', 'engefril'];
+const TOP_ORDER = ['titanic', 'formigueiro'];
 const topRank = id => { const i = TOP_ORDER.indexOf(id); return i < 0 ? TOP_ORDER.length : i; };
 
 /* ---------- Imagens ---------- */
@@ -62,7 +62,7 @@ function cardHtml(p, i) {
 
 const gridProjects = () => projects
   .filter(p => !HIDDEN_FROM_GRID.includes(p.id))
-  // Titanic abre a grade, seguido do Meu, Formigueiro e do ENGEFRIL 3D; o resto segue a ordem de projects.js.
+  // Titanic abre a grade, seguido do Meu, Formigueiro; o resto segue a ordem de projects.js.
   .sort((a, b) => topRank(a.id) - topRank(b.id));
 
 function renderCards() {
@@ -95,7 +95,7 @@ function layoutGrid(cat) {
     const featured = cat === 'all' && p.featured;
     card.classList.toggle('is-featured', featured);
     card.classList.remove('span-3', 'is-wide', 'is-flip');
-    // Titanic, Meu, Formigueiro e ENGEFRIL 3D sempre com a imagem à esquerda; os demais destaques alternam depois deles.
+    // Titanic e Meu, Formigueiro sempre com a imagem à esquerda; os demais destaques alternam depois deles.
     if (featured && TOP_ORDER.includes(p.id)) card.classList.remove('is-flip');
     else if (featured) { card.classList.toggle('is-flip', featuredCount % 2 === 0); featuredCount++; }
     else regular.push(card);

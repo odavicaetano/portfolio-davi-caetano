@@ -245,22 +245,6 @@ export default {
       "pos": "top"
     }
   },
-  "engefril": {
-    "capa": {
-      "full": "assets/images/engefril/capa.jpg",
-      "w": 1672,
-      "h": 941,
-      "thumb": "assets/images/engefril/capa-thumb",
-      "pos": "left"
-    },
-    "inicio": {
-      "full": "assets/images/engefril/inicio.jpg",
-      "w": 1440,
-      "h": 900,
-      "thumb": "assets/images/engefril/inicio-thumb",
-      "pos": "center"
-    }
-  },
   "guia-de-helena": {
     "capa": {
       "full": "assets/images/guia-de-helena/capa.jpg",

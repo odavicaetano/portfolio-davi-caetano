@@ -11,7 +11,7 @@ Levantamento feito em 22 e 23/11/2026 para a versão 2.0 do portfólio. Registra
 | Behance, https://www.behance.net/davicaetano1 | Aberto. 4 projetos visíveis, todos lidos (textos, ferramentas, datas e imagens). |
 | LinkedIn, https://www.linkedin.com/in/davicaetanosilva/ | **Não acessado.** A página pública redirecionou para login. Nenhuma publicação, cargo ou data foi lido diretamente. O que vem do LinkedIn neste site veio dos nomes das fotos enviadas (que são trechos de publicações) ou do briefing. |
 | GitHub, https://github.com/odavicaetano | 4 repositórios públicos lidos via API (descrição, arquivos, README quando existe, histórico de commits, status do GitHub Pages). |
-| Demonstrações publicadas | QR Studio, Gerador de assinatura, RMS Titanic, ENGEFRIL 3D e REURB web abertos e capturados em 22/11/2026. Todos carregaram. |
+| Demonstrações publicadas | QR Studio, Gerador de assinatura, RMS Titanic e REURB web abertos e capturados em 22/11/2026. Todos carregaram. |
 | Anexos (pasta "Portfólio Davi Caetano" e .zip idêntico) | 22 imagens, OBJ da estátua de Helena Antipoff, OBJ + MTL + textura dos óculos. |
 | Histórico de conversas | Não há acesso a conversas de outras sessões ou plataformas. Foram usados apenas os arquivos desta sessão e as anotações locais sobre os projetos Titanic e ENGEFRIL. |
 
@@ -27,7 +27,6 @@ Levantamento feito em 22 e 23/11/2026 para a versão 2.0 do portfólio. Registra
 | Estudo da marca de gestão Cohab Minas | Marca | Estudo visual | 2026 (Behance, 24/09) | Behance | Case completo | Normal |
 | Descansos de tela Setembro Amarelo e Azul | Comunicação interna | Criação | 2026 (Behance, 24/09) | Behance | Case completo | Normal |
 | Gerador de assinatura de e-mail | Ferramenta web | Interface e desenvolvimento | 2026 (commits de 04 a 20/11) | Repositório público (versão de exemplo) | Case completo | Normal |
-| ENGEFRIL 3D | Protótipo 3D | Autoral, sem vínculo com a Engefril | 2026 | README | Case, marcado como protótipo | Normal |
 | Guia de Helena | Educativo | **A confirmar** | A confirmar | 1 imagem enviada; créditos de ilustração citados no briefing | Card com etiqueta "Escopo a confirmar" | Baixa |
 | Eventos e telões na FHA | Eventos, telões | Criar e auxiliar na programação dos telões (legenda da publicação) | Até 2025 | 7 fotos enviadas | Case com pendência de datas | Normal |
 | Aulas e palestras | Docência | Professor e palestrante | 2026 | 8 fotos enviadas, legendas de publicações | Case com pendência de local e data das palestras | Normal |
@@ -73,7 +72,6 @@ Levantamento feito em 22 e 23/11/2026 para a versão 2.0 do portfólio. Registra
 | `titanic/` | `titanic.png` (anexo) e captura do museu publicado. |
 | `formigueiro/` | `Capa.jpg` (anexo) e capturas do menu e de uma colônia no jogo publicado (09/12/2026). |
 | `assinatura/` | `facilitar a criação de assinaturas institucionais de e-mail.jpg` (anexo) e captura do app publicado. |
-| `engefril/` | Captura do protótipo publicado. |
 | `guia-de-helena/` | `Guia de Helena.jpg` (anexo). |
 | `docencia/` | Anexos "professor da turma do Técnico em Multimídia", "Ministrei uma aula sobre Tecnologia e Criatividade na área de Eventos", "Criatividade na Era da Inteligência Artificial Ferramenta ou Muleta (1, 2)", "Inteligência Artificial Expanda sua Criatividade! (1 a 4)". |
 | `fha-eventos/` | Anexos "criar e auxiliar na programação dos telões (1 a 4)", "Hoje encerro minha jornada na Fundação Helena Antipoff (1, 2)", "Foi emocionante e transformador participar de mais uma Trilha Formativa da segunda edição 2025". |

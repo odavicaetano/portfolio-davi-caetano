@@ -47,8 +47,6 @@ const list = [
   ['formigueiro', 'jogo', C('formigueiro-jogo.png'), 'center'],
   ['assinatura', 'capa', A('facilitar a criação de assinaturas institucionais de e-mail.jpg'), 'contain'],
   ['assinatura', 'formulario', C('assinatura.png'), 'top'],
-  ['engefril', 'capa', C('engefril-capa.webp'), 'left'],
-  ['engefril', 'inicio', C('engefril.png'), 'center'],
   ['guia-de-helena', 'capa', A('Guia de Helena.jpg'), 'center'],
   ['docencia', 'turma-multimidia', A('professor da turma do Técnico em Multimídia..jpg'), 'center'],
   ['docencia', 'aula-eventos', A('Ministrei uma aula sobre Tecnologia e Criatividade na área de Eventos..jpg'), 'left'],
