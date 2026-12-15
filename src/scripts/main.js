@@ -58,7 +58,7 @@ function cardHtml(p, i) {
   p.links.filter(l => l.kind !== 'source').forEach(l => actions.push(linkHtml(l)));
   return `<article class="card project-card ${p.featured ? 'is-featured' : ''}" data-id="${p.id}" data-cats="${p.categories.join(' ')}" style="view-transition-name:card-${p.id}">
     ${mediaHtml}
-    <div class="card-body">
+    <div class="card-body"${p.anchor ? '' : ' data-case-body style="cursor:pointer"'}>
       <span class="card-index" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
       <p class="card-kicker">${esc(p.kicker)}</p>
       <h3 class="card-title">${esc(p.title)}</h3>
@@ -85,6 +85,19 @@ function renderCards() {
   const count = $('#projectCount');
   if (count) { const n = projects.filter(p => p.id !== 'docencia').length; count.dataset.to = n; count.textContent = n; }
 }
+
+// Toda a área de texto abre o mesmo case que o link, sem interceptar outras ações.
+grid.addEventListener('click', e => {
+  if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  const body = e.target.closest('[data-case-body]');
+  if (!body || e.target.closest('a, button, input, select, textarea, label, [role="button"], [role="link"], [aria-disabled="true"], [contenteditable]')) return;
+  const selection = window.getSelection();
+  if (selection && !selection.isCollapsed && body.contains(selection.anchorNode)) return;
+  const link = body.querySelector('a[data-case]');
+  if (!link) return;
+  link.focus({ preventScroll: true });
+  link.click();
+});
 
 /* ---------- Layout da grade ----------
    Destaques ocupam a linha inteira e alternam o lado da imagem.
