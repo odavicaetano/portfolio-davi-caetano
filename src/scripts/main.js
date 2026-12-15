@@ -19,7 +19,23 @@ function picture(md, alt, { eager = false } = {}) {
 }
 // Miniaturas da galeria do case: todas na mesma proporção (4:3), a partir das miniaturas geradas;
 // a imagem inteira abre no visualizador.
-const thumbImage = (md, alt) => md.thumb ? picture(md, alt) : `<img src="${md.full}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+// Prévias leves (AVIF, WebP) em 480 e 800 px; o JPEG fica de reserva para navegadores antigos.
+const thumbImage = (md, alt) => md.thumb
+  ? `<picture><source type="image/avif" srcset="${md.thumb}-480.avif 480w, ${md.thumb}.avif 800w" sizes="${GALLERY_SIZES}"><source type="image/webp" srcset="${md.thumb}-480.webp 480w, ${md.thumb}.webp 800w" sizes="${GALLERY_SIZES}"><img src="${md.thumb}.jpg" alt="${esc(alt)}" width="800" height="600" loading="lazy" decoding="async" style="object-position:${objPos[md.pos] || '50% 50%'}"></picture>`
+  : `<img src="${md.full}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+const GALLERY_SIZES = '(max-width: 760px) 50vw, 320px';
+
+// Capas na proporção original, em várias larguras (tools/build-previews.mjs gera os arquivos).
+// O arquivo ampliado (md.full) continua sendo o aberto no visualizador.
+const PREVIEW_WIDTHS = [480, 800, 1200, 1600];
+function responsiveImage(md, alt, { sizes, eager = false, style = '' } = {}) {
+  const base = md.full.replace(/\.jpg$/i, '');
+  const widths = PREVIEW_WIDTHS.filter(w => w <= md.w);
+  const img = `<img src="${md.full}" alt="${esc(alt)}" width="${md.w}" height="${md.h}" ${eager ? '' : 'loading="lazy"'} decoding="async"${style ? ` style="${style}"` : ''}>`;
+  if (!widths.length) return img;
+  const set = ext => widths.map(w => `${base}-w${w}.${ext} ${w}w`).join(', ');
+  return `<picture><source type="image/avif" srcset="${set('avif')}" sizes="${sizes}"><source type="image/webp" srcset="${set('webp')}" sizes="${sizes}">${img}</picture>`;
+}
 const galleryItems = p => p.gallery.map(([id, caption]) => ({ full: m(p.id, id).full, caption, alt: caption }));
 
 /* ---------- Cards ---------- */
@@ -50,7 +66,7 @@ function cardHtml(p, i) {
   const coverCaption = p.gallery.find(g => g[0] === p.cover)?.[1] || p.title;
   const tags = `<div class="tags"><span class="tag tag-${p.status}">${statusLabel[p.status]}</span>${p.period ? `<span class="tag">${esc(p.period)}</span>` : ''}</div>`;
   const mediaHtml = cover
-    ? `<div class="card-media" data-cursor="Ampliar"><button class="img-button" data-gallery="${p.id}" aria-label="Ampliar imagens de ${esc(p.title)}"><img src="${cover.full}" alt="${esc(coverCaption)}" width="${cover.w}" height="${cover.h}" loading="lazy" decoding="async"${cover.pos && cover.pos !== 'center' ? ` style="object-position:${objPos[cover.pos]}"` : ''}></button>${tags}</div>`
+    ? `<div class="card-media" data-cursor="Ampliar"><button class="img-button" data-gallery="${p.id}" aria-label="Ampliar imagens de ${esc(p.title)}">${responsiveImage(cover, coverCaption, { sizes: p.featured ? '(max-width: 1024px) 100vw, 760px' : '(max-width: 760px) 100vw, (max-width: 1024px) 50vw, 420px', style: cover.pos && cover.pos !== 'center' ? `object-position:${objPos[cover.pos]}` : '' })}</button>${tags}</div>`
     : `<div class="card-media ${p.anchorCover ? '' : 'is-placeholder'}">${p.anchorCover ? `<a class="img-button" href="${p.anchor}" aria-label="Ir para o visualizador 3D">${picture(p.anchorCover, 'Renderização do modelo 3D da estátua de Helena Antipoff.')}</a>` : '<span class="placeholder-mark" aria-hidden="true">3D</span>'}${tags}</div>`;
   const actions = [];
   if (p.anchor) actions.push(`<a class="link-action primary" href="${p.anchor}">Abrir visualizador 3D ${icons.case}</a>`);
@@ -223,13 +239,11 @@ function teachingGroup(title, items) {
 }
 
 function caseHtml(p) {
-  const cover = p.cover && m(p.id, p.cover);
   const blocks = Object.entries(p.sections).filter(([k]) => k !== 'papel').map(([k, v]) => `
     <div class="case-block"><h3>${sectionTitles[k] || k}</h3>${Array.isArray(v) ? `<ul>${v.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : `<p>${esc(v)}</p>`}</div>`).join('');
   const aside = [
     p.sections.papel && `<div class="case-block"><h3>Meu papel</h3><p>${esc(p.sections.papel)}</p></div>`,
     p.tools.length && `<div class="case-block"><h3>Ferramentas</h3><ul class="card-tools">${p.tools.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`,
-    p.credits && `<div class="case-block"><h3>Créditos</h3><p>${esc(p.credits)}</p></div>`,
     p.pending && `<div class="case-block"><h3>Pendência</h3><p><span class="tag tag-pending">A confirmar</span> ${esc(p.pending)}</p></div>`,
   ].filter(Boolean).join('');
   const gallery = p.id === 'docencia'
@@ -237,17 +251,20 @@ function caseHtml(p) {
         teachingGroup('Criatividade na Era da Inteligência Artificial: ferramenta ou muleta?', [['palestra-ia-1', 'Palestra sobre criatividade e inteligência artificial'], ['palestra-ia-2', 'Auditório da palestra']])
       }${teachingGroup('Inteligência Artificial: expanda sua criatividade!', [['ia-criatividade-palco', 'Palestra no palco'], ['ia-criatividade-publico', 'Público da palestra'], ['ia-criatividade-grupo', 'Participantes'], ['ia-criatividade-conversa', 'Conversa com o público']])
       }${teachingGroup('Aulas e formação em Multimídia', [['turma-multimidia', 'Turma do Técnico em Multimídia'], ['aula-eventos', 'Aula sobre tecnologia e criatividade em eventos']])}</div>`
-    : p.gallery.length > 1
-      ? `<div><div class="case-block"><h3>Galeria</h3></div><div class="case-gallery">${p.gallery.map(([id, c], i) => `
+    : p.gallery.length === 1
+      // Uma imagem só aparece inteira, sem recorte.
+      ? (([id, c]) => `<div class="case-gallery-wrap"><div class="case-block"><h3>Imagem</h3></div><figure class="case-single"><button class="img-button" data-gallery="${p.id}" data-start="${id}" aria-label="Ampliar imagem: ${esc(c)}">${responsiveImage(m(p.id, id), c, { sizes: '(max-width: 1040px) 100vw, 900px' })}</button><figcaption>${esc(c)}</figcaption></figure></div>`)(p.gallery[0])
+      : p.gallery.length
+        ? `<div class="case-gallery-wrap"><div class="case-block"><h3>Galeria</h3></div><div class="case-gallery">${p.gallery.map(([id, c], i) => `
       <figure><button class="img-button" data-gallery="${p.id}" data-start="${id}" aria-label="Ampliar imagem ${i + 1}: ${esc(c)}">${thumbImage(m(p.id, id), c)}</button><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div></div>`
-      : '';
+        : '';
+  // O case abre direto no conteúdo; a capa fica na galeria, aberta no visualizador.
   return `
-    ${cover ? `<div class="case-hero"><button class="img-button" data-gallery="${p.id}" aria-label="Ampliar capa"><img src="${cover.full}" alt="${esc(p.gallery[0]?.[1] || p.title)}" width="${cover.w}" height="${cover.h}" style="aspect-ratio:${cover.w} / ${cover.h}"></button></div>` : ''}
     <div class="case-body">
       <header class="case-head">
         <p class="card-kicker">${esc(p.kicker)}</p>
         <h2 id="caseTitle">${esc(p.title)}</h2>
-        <div class="tags-row"><span class="tag tag-${p.status}">${statusLabel[p.status]}</span>${p.period ? `<span class="tag">${esc(p.period)}</span>` : ''}</div>
+        <p class="case-meta"><span class="case-status case-status-${p.status}">${statusLabel[p.status]}</span>${p.period ? `<span>${esc(p.period)}</span>` : ''}</p>
         <p class="lead">${esc(p.summary)}</p>
         ${p.links.length ? `<div class="case-links">${p.links.map(caseLinkHtml).join('')}${p.links.some(l => l.kind === 'behance') ? '<button class="btn btn-ghost" type="button" data-close-case><span>Voltar ao portfólio</span></button>' : ''}</div>` : ''}
       </header>
@@ -255,7 +272,27 @@ function caseHtml(p) {
       ${p.video ? `<figure class="case-video"><div class="case-block"><h3>Animação</h3></div><video src="${esc(p.video.src)}" poster="${esc(p.video.poster)}" controls muted loop playsinline preload="none"></video><figcaption>${esc(p.video.caption)}</figcaption></figure>` : ''}
       ${p.palette ? `<div class="case-palette"><div class="case-block"><h3>Paleta cromática</h3></div><ul>${p.palette.map(([n, h]) => `<li><span style="background:${esc(h)}"></span><b>${esc(n)}</b><code>${esc(h)}</code></li>`).join('')}</ul></div>` : ''}
       ${gallery}
+      ${referencesHtml(p.references)}
     </div>`;
+}
+
+/* ---------- Referências e créditos ----------
+   Só aparece quando o projeto tem referências documentadas (campo references em projects.js).
+   Cada grupo reúne itens de mesma natureza; item com href vira link para a fonte original. */
+function referencesHtml(groups) {
+  const list = (groups || []).filter(g => g.items?.length);
+  if (!list.length) return '';
+  const item = it => {
+    const r = typeof it === 'string' ? { text: it } : it;
+    const text = r.href
+      ? `<a href="${esc(r.href)}" target="_blank" rel="noopener">${esc(r.text)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg><span class="sr-only"> (abre em nova aba)</span></a>`
+      : esc(r.text);
+    return `<li>${text}${r.detail ? `<span class="ref-detail">${esc(r.detail)}</span>` : ''}</li>`;
+  };
+  return `<section class="case-refs" aria-labelledby="caseRefsTitle">
+      <h3 id="caseRefsTitle">Referências e créditos</h3>
+      ${list.map(g => `<div class="ref-group"><h4>${esc(g.group)}</h4><ol>${g.items.map(item).join('')}</ol>${g.note ? `<p class="ref-note">${esc(g.note)}</p>` : ''}</div>`).join('')}
+    </section>`;
 }
 
 function openCase(id) {

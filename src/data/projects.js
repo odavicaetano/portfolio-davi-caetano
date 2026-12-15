@@ -15,7 +15,9 @@
 //   gallery     ids das imagens, na ordem do case, com legenda
 //   sections    blocos do case: contexto, desafio, papel, processo, entregas, resultados
 //   tools       ferramentas confirmadas pela fonte citada
-//   credits     créditos de terceiros
+//   references  seção "Referências e créditos" no fim do case, só com o que está documentado no
+//               repositório ou nos materiais do projeto: [{ group, items: [texto | { text, href?, detail? }], note? }]
+//               Sem referências documentadas, deixe o campo fora: a seção não aparece.
 //   links       [{label, href, kind: 'live' | 'code' | 'source' | 'behance'}]
 //               'behance' aparece no card; href vazio mostra o botão como "em breve".
 //               internal: true abre na mesma aba (páginas hospedadas neste portfólio)
@@ -66,8 +68,26 @@ export const projects = [
       ['angulos-referencia', 'Fotografias da escultura física utilizadas como referências de diferentes ângulos.'],
       ['render', 'Renderização tridimensional do projeto.'],
     ],
-    sections: { contexto: 'Localizada em Ibirité (MG), a estátua integra o memorial da Fundação Helena Antipoff e homenageia o legado histórico e educacional da psicóloga e educadora russo-brasileira Helena Antipoff (1892–1974). A reconstrução digital, desenvolvida ao longo de aproximadamente um ano com a FHA e o Fab Lab FHA, busca preservar e ampliar o acesso a esse patrimônio.', papel: 'Participação no processo de reconstrução digital da escultura, utilizando recursos de inteligência artificial e Blender em colaboração com a equipe.', processo: 'Fotografias da estátua original, incluindo vistas frontal, posterior e laterais, serviram como referência para observar proporções, vestimenta e detalhes da escultura. O trabalho combinou recursos de inteligência artificial, modelagem e refinamento no Blender até chegar a um modelo explorável no navegador.', entregas: ['Reconstrução digital da estátua', 'Modelo 3D interativo para exploração no navegador'] },
+    sections: { contexto: 'Localizada em Ibirité (MG), a estátua integra o memorial da Fundação Helena Antipoff e homenageia o legado histórico e educacional da psicóloga e educadora russo-brasileira Helena Antipoff (1892-1974). A reconstrução digital, desenvolvida ao longo de aproximadamente um ano com a FHA e o Fab Lab FHA, busca preservar e ampliar o acesso a esse patrimônio.', papel: 'Participação no processo de reconstrução digital da escultura, utilizando recursos de inteligência artificial e Blender em colaboração com a equipe.', processo: 'Fotografias da estátua original, incluindo vistas frontal, posterior e laterais, serviram como referência para observar proporções, vestimenta e detalhes da escultura. O trabalho combinou recursos de inteligência artificial, modelagem e refinamento no Blender até chegar a um modelo explorável no navegador.', entregas: ['Reconstrução digital da estátua', 'Modelo 3D interativo para exploração no navegador'] },
     tools: ['Blender', 'Inteligência artificial aplicada ao processo de modelagem'],
+    references: [
+      {
+        "group": "Modelo digital",
+        "items": [
+          {
+            "text": "Versão web derivada do arquivo original “Helena Antipoff.obj” (cerca de 500 mil triângulos), simplificada para cerca de 180 mil triângulos, com normais recalculadas e material neutro."
+          },
+          {
+            "text": "meshoptimizer, na simplificação e na compressão do modelo (EXT_meshopt_compression).",
+            "href": "https://github.com/zeux/meshoptimizer"
+          },
+          {
+            "text": "three.js, que exibe o modelo no navegador nos modos Sólido, Malha e Pontos.",
+            "href": "https://threejs.org/"
+          }
+        ]
+      }
+    ],
     links: [{ label: 'Ver localização do memorial', href: 'https://maps.app.goo.gl/kN21edUhq3fEXpi26', kind: 'external' }],
     sources: [],
   },
@@ -105,7 +125,17 @@ export const projects = [
       entregas: ['Livreto A5, 16 páginas, PDF CMYK para gráfica', 'Apresentação 16:9 editável', 'Versão web da apresentação'],
     },
     tools: ['Photoshop', 'Illustrator', 'InDesign', 'PowerPoint'],
-    credits: 'Fotografias: acervo institucional da Cohab Minas e Prefeitura de Uberlândia (conforme ficha técnica). Trabalho realizado na ASCOM da Cohab Minas.',
+    references: [
+      {
+        "group": "Imagens",
+        "items": [
+          {
+            "text": "Fotografias do acervo institucional da Cohab Minas e da Prefeitura de Uberlândia, conforme a ficha técnica publicada no Behance.",
+            "href": "https://www.behance.net/gallery/258836771/REURB-Cohab-Minas-Livreto-editorial-e-apresentacao"
+          }
+        ]
+      }
+    ],
     links: [
       { label: 'Ver no Behance', href: behance.reurb, kind: 'behance' },
       { label: 'Ver apresentação web', href: 'https://cohabminas.github.io/O-futuro-tem-endere-o-certo/', kind: 'live' },
@@ -144,7 +174,6 @@ export const projects = [
       entregas: ['Wallpaper institucional 16:9', 'Animação em vista explodida', 'Aplicação em copo de 400 ml e pulseira', 'Apresentação web do projeto'],
     },
     tools: ['Direção de arte', 'Design gráfico', 'Motion design'],
-    credits: 'Direção de arte e design gráfico: Davi Caetano. Cliente: Cohab Minas.',
     video: {
       src: 'apresentacoes/minas-em-fragmentos/video/vista-explodida.mp4',
       poster: 'assets/images/minas-em-fragmentos/anatomia.jpg',
@@ -180,6 +209,24 @@ export const projects = [
       entregas: ['Editor com pré-visualização ao vivo', 'Conteúdos: link, WhatsApp, Wi-Fi, contato e texto', 'Exportação em SVG, PNG e JPEG', 'Instalação pelo navegador (PWA)'],
     },
     tools: ['HTML', 'CSS', 'JavaScript', 'PWA'],
+    references: [
+      {
+        "group": "Bibliotecas e tipografia",
+        "items": [
+          {
+            "text": "QR Code Styling 1.6, que desenha os códigos com logotipo, cores e estilos.",
+            "href": "https://www.npmjs.com/package/qr-code-styling"
+          },
+          {
+            "text": "Tailwind CSS 3.4, na interface.",
+            "href": "https://tailwindcss.com/"
+          },
+          {
+            "text": "Inter, JetBrains Mono, Caveat e Playfair Display, pelo Google Fonts."
+          }
+        ]
+      }
+    ],
     links: [
       { label: 'Ver projeto', href: 'https://odavicaetano.github.io/QR-Studio---Gerador-de-QR-Code/', kind: 'live' },
       { label: 'Código', href: 'https://github.com/odavicaetano/QR-Studio---Gerador-de-QR-Code', kind: 'code' },
@@ -208,7 +255,142 @@ export const projects = [
       entregas: ['Navio completo e dez conveses', 'Cinco cenários internos visitáveis', 'Simuladores e gerador de ingressos', 'PWA instalável e offline'],
     },
     tools: ['three.js', 'JavaScript', 'Node.js (build)', 'PWA'],
-    credits: 'Autoria, licenças e fontes das imagens históricas e do modelo estão no arquivo CREDITOS.md do repositório.',
+    references: [
+      {
+        "group": "Modelo 3D",
+        "items": [
+          {
+            "text": "“RMS Titanic 1912”, de Renan_1912, no Sketchfab. Licença CC BY 4.0.",
+            "href": "https://sketchfab.com/3d-models/rms-titanic-1912-fe1019b8f4bf46eea28cdb7a866f05e0",
+            "detail": "Adaptado para o museu: compressão, divisão em partes articuladas, casco com chapeamento desenhado por shader, bandeiras que ondulam e luz noturna nas janelas."
+          }
+        ]
+      },
+      {
+        "group": "Acervo histórico e fotográfico",
+        "items": [
+          {
+            "text": "F. G. O. Stuart, o Titanic deixa Southampton, 10 de abril de 1912. Domínio público.",
+            "href": "https://commons.wikimedia.org/wiki/File:RMS_Titanic_3.jpg"
+          },
+          {
+            "text": "Robert John Welch (Harland & Wolff), o casco pronto para o lançamento, 1911. Domínio público.",
+            "href": "https://commons.wikimedia.org/wiki/File:RMS_Titanic_ready_for_launch%2C_1911.jpg"
+          },
+          {
+            "text": "Autor desconhecido, via Arquivos Nacionais dos EUA, início das provas de mar, 2 de abril de 1912. Domínio público.",
+            "href": "https://commons.wikimedia.org/wiki/File:RMS_Titanic_sea_trials_April_2%2C_1912.jpg"
+          },
+          {
+            "text": "Coleção George Grantham Bain, Biblioteca do Congresso dos EUA, popa, leme e hélices do Olympic em dique seco, 1911. Sem restrições conhecidas.",
+            "href": "https://commons.wikimedia.org/wiki/File:View_of_the_stern_and_rudder_of_the_Olympic_in_drydock.png"
+          },
+          {
+            "text": "White Star Line, o ginásio no folheto “White Star Line Triple Screw Steamers”, 1912. Domínio público.",
+            "href": "https://commons.wikimedia.org/wiki/File:Titanic_gymnasium.jpg"
+          },
+          {
+            "text": "White Star Line, desenho da Grande Escadaria no folheto promocional de 1912. Domínio público.",
+            "href": "https://commons.wikimedia.org/wiki/File:Drawing_of_the_Grand_Staircase_onboard_the_RMS_Titanic_from_the_1912_promotional_booklet.jpg"
+          },
+          {
+            "text": "Comissário-chefe do vapor Prinz Adalbert, o provável iceberg da colisão, abril de 1912. Domínio público.",
+            "href": "https://commons.wikimedia.org/wiki/File:Titanic_iceberg.jpg"
+          },
+          {
+            "text": "William H. Rau, sala de recepção do Olympic, 1911, no Wikimedia Commons. Domínio público; usada como apoio à reconstrução da sala de recepção."
+          }
+        ]
+      },
+      {
+        "group": "Documentos e fontes históricas",
+        "items": [
+          {
+            "text": "Inquérito britânico de 1912: relatório (acomodações e equipamento elétrico) e depoimentos de Frederick Scott, Frederick Fleet e Joseph Boxhall.",
+            "href": "https://www.titanicinquiry.org/"
+          },
+          {
+            "text": "Inquérito americano de 1912: depoimento de Frederick Fleet."
+          },
+          {
+            "text": "“The Shipbuilder” (1911), em transcrições da Encyclopedia Titanica e do GG Archives."
+          },
+          {
+            "text": "Samuel Halpern, “The Instruments and Equipment of Titanic's Navigating Bridge”."
+          },
+          {
+            "text": "Art Braunschweiger, “On Titanic's Bridge”, Encyclopedia Titanica."
+          },
+          {
+            "text": "Titanic Connections, “Titanic Tours - The Bridge”."
+          },
+          {
+            "text": "Titanic Pages: “Lookouts and Crow's Nest” e Grande Escadaria.",
+            "href": "https://www.titanicpages.com/"
+          },
+          {
+            "text": "Paul Lee, pesquisas e imagens do naufrágio.",
+            "href": "https://www.paullee.com/"
+          },
+          {
+            "text": "RMS Titanic Inc., “Titanic Artifacts”."
+          },
+          {
+            "text": "“The Engineers Lost Aboard Titanic”."
+          }
+        ]
+      },
+      {
+        "group": "Acervos de museus",
+        "items": [
+          {
+            "text": "Science Museum Group: caixa temporizadora Chadburns/Willett-Bruce (1954), referência visual para as chaves dos apitos."
+          },
+          {
+            "text": "Merseyside Maritime Museum, via Smartify: sino do Mauretania, referência para o suporte do sino da gávea."
+          },
+          {
+            "text": "Metropolitan Museum of Art: violinos, violoncelos e arcos (objetos 504254, 502365, 504918, 501565, 505461, 898377, 503012, 503235 e 503221), referência de tipologia para os instrumentos."
+          }
+        ],
+        "note": "Formas, inscrições e posições de vários objetos de bordo são reconstruções aproximadas a partir dessas fontes."
+      },
+      {
+        "group": "Música e sons",
+        "items": [
+          {
+            "text": "“Nearer, My God, to Thee”: letra de Sarah Flower Adams (1841) e melodia Bethany, de Lowell Mason (1856), em domínio público, tocada pelo piano do museu."
+          },
+          {
+            "text": "Gravação do hino regida por Randy Miller, do álbum “Titanic: The Ultimate Collection” (Varèse Sarabande Records, 1998)."
+          },
+          {
+            "text": "Amostras de violino e violoncelo: FluidR3_GM, de Frank Wen, pela coleção MIDI.js Soundfonts. Licenças MIT e CC BY 3.0.",
+            "href": "https://gleitz.github.io/midi-js-soundfonts/"
+          }
+        ]
+      },
+      {
+        "group": "Bibliotecas e tipografia",
+        "items": [
+          {
+            "text": "GLTFLoader e meshopt_decoder, extensões do three.js r128 (licença MIT)."
+          },
+          {
+            "text": "Barlow, Barlow Condensed e IBM Plex Mono, pelo Google Fonts (licença OFL)."
+          }
+        ]
+      },
+      {
+        "group": "Documentação completa",
+        "items": [
+          {
+            "text": "Arquivo de créditos do repositório, com licenças, alterações e o que é reconstrução aproximada.",
+            "href": "https://github.com/odavicaetano/RMS-Titanic-1912---Museu-virtual/blob/main/CREDITOS.md"
+          }
+        ]
+      }
+    ],
     links: [
       { label: 'Ver projeto', href: 'https://odavicaetano.github.io/RMS-Titanic-1912---Museu-virtual/', kind: 'live' },
       { label: 'Código', href: 'https://github.com/odavicaetano/RMS-Titanic-1912---Museu-virtual', kind: 'code' },
@@ -238,7 +420,66 @@ export const projects = [
       entregas: ['Jogo web instalável (PWA), no computador e no celular', 'Arte e sons gerados por código', 'Estações, clima e eventos do ecossistema', 'Contas e save na nuvem com três espaços de colônia', 'Crie seu rastro: textos e desenhos com formigas'],
     },
     tools: ['JavaScript', 'Canvas 2D', 'Web Audio', 'Supabase', 'PWA'],
-    credits: 'Referências bibliográficas e científicas usadas no desenvolvimento estão listadas no README do repositório.',
+    references: [
+      {
+        "group": "Bibliografia e estudos científicos",
+        "items": [
+          {
+            "text": "Santos, Cristina. “A vida secreta das formigas”. Ilustrações de Leandro Lopes. Cortez, 2010."
+          },
+          {
+            "text": "Baccaro, F. B. et al. “Guia para os gêneros de formigas do Brasil”. INPA, 2015.",
+            "href": "https://doi.org/10.5281/zenodo.32912"
+          },
+          {
+            "text": "Mirex-S. “Ciclo de vida de um formigueiro”. Ficha informativa sobre cortadeiras, com apoio do Prof. L. C. Forti (UNESP)."
+          },
+          {
+            "text": "Agência FAPESP: cortadeiras aceleram o corte e o transporte de folhas quando uma tempestade se aproxima."
+          },
+          {
+            "text": "Estudo sobre redes de trilhas e remoção de obstáculos por formigas cortadeiras, PLOS ONE.",
+            "href": "https://doi.org/10.1371/journal.pone.0146613"
+          },
+          {
+            "text": "Estudo sobre moscas forídeas parasitoides de cortadeiras (PubMed 33319958).",
+            "href": "https://pubmed.ncbi.nlm.nih.gov/33319958/"
+          },
+          {
+            "text": "Estudo sobre o fungo Escovopsis e as defesas da colônia (PMC1617182).",
+            "href": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC1617182/"
+          }
+        ],
+        "note": "A simulação adapta os comportamentos e comprime o tempo biológico para fins recreativos; os textos do diário são paráfrases dessas fontes."
+      },
+      {
+        "group": "Música e sons",
+        "items": [
+          {
+            "text": "Música do menu: “Miniature Forest Morning”."
+          },
+          {
+            "text": "Obturador da câmera e virada de página: arquivos do Pixabay (“irinairinafomicheva-camera-13695” e “freesound_community-page-flip-47177”)."
+          }
+        ]
+      },
+      {
+        "group": "Bibliotecas e tipografia",
+        "items": [
+          {
+            "text": "jsPDF 2.5.2, para a exportação do álbum, do relatório e do livro em PDF.",
+            "href": "https://github.com/parallax/jsPDF"
+          },
+          {
+            "text": "Archivo Black, de Omnibus-Type, no título “Meu, Formigueiro”. SIL Open Font License 1.1, via Fontsource.",
+            "href": "https://github.com/Omnibus-Type/ArchivoBlack"
+          },
+          {
+            "text": "Fredoka, de Milena Brandão e Hafontia, no texto do “Crie seu rastro”. SIL Open Font License 1.1, via Fontsource."
+          }
+        ]
+      }
+    ],
     links: [
       { label: 'Jogar', href: 'https://odavicaetano.github.io/meu-formigueiro/', kind: 'live' },
       { label: 'Código', href: 'https://github.com/odavicaetano/meu-formigueiro', kind: 'code' },
@@ -352,7 +593,26 @@ export const projects = [
       entregas: ['Experiência interativa de visitação', 'Mapa e percurso com pistas'],
     },
     tools: [],
-    credits: 'Ilustrações: Felipe Fivo.',
+    references: [
+      {
+        "group": "Créditos",
+        "items": [
+          {
+            "text": "Ilustrações: Felipe Fivo."
+          },
+          {
+            "text": "Projeto Museu da Criança, que publica o guia.",
+            "href": "https://projetomuseudacrianca.com.br/"
+          },
+          {
+            "text": "Instituições na abertura do guia: FAPEMIG, Universidade do Estado de Minas Gerais (UEMG), Fundação Helena Antipoff, UFMG, LEDOC, CDPHA e Universidade Federal de Viçosa (UFV)."
+          },
+          {
+            "text": "Projeto registrado na plataforma Everest/FAPEMIG: projeto 6924, FAPEMIG APQ-03235-22."
+          }
+        ]
+      }
+    ],
     links: [{ label: 'Explorar o guia', href: 'https://projetomuseudacrianca.com.br/games/guia_de_visitacao/', kind: 'live' }],
     sources: [],
   },
@@ -412,7 +672,16 @@ export const projects = [
       entregas: ['Aulas práticas', 'Palestra "Criatividade na Era da IA: ferramenta ou muleta?"', 'Palestra "IA: expanda sua criatividade!"'],
     },
     tools: [],
-    credits: 'Fotos com estudantes e participantes: uso sujeito à autorização de imagem.',
+    references: [
+      {
+        "group": "Imagens",
+        "items": [
+          {
+            "text": "Fotos com estudantes e participantes: uso sujeito à autorização de imagem."
+          }
+        ]
+      }
+    ],
     links: [],
     sources: ['Fotos e legendas de publicações fornecidas pelo autor', 'Período do PRONATEC conforme portfólio anterior'],
 

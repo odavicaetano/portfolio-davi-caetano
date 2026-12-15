@@ -14,7 +14,7 @@ const C = f => join('media-src/capturas', f);
 
 // [projeto, id, fonte, posição do recorte da miniatura]
 const list = [
-  ['reurb', 'capa', B('reurb', '01.webp'), 'center'],
+  ['reurb', 'capa', B('reurb', '01.webp'), 'top'],
   ['reurb', 'livreto-apresentacao', B('reurb', '02.webp'), 'center'],
   ['reurb', 'sobre', B('reurb', '04.webp'), 'top'],
   ['reurb', 'cores-tipografia', B('reurb', '05.webp'), 'top'],

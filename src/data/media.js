@@ -85,7 +85,7 @@ export default {
       "w": 1616,
       "h": 1264,
       "thumb": "assets/images/reurb/capa-thumb",
-      "pos": "center"
+      "pos": "top"
     },
     "livreto-apresentacao": {
       "full": "assets/images/reurb/livreto-apresentacao.jpg",
@@ -443,10 +443,27 @@ export default {
     }
   },
   "helena-3d": {
-    "angulos-modelo": {"full":"assets/images/helena-3d/estatua-angulos-modelo.jpg","w":1536,"h":988,"thumb":null,"pos":"center"},
-    "angulos-referencia": {"full":"assets/images/helena-3d/estatua-angulos-referencia.jpg","w":1536,"h":864,"thumb":null,"pos":"center"},
-    "memorial": {"full":"assets/images/helena-3d/memorial-estatua-original.jpg","w":1152,"h":1536,"thumb":null,"pos":"center"},
-
+    "angulos-modelo": {
+      "full": "assets/images/helena-3d/estatua-angulos-modelo.jpg",
+      "w": 1536,
+      "h": 988,
+      "thumb": "assets/images/helena-3d/estatua-angulos-modelo-thumb",
+      "pos": "center"
+    },
+    "angulos-referencia": {
+      "full": "assets/images/helena-3d/estatua-angulos-referencia.jpg",
+      "w": 1536,
+      "h": 864,
+      "thumb": "assets/images/helena-3d/estatua-angulos-referencia-thumb",
+      "pos": "center"
+    },
+    "memorial": {
+      "full": "assets/images/helena-3d/memorial-estatua-original.jpg",
+      "w": 1152,
+      "h": 1536,
+      "thumb": "assets/images/helena-3d/memorial-estatua-original-thumb",
+      "pos": "center"
+    },
     "render": {
       "full": "assets/images/helena-3d/render.jpg",
       "w": 900,

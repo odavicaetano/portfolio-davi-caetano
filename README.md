@@ -11,7 +11,8 @@ Endereço previsto no GitHub Pages: https://odavicaetano.github.io/portfolio-dav
 - Visualizadores 3D com three.js (pacote mínimo em `src/vendor/three-bundle.min.js`), carregados só quando a seção aparece na tela:
   - óculos do autor na primeira dobra (`assets/models/oculos/oculos.glb`);
   - estátua de Helena Antipoff com modos Sólido, Malha e Pontos (`assets/models/helena-antipoff/helena-antipoff.glb`).
-- Galeria com miniaturas 4:3 (WebP com JPEG de reserva) e visualização ampliada da imagem inteira, com teclado, deslizar e legenda.
+- Capas e galerias com prévias responsivas (AVIF e WebP, com JPEG de reserva) carregadas sob demanda; o visualizador abre sempre a imagem inteira em alta resolução, com teclado, deslizar e legenda.
+- Seção "Referências e créditos" no fim dos cases que têm fontes documentadas (campo `references` em `src/data/projects.js`).
 - Inventário de fontes, pendências e origem das mídias: [docs/inventario-de-projetos.md](docs/inventario-de-projetos.md).
 
 ## Rodar localmente
@@ -29,6 +30,7 @@ Qualquer servidor estático serve (o site usa módulos JavaScript, então abrir 
 
 1. Coloque as imagens originais em uma pasta e acrescente as linhas correspondentes em `tools/build-images.mjs` (`[projeto, id, arquivo, recorte]`, onde recorte é `center`, `top`, `left`, `right` ou `contain` para peças com texto nas bordas).
 2. Rode `node tools/build-images.mjs "<pasta-dos-anexos>"`. Ele gera `assets/images/<projeto>/` e atualiza `src/data/media.js`.
+   Depois rode `node tools/build-previews.mjs` para gerar as prévias leves usadas nos cards e nas galerias.
 3. Copie um objeto em `src/data/projects.js` e ajuste os campos. A capa (`cover`) é escolhida pelo id da imagem, não pela ordem.
 4. O case abre em `#/projeto/<id>`, um link que pode ser compartilhado.
 5. Os endereços do Behance ficam todos no objeto `behance`, no topo de `src/data/projects.js`. Enquanto um endereço estiver vazio, o botão "Ver no Behance" aparece desativado.
@@ -40,6 +42,7 @@ Qualquer servidor estático serve (o site usa módulos JavaScript, então abrir 
 |---|---|
 | `node tools/build-models.mjs "<pasta-dos-anexos>"` | Converte os OBJ originais em GLB otimizados. |
 | `node tools/build-images.mjs "<pasta-dos-anexos>"` | Gera miniaturas e versões ampliadas. |
+| `node tools/build-previews.mjs` | Gera as prévias responsivas (AVIF e WebP, de 480 a 1600 px) das capas e das galerias. Rode depois de acrescentar imagens; os arquivos ampliados não mudam. |
 | `node tools/build-brand.mjs` | Gera `favicon.ico`, ícones PNG e a imagem de reserva dos óculos. A capa de compartilhamento (`assets/og-image.jpg`) é mantida à mão e não é alterada. |
 | `npm run build:vendor` | Recria o pacote mínimo do three.js. |
 

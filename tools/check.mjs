@@ -11,12 +11,18 @@ const problems = [];
 
 // 1. Arquivos locais citados no HTML.
 for (const [, ref] of html.matchAll(/(?:src|href|srcset|data-src|data-full)="([^"#:]+?)"/g)) {
-  if (!existsSync(ref)) problems.push(`Arquivo ausente no HTML: ${ref}`);
+  const file = ref.split('?')[0]; // ignora a versão de cache (?v=...)
+  if (!existsSync(file)) problems.push(`Arquivo ausente no HTML: ${ref}`);
 }
 // 2. Mídias geradas.
 let count = 0, bytes = 0;
-for (const proj of Object.values(media)) for (const m of Object.values(proj)) {
-  for (const f of m.thumb ? [m.full, `${m.thumb}.webp`, `${m.thumb}.jpg`] : [m.full]) {
+const wide = new Set(projects.flatMap(p => [p.cover && `${p.id}/${p.cover}`, p.gallery.length === 1 && `${p.id}/${p.gallery[0][0]}`]).filter(Boolean));
+for (const [pid, proj] of Object.entries(media)) for (const [mid, m] of Object.entries(proj)) {
+  // Prévias de tools/build-previews.mjs: miniaturas 480/800 e larguras da capa até a do original.
+  const base = m.full.replace(/\.jpg$/i, '');
+  const previews = (wide.has(`${pid}/${mid}`) ? [480, 800, 1200, 1600] : []).filter(w => w <= m.w).flatMap(w => [`${base}-w${w}.avif`, `${base}-w${w}.webp`]);
+  const thumbs = m.thumb ? [`${m.thumb}.webp`, `${m.thumb}.jpg`, `${m.thumb}.avif`, `${m.thumb}-480.avif`, `${m.thumb}-480.webp`] : [];
+  for (const f of [m.full, ...thumbs, ...previews]) {
     if (!existsSync(f)) problems.push(`Mídia ausente: ${f}`); else { count++; bytes += statSync(f).size; }
   }
 }
