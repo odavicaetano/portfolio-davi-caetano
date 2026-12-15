@@ -618,10 +618,11 @@ dialog { color: var(--text); }
 .case-aside .case-block + .case-block { margin-top: 0; }
 .case-aside p { font-size: .86rem; }
 /* Galeria em colunas: cada box segue a proporção da própria imagem, sem margens nem recortes */
-.case-gallery { columns: 3; column-gap: 1.1rem; }
-.case-gallery figure { display: flex; flex-direction: column; gap: .6rem; min-width: 0; margin: 0 0 1.4rem; break-inside: avoid; }
-.case-gallery figure > .img-button { position: relative; display: block; width: 100%; height: auto; border-radius: 14px; overflow: hidden; border: 1px solid var(--border-soft); }
-.case-gallery .img-button img { display: block; width: 100%; height: auto; transition: transform .9s var(--ease-out); }
+.case-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem 1.1rem; align-items: start; }
+.case-gallery figure { display: flex; flex-direction: column; gap: .6rem; min-width: 0; margin: 0; }
+.case-gallery figure > .img-button { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; background: var(--surface); border-radius: 14px; overflow: hidden; border: 1px solid var(--border-soft); }
+.case-gallery .img-button picture { display: block; width: 100%; height: 100%; }
+.case-gallery .img-button img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .9s var(--ease-out); }
 .case-gallery .img-button:hover img { transform: scale(1.04); }
 .case-gallery .img-button::after { content: '+'; position: absolute; right: .6rem; bottom: .6rem; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: rgba(8, 8, 11, .75); color: #fff; font: 400 1.1rem/1 var(--font-body); opacity: 0; transform: scale(.6); transition: opacity .3s, transform .4s var(--ease-out); }
 .case-gallery .img-button:hover::after, .case-gallery .img-button:focus-visible::after { opacity: 1; transform: scale(1); }
@@ -630,7 +631,7 @@ dialog { color: var(--text); }
 .teaching-case-groups { display: grid; gap: clamp(2.25rem, 5vw, 3.5rem); }
 .teaching-case-group { display: flex; flex-direction: column; gap: 1.15rem; }
 .teaching-case-group > h3 { font: 700 clamp(1.25rem, 2.2vw, 1.8rem)/1.25 var(--font-display); color: #fff; margin: 0; overflow-wrap: break-word; }
-.teaching-case-group .case-gallery { columns: 2; }
+.teaching-case-group .case-gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 /* ---------- Lightbox ---------- */
 .lightbox { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(5, 5, 7, .97); overflow: hidden; }
@@ -719,7 +720,7 @@ dialog { color: var(--text); }
   .case-shell { max-height: calc(100dvh - 1rem); }
   .case-body { padding: 1.4rem 1.1rem 2rem; gap: 1.75rem; }
   .case-cols { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-  .case-gallery, .teaching-case-group .case-gallery { columns: 2; column-gap: .9rem; }
+  .case-gallery, .teaching-case-group .case-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem .9rem; }
   .lb-prev, .lb-next { top: auto; bottom: 1rem; transform: none; }
   .lb-prev:hover, .lb-next:hover { transform: scale(1.06); }
   .lb-caption { padding: .75rem 4rem 0; font-size: .82rem; }
@@ -731,7 +732,7 @@ dialog { color: var(--text); }
   .stats { grid-template-columns: 1fr 1fr; }
   .stats > div:last-child { grid-column: 1 / -1; border-left: 0; padding-left: 0; border-top: 1px solid var(--border-soft); }
   .process { grid-template-columns: 1fr; }
-  .case-gallery, .teaching-case-group .case-gallery { columns: 1; }
+  .case-gallery, .teaching-case-group .case-gallery { grid-template-columns: minmax(0, 1fr); }
 }
 @media (hover: none) {
   .project-card:hover, .about-teaching:hover, .btn:hover, .social a:hover, .process li:hover, .tool-cloud li:hover { transform: none; }

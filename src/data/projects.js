@@ -37,7 +37,7 @@ export const categories = [
 // o botão aparece desativado ("em breve") até o endereço ser preenchido aqui.
 export const behance = {
   reurb: 'https://www.behance.net/gallery/258836771/REURB-Cohab-Minas-Livreto-editorial-e-apresentacao',
-  'minas-em-fragmentos': '',
+  'minas-em-fragmentos': 'https://www.behance.net/gallery/260001669/Minas-em-Fragmentos-Cohab-Minas-2026',
 };
 
 export const statusLabel = {

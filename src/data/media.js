@@ -13,7 +13,7 @@ export default {
       "w": 2200,
       "h": 983,
       "thumb": "assets/images/minas-em-fragmentos/repertorio-thumb",
-      "pos": "center"
+      "pos": "contain"
     },
     "construcao": {
       "full": "assets/images/minas-em-fragmentos/construcao.jpg",
@@ -27,7 +27,7 @@ export default {
       "w": 2200,
       "h": 1238,
       "thumb": "assets/images/minas-em-fragmentos/anatomia-thumb",
-      "pos": "center"
+      "pos": "contain"
     },
     "detalhe-selo": {
       "full": "assets/images/minas-em-fragmentos/detalhe-selo.jpg",
