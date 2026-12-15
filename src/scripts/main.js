@@ -107,6 +107,8 @@ function layoutGrid(cat) {
     card.classList.remove('span-3', 'is-wide', 'is-flip');
     // Titanic e Meu, Formigueiro sempre com a imagem à esquerda; os demais destaques alternam depois deles.
     if (featured && TOP_ORDER.includes(p.id)) card.classList.remove('is-flip');
+    // side: 'image-right' fixa a imagem à direita sem mudar a alternância dos demais destaques.
+    else if (featured && p.side === 'image-right') card.classList.add('is-flip');
     else if (featured) { card.classList.toggle('is-flip', featuredCount % 2 === 0); featuredCount++; }
     else regular.push(card);
   });

@@ -10,6 +10,7 @@
 //   period      período confirmado (deixe '' quando não houver fonte)
 //   summary     uma frase concreta sobre a entrega (aparece no card)
 //   featured    true para os destaques da home
+//   side        'image-right' mantém a imagem à direita no destaque (opcional)
 //   cover       id da imagem de capa (em media.js)
 //   gallery     ids das imagens, na ordem do case, com legenda
 //   sections    blocos do case: contexto, desafio, papel, processo, entregas, resultados
@@ -113,6 +114,7 @@ export const projects = [
   },
   {
     id: 'minas-em-fragmentos',
+    side: 'image-right', // mesma disposição e proporção do card do REURB
     title: 'Minas em Fragmentos',
     kicker: 'Wallpaper Institucional | Cohab Minas 2026',
     categories: ['design', 'comunicacao'],
