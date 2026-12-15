@@ -17,10 +17,9 @@ const objPos = { center: '50% 50%', top: '50% 0%', left: '0% 50%', right: '100% 
 function picture(md, alt, { eager = false } = {}) {
   return md.thumb ? `<picture><source srcset="${md.thumb}.webp" type="image/webp"><img src="${md.thumb}.jpg" alt="${esc(alt)}" width="800" height="600" ${eager ? '' : 'loading="lazy"'} decoding="async" style="object-position:${objPos[md.pos] || '50% 50%'}"></picture>` : `<img src="${md.full}" alt="${esc(alt)}" ${eager ? '' : 'loading="lazy"'} decoding="async" style="object-position:${objPos[md.pos] || '50% 50%'}">`;
 }
-// Galerias dos cases: a imagem inteira, sem recorte, com o box na proporção real dela.
-function fitImage(md, alt) {
-  return `<img src="${md.full}" alt="${esc(alt)}" width="${md.w}" height="${md.h}" loading="lazy" decoding="async" style="aspect-ratio:${md.w} / ${md.h}">`;
-}
+// Miniaturas da galeria do case: todas na mesma proporção (4:3), a partir das miniaturas geradas;
+// a imagem inteira abre no visualizador.
+const thumbImage = (md, alt) => md.thumb ? picture(md, alt) : `<img src="${md.full}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
 const galleryItems = p => p.gallery.map(([id, caption]) => ({ full: m(p.id, id).full, caption, alt: caption }));
 
 /* ---------- Cards ---------- */
@@ -31,9 +30,19 @@ const icons = {
   source: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
   case: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>',
 };
+icons.behance = icons.source;
+// Abre fora quando é externo; páginas deste portfólio (internal) abrem na mesma aba.
+const linkTarget = l => l.internal ? '' : ' target="_blank" rel="noopener"';
+const linkSr = l => l.internal ? '' : '<span class="sr-only"> (abre em nova aba)</span>';
 function linkHtml(l, cls = 'link-action') {
+  if (!l.href) return `<span class="${cls} is-disabled" aria-disabled="true" title="Em breve">${esc(l.label)}<span class="sr-only"> (em breve)</span></span>`;
   const cl = l.kind === 'live' ? `${cls} primary` : cls;
-  return `<a class="${cl}" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)} ${icons[l.kind] || ''}<span class="sr-only"> (abre em nova aba)</span></a>`;
+  return `<a class="${cl}" href="${esc(l.href)}"${linkTarget(l)}>${esc(l.label)} ${icons[l.kind] || ''}${linkSr(l)}</a>`;
+}
+function caseLinkHtml(l) {
+  const cls = `btn ${l.kind === 'live' ? 'btn-primary' : 'btn-ghost'}`;
+  if (!l.href) return `<span class="${cls} is-disabled" aria-disabled="true" title="Endereço ainda não publicado"><span>${esc(l.label)}</span><small>em breve</small></span>`;
+  return `<a class="${cls}" href="${esc(l.href)}"${linkTarget(l)}><span>${esc(l.label)}</span>${linkSr(l)}</a>`;
 }
 
 function cardHtml(p, i) {
@@ -97,6 +106,8 @@ function layoutGrid(cat) {
     card.classList.remove('span-3', 'is-wide', 'is-flip');
     // Titanic e Meu, Formigueiro sempre com a imagem à esquerda; os demais destaques alternam depois deles.
     if (featured && TOP_ORDER.includes(p.id)) card.classList.remove('is-flip');
+    // side: 'image-right' fixa a imagem à direita sem mudar a alternância dos demais destaques.
+    else if (featured && p.side === 'image-right') card.classList.add('is-flip');
     else if (featured) { card.classList.toggle('is-flip', featuredCount % 2 === 0); featuredCount++; }
     else regular.push(card);
   });
@@ -191,11 +202,11 @@ document.addEventListener('click', e => {
 /* ---------- Case (rota #/projeto/<id>) ---------- */
 const caseDlg = $('#caseDialog');
 const caseContent = $('#caseContent');
-const sectionTitles = { contexto: 'Contexto', desafio: 'Desafio', papel: 'Meu papel', processo: 'Processo', entregas: 'Entregas', resultados: 'Resultados' };
+const sectionTitles = { contexto: 'Apresentação', conceito: 'Conceito', desafio: 'Desafio', papel: 'Meu papel', processo: 'Processo', entregas: 'Entregas', resultados: 'Resultados' };
 let lastFocus = null;
 
 function teachingGroup(title, items) {
-  return `<section class="teaching-case-group"><h3>${title}</h3><div class="case-gallery">${items.map(([id, c]) => `<figure><button class="img-button" data-gallery="docencia" data-start="${id}" aria-label="Ampliar ${c}">${fitImage(m('docencia', id), c)}</button><figcaption>${c}</figcaption></figure>`).join('')}</div></section>`;
+  return `<section class="teaching-case-group"><h3>${title}</h3><div class="case-gallery">${items.map(([id, c]) => `<figure><button class="img-button" data-gallery="docencia" data-start="${id}" aria-label="Ampliar ${c}">${thumbImage(m('docencia', id), c)}</button><figcaption>${c}</figcaption></figure>`).join('')}</div></section>`;
 }
 
 function caseHtml(p) {
@@ -215,7 +226,7 @@ function caseHtml(p) {
       }${teachingGroup('Aulas e formação em Multimídia', [['turma-multimidia', 'Turma do Técnico em Multimídia'], ['aula-eventos', 'Aula sobre tecnologia e criatividade em eventos']])}</div>`
     : p.gallery.length > 1
       ? `<div><div class="case-block"><h3>Galeria</h3></div><div class="case-gallery">${p.gallery.map(([id, c], i) => `
-      <figure><button class="img-button" data-gallery="${p.id}" data-start="${id}" aria-label="Ampliar imagem ${i + 1}: ${esc(c)}">${fitImage(m(p.id, id), c)}</button><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div></div>`
+      <figure><button class="img-button" data-gallery="${p.id}" data-start="${id}" aria-label="Ampliar imagem ${i + 1}: ${esc(c)}">${thumbImage(m(p.id, id), c)}</button><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div></div>`
       : '';
   return `
     ${cover ? `<div class="case-hero"><button class="img-button" data-gallery="${p.id}" aria-label="Ampliar capa"><img src="${cover.full}" alt="${esc(p.gallery[0]?.[1] || p.title)}" width="${cover.w}" height="${cover.h}" style="aspect-ratio:${cover.w} / ${cover.h}"></button></div>` : ''}
@@ -225,9 +236,11 @@ function caseHtml(p) {
         <h2 id="caseTitle">${esc(p.title)}</h2>
         <div class="tags-row"><span class="tag tag-${p.status}">${statusLabel[p.status]}</span>${p.period ? `<span class="tag">${esc(p.period)}</span>` : ''}</div>
         <p class="lead">${esc(p.summary)}</p>
-        ${p.links.length ? `<div class="case-links">${p.links.map(l => `<a class="btn ${l.kind === 'live' ? 'btn-primary' : 'btn-ghost'}" href="${esc(l.href)}" target="_blank" rel="noopener"><span>${esc(l.label)}</span><span class="sr-only"> (abre em nova aba)</span></a>`).join('')}</div>` : ''}
+        ${p.links.length ? `<div class="case-links">${p.links.map(caseLinkHtml).join('')}${p.links.some(l => l.kind === 'behance') ? '<button class="btn btn-ghost" type="button" data-close-case><span>Voltar ao portfólio</span></button>' : ''}</div>` : ''}
       </header>
       <div class="case-cols"><div>${blocks}</div>${aside ? `<aside class="case-aside">${aside}</aside>` : ''}</div>
+      ${p.video ? `<figure class="case-video"><div class="case-block"><h3>Animação</h3></div><video src="${esc(p.video.src)}" poster="${esc(p.video.poster)}" controls muted loop playsinline preload="none"></video><figcaption>${esc(p.video.caption)}</figcaption></figure>` : ''}
+      ${p.palette ? `<div class="case-palette"><div class="case-block"><h3>Paleta cromática</h3></div><ul>${p.palette.map(([n, h]) => `<li><span style="background:${esc(h)}"></span><b>${esc(n)}</b><code>${esc(h)}</code></li>`).join('')}</ul></div>` : ''}
       ${gallery}
     </div>`;
 }
@@ -262,6 +275,9 @@ caseDlg.addEventListener('close', () => {
   (lastFocus && document.contains(lastFocus) ? lastFocus : grid.querySelector('[data-case]'))?.focus({ preventScroll: true });
 });
 $('#caseClose').addEventListener('click', closeCase);
+caseDlg.addEventListener('click', e => { if (e.target.closest('[data-close-case]')) closeCase(); });
+// O vídeo do case só toca quando a pessoa pede (controles visíveis); ao fechar, para.
+caseDlg.addEventListener('close', () => caseDlg.querySelectorAll('video').forEach(v => v.pause()));
 caseDlg.addEventListener('click', e => { if (e.target === caseDlg) closeCase(); });
 
 function route() {

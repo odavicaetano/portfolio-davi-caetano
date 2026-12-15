@@ -31,6 +31,8 @@ Qualquer servidor estático serve (o site usa módulos JavaScript, então abrir 
 2. Rode `node tools/build-images.mjs "<pasta-dos-anexos>"`. Ele gera `assets/images/<projeto>/` e atualiza `src/data/media.js`.
 3. Copie um objeto em `src/data/projects.js` e ajuste os campos. A capa (`cover`) é escolhida pelo id da imagem, não pela ordem.
 4. O case abre em `#/projeto/<id>`, um link que pode ser compartilhado.
+5. Os endereços do Behance ficam todos no objeto `behance`, no topo de `src/data/projects.js`. Enquanto um endereço estiver vazio, o botão "Ver no Behance" aparece desativado.
+6. Apresentações web hospedadas aqui ficam em `apresentacoes/<id>/` (por exemplo, `apresentacoes/minas-em-fragmentos/`) e usam caminhos relativos, sem depender dos estilos do portfólio.
 
 ## Ferramentas de geração
 
