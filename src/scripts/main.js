@@ -66,13 +66,13 @@ function cardHtml(p, i) {
   const coverCaption = p.gallery.find(g => g[0] === p.cover)?.[1] || p.title;
   const tags = `<div class="tags"><span class="tag tag-${p.status}">${statusLabel[p.status]}</span>${p.period ? `<span class="tag">${esc(p.period)}</span>` : ''}</div>`;
   const mediaHtml = cover
-    ? `<div class="card-media" data-cursor="Ampliar"><button class="img-button" data-gallery="${p.id}" aria-label="Ampliar imagens de ${esc(p.title)}">${responsiveImage(cover, coverCaption, { sizes: p.featured ? '(max-width: 1024px) 100vw, 760px' : '(max-width: 760px) 100vw, (max-width: 1024px) 50vw, 420px', style: cover.pos && cover.pos !== 'center' ? `object-position:${objPos[cover.pos]}` : '' })}</button>${tags}</div>`
+    ? `<div class="card-media"><a class="img-button" href="#/projeto/${p.id}" tabindex="-1" aria-label="Ver case: ${esc(p.title)}">${responsiveImage(cover, coverCaption, { sizes: p.featured ? '(max-width: 1024px) 100vw, 760px' : '(max-width: 760px) 100vw, (max-width: 1024px) 50vw, 420px', style: cover.pos && cover.pos !== 'center' ? `object-position:${objPos[cover.pos]}` : '' })}</a>${tags}</div>`
     : `<div class="card-media ${p.anchorCover ? '' : 'is-placeholder'}">${p.anchorCover ? `<a class="img-button" href="${p.anchor}" aria-label="Ir para o visualizador 3D">${picture(p.anchorCover, 'Renderização do modelo 3D da estátua de Helena Antipoff.')}</a>` : '<span class="placeholder-mark" aria-hidden="true">3D</span>'}${tags}</div>`;
   const actions = [];
   if (p.anchor) actions.push(`<a class="link-action primary" href="${p.anchor}">Abrir visualizador 3D ${icons.case}</a>`);
   else actions.push(`<a class="link-action" href="#/projeto/${p.id}" data-case="${p.id}">Ver case ${icons.case}</a>`);
   p.links.filter(l => l.kind !== 'source').forEach(l => actions.push(linkHtml(l)));
-  return `<article class="card project-card ${p.featured ? 'is-featured' : ''}" data-id="${p.id}" data-cats="${p.categories.join(' ')}" style="view-transition-name:card-${p.id}">
+  return `<article class="card project-card ${p.featured ? 'is-featured' : ''}" data-id="${p.id}" data-cats="${p.categories.join(' ')}"${p.anchor ? '' : ' data-cursor="Case"'} style="view-transition-name:card-${p.id}">
     ${mediaHtml}
     <div class="card-body"${p.anchor ? '' : ' data-case-body style="cursor:pointer"'}>
       <span class="card-index" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
@@ -524,7 +524,9 @@ if (finePointer && !reducedMotion) {
   };
   addEventListener('pointermove', e => {
     tx = e.clientX; ty = e.clientY;
-    const target = e.target.closest?.('[data-cursor]');
+    // Sobre os outros links do cartão (Jogar, Código...) o rótulo some: eles não abrem o case.
+    const other = e.target.closest?.('a, button');
+    const target = other && !other.closest('.card-media') ? null : e.target.closest?.('[data-cursor]');
     if (target) label.textContent = target.dataset.cursor;
     label.classList.toggle('is-on', !!target);
     if (!raf) raf = requestAnimationFrame(follow);
