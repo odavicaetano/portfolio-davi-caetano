@@ -242,6 +242,7 @@ export const projects = [
     links: [
       { label: 'Jogar', href: 'https://odavicaetano.github.io/meu-formigueiro/', kind: 'live' },
       { label: 'Código', href: 'https://github.com/odavicaetano/meu-formigueiro', kind: 'code' },
+      { label: 'Trilha sonora no Suno', href: 'https://suno.com/s/g2hYAY2DNxGVLGwN', kind: 'source' },
     ],
     sources: ['README do repositório', 'Jogo aberto e capturado em 09/12/2026 (versão 5.16)'],
   },
