@@ -278,7 +278,8 @@ function caseHtml(p) {
 
 /* ---------- Referências e créditos ----------
    Só aparece quando o projeto tem referências documentadas (campo references em projects.js).
-   Cada grupo reúne itens de mesma natureza; item com href vira link para a fonte original. */
+   Cada grupo reúne itens de mesma natureza e abre ao clicar (details/summary); item com href vira
+   link para a fonte original. */
 function referencesHtml(groups) {
   const list = (groups || []).filter(g => g.items?.length);
   if (!list.length) return '';
@@ -291,7 +292,7 @@ function referencesHtml(groups) {
   };
   return `<section class="case-refs" aria-labelledby="caseRefsTitle">
       <h3 id="caseRefsTitle">Referências e créditos</h3>
-      ${list.map(g => `<div class="ref-group"><h4>${esc(g.group)}</h4><ol>${g.items.map(item).join('')}</ol>${g.note ? `<p class="ref-note">${esc(g.note)}</p>` : ''}</div>`).join('')}
+      ${list.map(g => `<details class="ref-group"><summary><span class="ref-title">${esc(g.group)}</span><span class="ref-count">${g.items.length} ${g.items.length === 1 ? 'item' : 'itens'}</span><span class="ref-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="ref-body"><ol>${g.items.map(item).join('')}</ol>${g.note ? `<p class="ref-note">${esc(g.note)}</p>` : ''}</div></details>`).join('')}
     </section>`;
 }
 
