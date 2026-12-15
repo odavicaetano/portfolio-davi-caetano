@@ -39,7 +39,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap"></noscript>
-  <link rel="stylesheet" href="src/styles/main.css">
+  <link rel="stylesheet" href="src/styles/main.css?v=editorial-mobile-20261215">
   <script type="module" src="src/scripts/main.js"></script>
 </head>
 <body>
@@ -235,15 +235,14 @@
 
           <div class="statue-info">
             <h3 class="h3" data-reveal>Da escultura ao modelo digital</h3>
-            <p data-reveal>Uma estátua guarda memória, mas não vai a todos os lugares. O modelo 3D permite girar, aproximar e estudar a forma de Helena Antipoff de qualquer tela, e abre caminho para exibições digitais e reproduções.</p>
-            <p data-reveal>Explore a escultura de diferentes ângulos e descubra detalhes que nem sempre são perceptíveis em uma fotografia.</p>
-            <p data-reveal>O processo de aproximadamente um ano combinou referências da escultura original, recursos de inteligência artificial e modelagem no Blender, em colaboração com a Fundação Helena Antipoff e o Fab Lab FHA.</p>
-            <ul class="process" aria-label="Etapas do processo" data-reveal="stagger">
-              <li><span class="mono">01</span>Fotografias de referência</li>
-              <li><span class="mono">02</span>Inteligência artificial</li>
-              <li><span class="mono">03</span>Refinamento no Blender</li>
-              <li><span class="mono">04</span>Modelo no navegador</li>
-            </ul>
+            <p data-reveal>O modelo 3D permite explorar a escultura de Helena Antipoff em diferentes ângulos e observar detalhes que nem sempre aparecem em uma fotografia, contribuindo para a preservação e difusão desse patrimônio.</p>
+            <p class="tool-group mono" data-reveal>Etapas do processo</p>
+            <ol class="process" role="list" aria-label="Etapas do processo" data-reveal="stagger">
+              <li><span class="mono" aria-hidden="true">01</span><span>Fotografias de referência</span></li>
+              <li><span class="mono" aria-hidden="true">02</span><span>Inteligência artificial</span></li>
+              <li><span class="mono" aria-hidden="true">03</span><span>Refinamento no Blender</span></li>
+              <li><span class="mono" aria-hidden="true">04</span><span>Modelo no navegador</span></li>
+            </ol>
             <a class="btn btn-primary magnetic" href="#/projeto/helena-3d" data-case="helena-3d" data-reveal><span>Conheça o projeto</span> <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
           </div>
         </div>
@@ -259,7 +258,7 @@
             <p class="eyebrow" data-reveal>02 <span class="eyebrow-line"></span> Trabalhos</p>
             <h2 id="projTitle" class="h2" data-reveal="lines">Projetos <em>selecionados</em></h2>
           </div>
-          <p class="section-note" data-reveal>Escolha um projeto para conhecer a história, explorar as imagens e descobrir o resultado.</p>
+          <p class="section-note" data-reveal>Explore os projetos, seus processos e resultados.</p>
         </div>
         <div class="filters-wrap" data-reveal>
           <div class="filters" role="toolbar" aria-label="Filtrar projetos" id="projectFilters"></div>
@@ -384,9 +383,12 @@
   <!-- Case de projeto -->
   <dialog class="case-dialog" id="caseDialog" aria-labelledby="caseTitle">
     <div class="case-shell">
-      <button class="icon-btn case-close" id="caseClose" aria-label="Fechar case">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-      </button>
+      <div class="case-toolbar">
+        <span class="case-toolbar-label mono" aria-hidden="true">Case do projeto</span>
+        <button type="button" class="icon-btn case-close" id="caseClose" aria-label="Fechar case">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
       <article id="caseContent"></article>
     </div>
   </dialog>
