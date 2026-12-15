@@ -1,5 +1,84 @@
 // Gerado por tools/build-images.mjs. Não edite à mão.
 export default {
+  "minas-em-fragmentos": {
+    "capa": {
+      "full": "assets/images/minas-em-fragmentos/capa.jpg",
+      "w": 1920,
+      "h": 1080,
+      "thumb": "assets/images/minas-em-fragmentos/capa-thumb",
+      "pos": "center"
+    },
+    "repertorio": {
+      "full": "assets/images/minas-em-fragmentos/repertorio.jpg",
+      "w": 2200,
+      "h": 983,
+      "thumb": "assets/images/minas-em-fragmentos/repertorio-thumb",
+      "pos": "center"
+    },
+    "construcao": {
+      "full": "assets/images/minas-em-fragmentos/construcao.jpg",
+      "w": 1484,
+      "h": 836,
+      "thumb": "assets/images/minas-em-fragmentos/construcao-thumb",
+      "pos": "center"
+    },
+    "anatomia": {
+      "full": "assets/images/minas-em-fragmentos/anatomia.jpg",
+      "w": 2200,
+      "h": 1238,
+      "thumb": "assets/images/minas-em-fragmentos/anatomia-thumb",
+      "pos": "center"
+    },
+    "detalhe-selo": {
+      "full": "assets/images/minas-em-fragmentos/detalhe-selo.jpg",
+      "w": 980,
+      "h": 980,
+      "thumb": "assets/images/minas-em-fragmentos/detalhe-selo-thumb",
+      "pos": "center"
+    },
+    "detalhe-igreja": {
+      "full": "assets/images/minas-em-fragmentos/detalhe-igreja.jpg",
+      "w": 660,
+      "h": 660,
+      "thumb": "assets/images/minas-em-fragmentos/detalhe-igreja-thumb",
+      "pos": "center"
+    },
+    "detalhe-azulejaria": {
+      "full": "assets/images/minas-em-fragmentos/detalhe-azulejaria.jpg",
+      "w": 940,
+      "h": 660,
+      "thumb": "assets/images/minas-em-fragmentos/detalhe-azulejaria-thumb",
+      "pos": "center"
+    },
+    "detalhe-casario": {
+      "full": "assets/images/minas-em-fragmentos/detalhe-casario.jpg",
+      "w": 880,
+      "h": 880,
+      "thumb": "assets/images/minas-em-fragmentos/detalhe-casario-thumb",
+      "pos": "center"
+    },
+    "mockup-notebook": {
+      "full": "assets/images/minas-em-fragmentos/mockup-notebook.jpg",
+      "w": 2200,
+      "h": 1641,
+      "thumb": "assets/images/minas-em-fragmentos/mockup-notebook-thumb",
+      "pos": "center"
+    },
+    "mockup-copos-pulseiras": {
+      "full": "assets/images/minas-em-fragmentos/mockup-copos-pulseiras.jpg",
+      "w": 2200,
+      "h": 1375,
+      "thumb": "assets/images/minas-em-fragmentos/mockup-copos-pulseiras-thumb",
+      "pos": "center"
+    },
+    "resultado": {
+      "full": "assets/images/minas-em-fragmentos/resultado.jpg",
+      "w": 1800,
+      "h": 1544,
+      "thumb": "assets/images/minas-em-fragmentos/resultado-thumb",
+      "pos": "center"
+    }
+  },
   "reurb": {
     "capa": {
       "full": "assets/images/reurb/capa.jpg",

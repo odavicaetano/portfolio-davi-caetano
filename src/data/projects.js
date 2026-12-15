@@ -15,7 +15,11 @@
 //   sections    blocos do case: contexto, desafio, papel, processo, entregas, resultados
 //   tools       ferramentas confirmadas pela fonte citada
 //   credits     créditos de terceiros
-//   links       [{label, href, kind: 'live' | 'code' | 'source'}]
+//   links       [{label, href, kind: 'live' | 'code' | 'source' | 'behance'}]
+//               'behance' aparece no card; href vazio mostra o botão como "em breve".
+//               internal: true abre na mesma aba (páginas hospedadas neste portfólio)
+//   video       {src, poster, caption} animação exibida no case (opcional)
+//   palette     [[nome, hex], ...] paleta exibida no case (opcional)
 //   sources     de onde vem cada informação (para conferência)
 //   pending     pendências factuais visíveis no case (opcional)
 
@@ -27,6 +31,13 @@ export const categories = [
   { id: '3d', label: '3D e interativos' },
   { id: 'ensino', label: 'Ensino e eventos' },
 ];
+
+// Endereços do Behance em um só lugar. Deixe '' enquanto a publicação não existir:
+// o botão aparece desativado ("em breve") até o endereço ser preenchido aqui.
+export const behance = {
+  reurb: 'https://www.behance.net/gallery/258836771/REURB-Cohab-Minas-Livreto-editorial-e-apresentacao',
+  'minas-em-fragmentos': '',
+};
 
 export const statusLabel = {
   publicado: 'Publicado',
@@ -95,11 +106,56 @@ export const projects = [
     tools: ['Photoshop', 'Illustrator', 'InDesign', 'PowerPoint'],
     credits: 'Fotografias: acervo institucional da Cohab Minas e Prefeitura de Uberlândia (conforme ficha técnica). Trabalho realizado na ASCOM da Cohab Minas.',
     links: [
+      { label: 'Ver no Behance', href: behance.reurb, kind: 'behance' },
       { label: 'Ver apresentação web', href: 'https://cohabminas.github.io/O-futuro-tem-endere-o-certo/', kind: 'live' },
-      { label: 'Case no Behance', href: 'https://www.behance.net/gallery/258836771/REURB-Cohab-Minas-Livreto-editorial-e-apresentacao', kind: 'source' },
     ],
     sources: ['Behance, publicado em 21/11/2026', 'Versão web aberta em 22/11/2026'],
   },
+  {
+    id: 'minas-em-fragmentos',
+    title: 'Minas em Fragmentos',
+    kicker: 'Wallpaper Institucional | Cohab Minas 2026',
+    categories: ['design', 'comunicacao'],
+    status: 'concluido',
+    period: '2026',
+    featured: true,
+    summary: 'Uma composição inspirada na identidade cultural, arquitetônica e paisagística de Minas Gerais, construída por meio de recortes, ilustrações e adaptações de referências visuais.',
+    cover: 'capa',
+    gallery: [
+      ['capa', 'Wallpaper institucional completo: Cohab Minas, 2026, Boas Festas.'],
+      ['repertorio', 'Repertório visual: os elementos da colagem identificados na arte.'],
+      ['construcao', 'Processo de composição: horizonte, eixo do sol, moldura de flores e rodapé de azulejos.'],
+      ['anatomia', 'Anatomia da composição: as camadas da colagem em vista explodida.'],
+      ['detalhe-selo', 'Detalhe: selo azul-petróleo de borda recortada e lettering dourado.'],
+      ['detalhe-igreja', 'Detalhe: torre sineira da igreja barroca.'],
+      ['detalhe-azulejaria', 'Detalhe: azulejaria do conjunto modernista.'],
+      ['detalhe-casario', 'Detalhe: casario colorido e escadarias.'],
+      ['mockup-notebook', 'Aplicação: o wallpaper na tela de trabalho.'],
+      ['mockup-copos-pulseiras', 'Aplicação: copos de 400 ml e pulseiras da confraternização.'],
+      ['resultado', 'Resultado final.'],
+    ],
+    sections: {
+      contexto: 'Wallpaper de Boas Festas criado para as telas da Cohab Minas no fim de 2026. A mesma colagem chegou ao copo de 400 ml e à pulseira da confraternização.',
+      conceito: 'Minas Gerais não se traduz em uma única imagem. A composição reúne fragmentos que dividem o mesmo horizonte: casario colorido, igreja barroca, curvas modernistas, serras, flores, mosaico e azulejos, organizados ao redor de um selo que assume a voz da instituição.',
+      papel: 'Direção de arte, design gráfico e motion design.',
+      processo: 'O horizonte organiza o terço superior e o sol marca o eixo central. Casario, barroco e modernismo dividem a paisagem sem hierarquia; as flores fecham os cantos, o mosaico e a faixa de azulejos firmam a base, e o selo ocupa o centro, sobre o eixo do sol.',
+      entregas: ['Wallpaper institucional 16:9', 'Animação em vista explodida', 'Aplicação em copo de 400 ml e pulseira', 'Apresentação web do projeto'],
+    },
+    tools: ['Direção de arte', 'Design gráfico', 'Motion design'],
+    credits: 'Direção de arte e design gráfico: Davi Caetano. Cliente: Cohab Minas.',
+    video: {
+      src: 'apresentacoes/minas-em-fragmentos/video/vista-explodida.mp4',
+      poster: 'assets/images/minas-em-fragmentos/anatomia.jpg',
+      caption: 'Animação em vista explodida: as camadas se separam e reconstroem o wallpaper.',
+    },
+    palette: [['Creme papel', '#FCE9D6'], ['Amarelo ipê', '#FFC301'], ['Laranja do sol', '#FF7E05'], ['Vermelho mosaico', '#F7200E'], ['Magenta buganvília', '#E10369'], ['Verde serra', '#749E34'], ['Verde-mar', '#0E7A7D'], ['Azul do céu', '#0A61DF'], ['Azul azulejo', '#032D85'], ['Petróleo do selo', '#034761'], ['Marinho silhueta', '#042040'], ['Dourado lettering', '#F7DB94']],
+    links: [
+      { label: 'Ver no Behance', href: behance['minas-em-fragmentos'], kind: 'behance' },
+      { label: 'Ver apresentação web', href: 'apresentacoes/minas-em-fragmentos/', kind: 'live', internal: true },
+    ],
+    sources: [],
+  },
+
   {
     id: 'qr-studio',
     title: 'QR Studio',

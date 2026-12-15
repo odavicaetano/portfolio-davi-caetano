@@ -31,9 +31,19 @@ const icons = {
   source: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
   case: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>',
 };
+icons.behance = icons.source;
+// Abre fora quando é externo; páginas deste portfólio (internal) abrem na mesma aba.
+const linkTarget = l => l.internal ? '' : ' target="_blank" rel="noopener"';
+const linkSr = l => l.internal ? '' : '<span class="sr-only"> (abre em nova aba)</span>';
 function linkHtml(l, cls = 'link-action') {
+  if (!l.href) return `<span class="${cls} is-disabled" aria-disabled="true" title="Em breve">${esc(l.label)}<span class="sr-only"> (em breve)</span></span>`;
   const cl = l.kind === 'live' ? `${cls} primary` : cls;
-  return `<a class="${cl}" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)} ${icons[l.kind] || ''}<span class="sr-only"> (abre em nova aba)</span></a>`;
+  return `<a class="${cl}" href="${esc(l.href)}"${linkTarget(l)}>${esc(l.label)} ${icons[l.kind] || ''}${linkSr(l)}</a>`;
+}
+function caseLinkHtml(l) {
+  const cls = `btn ${l.kind === 'live' ? 'btn-primary' : 'btn-ghost'}`;
+  if (!l.href) return `<span class="${cls} is-disabled" aria-disabled="true" title="Endereço ainda não publicado"><span>${esc(l.label)}</span><small>em breve</small></span>`;
+  return `<a class="${cls}" href="${esc(l.href)}"${linkTarget(l)}><span>${esc(l.label)}</span>${linkSr(l)}</a>`;
 }
 
 function cardHtml(p, i) {
@@ -191,7 +201,7 @@ document.addEventListener('click', e => {
 /* ---------- Case (rota #/projeto/<id>) ---------- */
 const caseDlg = $('#caseDialog');
 const caseContent = $('#caseContent');
-const sectionTitles = { contexto: 'Contexto', desafio: 'Desafio', papel: 'Meu papel', processo: 'Processo', entregas: 'Entregas', resultados: 'Resultados' };
+const sectionTitles = { contexto: 'Apresentação', conceito: 'Conceito', desafio: 'Desafio', papel: 'Meu papel', processo: 'Processo', entregas: 'Entregas', resultados: 'Resultados' };
 let lastFocus = null;
 
 function teachingGroup(title, items) {
@@ -225,9 +235,11 @@ function caseHtml(p) {
         <h2 id="caseTitle">${esc(p.title)}</h2>
         <div class="tags-row"><span class="tag tag-${p.status}">${statusLabel[p.status]}</span>${p.period ? `<span class="tag">${esc(p.period)}</span>` : ''}</div>
         <p class="lead">${esc(p.summary)}</p>
-        ${p.links.length ? `<div class="case-links">${p.links.map(l => `<a class="btn ${l.kind === 'live' ? 'btn-primary' : 'btn-ghost'}" href="${esc(l.href)}" target="_blank" rel="noopener"><span>${esc(l.label)}</span><span class="sr-only"> (abre em nova aba)</span></a>`).join('')}</div>` : ''}
+        ${p.links.length ? `<div class="case-links">${p.links.map(caseLinkHtml).join('')}${p.links.some(l => l.kind === 'behance') ? '<button class="btn btn-ghost" type="button" data-close-case><span>Voltar ao portfólio</span></button>' : ''}</div>` : ''}
       </header>
       <div class="case-cols"><div>${blocks}</div>${aside ? `<aside class="case-aside">${aside}</aside>` : ''}</div>
+      ${p.video ? `<figure class="case-video"><div class="case-block"><h3>Animação</h3></div><video src="${esc(p.video.src)}" poster="${esc(p.video.poster)}" controls muted loop playsinline preload="none"></video><figcaption>${esc(p.video.caption)}</figcaption></figure>` : ''}
+      ${p.palette ? `<div class="case-palette"><div class="case-block"><h3>Paleta cromática</h3></div><ul>${p.palette.map(([n, h]) => `<li><span style="background:${esc(h)}"></span><b>${esc(n)}</b><code>${esc(h)}</code></li>`).join('')}</ul></div>` : ''}
       ${gallery}
     </div>`;
 }
@@ -262,6 +274,9 @@ caseDlg.addEventListener('close', () => {
   (lastFocus && document.contains(lastFocus) ? lastFocus : grid.querySelector('[data-case]'))?.focus({ preventScroll: true });
 });
 $('#caseClose').addEventListener('click', closeCase);
+caseDlg.addEventListener('click', e => { if (e.target.closest('[data-close-case]')) closeCase(); });
+// O vídeo do case só toca quando a pessoa pede (controles visíveis); ao fechar, para.
+caseDlg.addEventListener('close', () => caseDlg.querySelectorAll('video').forEach(v => v.pause()));
 caseDlg.addEventListener('click', e => { if (e.target === caseDlg) closeCase(); });
 
 function route() {
