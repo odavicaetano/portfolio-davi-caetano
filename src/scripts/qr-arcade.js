@@ -240,7 +240,7 @@ export function startQRArcade(button){
   }
   function winFinal(){finishMusic();shield=shieldReserve=shieldFade=masterTime=masterFade=0;player.x=W/2;player.y=H-35;message.classList.add('qr-victory');finalBoss=null;enemies.length=hostile.length=bullets.length=drops.length=0;won=true;state='ready';secretArmed=false;pointer=null;dragId=null;dragOffset=null;keys.clear();menuTarget=null;title.textContent='PARABÉNS!';desc.textContent='VOCÊ CONCLUIU O DESAFIO!';startButton.innerHTML=trophyIcon;startButton.setAttribute('aria-label','Troféu');message.hidden=false;milestone();boom(true);}
   function tick(dt){
-    if(state==='intro'){introTime+=dt;const t=clamp((introTime-.65)/1.7,0,1);player.x=W/2;player.y=H-30+(H+45-(H-30))*Math.pow(1-t,3)-Math.sin(t*Math.PI)*38;if(introTime>=2.5){state='ready';player.y=H-30;startButton.disabled=false;overlay.classList.remove('qr-cinematic');}return;}
+    if(state==='intro'){introTime+=dt;const t=clamp((introTime-1.65)/1.65,0,1);player.x=W/2;player.y=H-30+(H+45-(H-30))*Math.pow(1-t,3)-Math.sin(t*Math.PI)*38;if(introTime>=3.35)overlay.classList.add('qr-cinematic-menus');if(introTime>=4.65){state='ready';player.y=H-30;startButton.disabled=false;overlay.classList.remove('qr-cinematic','qr-cinematic-menus');}return;}
     if(state==='ending'){endingTime+=dt;if(endingTime>2.5)close();return;}
     if(state==='over'){overAt+=dt;if(overAt>5)close();return}
     if(state!=='playing'&&state!=='ready')return;
@@ -382,7 +382,7 @@ export function startQRArcade(button){
   function draw(dt){
     engineClock+=dt;
     ctx.clearRect(0,0,W,H);
-    ctx.save();ctx.globalAlpha=state==='intro'?clamp(introTime/1.5,0,1):state==='ending'?Math.max(0,1-endingTime/2.5):1;for(const s of stars){if(!quiet)s.y=(s.y+(state==='intro'?-1:1)*s.v*dt+1)%1;rect(s.x*W,s.y*H,s.size,s.size,s.size===2?'#86fbd0':'#32a979')}ctx.restore();
+    ctx.save();ctx.globalAlpha=state==='intro'?clamp((introTime-.65)/.9,0,1):state==='ending'?Math.max(0,1-endingTime/2.5):1;for(const s of stars){if(!quiet)s.y=(s.y+s.v*dt+1)%1;rect(s.x*W,s.y*H,s.size,s.size,s.size===2?'#86fbd0':'#32a979')}ctx.restore();
     for(const e of enemies)enemy(e);
     if(finalBoss)drawQRBoss(finalBoss);
     drawExplosions(dt);
@@ -424,5 +424,5 @@ export function startQRArcade(button){
     const finish=()=>{if(closed)return;closed=true;try{overlay.hidePopover?.()}catch{}overlay.remove();dialog.classList.remove('qr-arcade-active');returnTheme();shell.inert=oldInert;shell.scrollTop=scroll;button.setAttribute('aria-pressed','false');try{musicSource?.stop()}catch{}ac?.close().catch(()=>{});if(objectURL)URL.revokeObjectURL(objectURL);active=null;if(dialog.open&&button.isConnected)(previousFocus?.isConnected?previousFocus:button).focus({preventScroll:true})};
     if(immediate||quiet)finish();else setTimeout(finish,450);
   }
-  active={close};resize();player.x=W/2;player.y=H+45;state='intro';startButton.disabled=true;overlay.classList.add('qr-cinematic');beep(90,220,.65,.045,'sine');beep(180,740,.55,.055,'triangle',.65);beep(740,330,.45,.035,'triangle',1.65);updateHUD();startButton.focus({preventScroll:true});frame=requestAnimationFrame(loop);
+  active={close};resize();player.x=W/2;player.y=H+45;state='intro';startButton.disabled=true;overlay.classList.add('qr-cinematic');beep(90,220,.65,.045,'sine');beep(180,740,.55,.055,'triangle',1.65);beep(740,330,.45,.035,'triangle',2.65);updateHUD();startButton.focus({preventScroll:true});frame=requestAnimationFrame(loop);
 }
