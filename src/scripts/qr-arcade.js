@@ -95,7 +95,20 @@ export function startQRArcade(button){
   function milestone(){[523,659,784,1047].forEach((f,i)=>beep(f,f,.13,.10,'triangle',i*.075))}
   let musicGain=null,musicSource=null,musicBuffer=null,musicStarted=0,trackDuration=180;
   function startMusic(){if(!musicBuffer||closed||closing)return;try{musicSource?.stop()}catch{};musicSource=ac.createBufferSource();musicSource.buffer=musicBuffer;musicSource.loop=true;musicGain=ac.createGain();musicGain.gain.value=0;musicSource.connect(musicGain);musicGain.connect(master);musicStarted=ac.currentTime;musicSource.start();musicGain.gain.setTargetAtTime(.30,ac.currentTime,.35);}
-  function finishMusic(){if(!musicSource||!musicGain||!musicBuffer)return;const now=ac.currentTime,old=musicSource,oldGain=musicGain;oldGain.gain.cancelScheduledValues(now);oldGain.gain.setTargetAtTime(0,now,.22);try{old.stop(now+.9)}catch{}const finale=ac.createBufferSource(),g=ac.createGain(),length=Math.min(12,trackDuration);finale.buffer=musicBuffer;finale.connect(g);g.connect(master);g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.30,now+.8);g.gain.setValueAtTime(.30,now+Math.max(.8,length-2));g.gain.linearRampToValueAtTime(0,now+length);finale.start(now,Math.max(0,trackDuration-length));musicSource=finale;musicGain=g;}
+  function finishMusic(){
+    if(!musicSource||!musicGain||!musicBuffer)return;
+    const now=ac.currentTime,old=musicSource,oldGain=musicGain,length=Math.min(15,trackDuration),cross=Math.min(3,length/3);
+    const position=(now-musicStarted)%trackDuration;
+    if(position>=trackDuration-length){old.loop=false;const end=now+trackDuration-position;oldGain.gain.cancelScheduledValues(now);oldGain.gain.setValueAtTime(oldGain.gain.value,now);oldGain.gain.linearRampToValueAtTime(0,end);return;}
+    const finale=ac.createBufferSource(),g=ac.createGain();finale.buffer=musicBuffer;finale.connect(g);g.connect(master);
+    const out=new Float32Array(96),incoming=new Float32Array(96),volume=oldGain.gain.value;
+    for(let i=0;i<96;i++){const angle=i/95*Math.PI/2;out[i]=volume*Math.cos(angle);incoming[i]=.30*Math.sin(angle);}
+    oldGain.gain.cancelScheduledValues(now);oldGain.gain.setValueCurveAtTime(out,now,cross);
+    g.gain.setValueCurveAtTime(incoming,now,cross);
+    g.gain.setValueAtTime(.30,now+Math.max(cross+.01,length-3));g.gain.linearRampToValueAtTime(0,now+length);
+    finale.start(now,Math.max(0,trackDuration-length));try{old.stop(now+cross+.05)}catch{}
+    musicSource=finale;musicGain=g;
+  }
 
   musicURL().then(async blob=>{
     if(!blob||closing||closed||!ac)return;
