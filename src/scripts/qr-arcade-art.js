@@ -145,6 +145,7 @@ export function enemySprites(){
       r(5,0,4,14,3);r(3,2,8,10,3);r(1,4,12,6,3);r(0,6,14,2,4);
       r(4,3,6,8,1);r(2,5,10,4,1);
       finder(4,4,7,7);
+      sym(0,2,2,2,5);sym(1,3,2,2,4);sym(0,10,2,2,5);sym(1,9,2,2,4);sym(0,6,2,2,6);
       bits([[6,1],[7,2],[2,5],[1,7],[11,6],[12,8],[6,12],[7,13]],5);
     }else{
       // Heavy QR tank: armored tracks and three isolated finder plates.
