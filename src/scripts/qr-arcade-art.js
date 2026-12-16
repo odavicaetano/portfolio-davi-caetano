@@ -75,13 +75,13 @@ export const powerSpecs={
   F:{name:'FOCO',duration:12,interval:.16,color:'#9dffe1'},
   R:{name:'RÁPIDO',duration:12,interval:.09,color:'#baff7b'}
 };
-const letterPixels={P:['1110','1001','1110','1000','1000'],F:['1111','1000','1110','1000','1000'],R:['1110','1001','1110','1010','1001']};
+const letterPixels={E:['1111','1000','1110','1000','1111'],P:['1110','1001','1110','1000','1000'],F:['1111','1000','1110','1000','1000'],R:['1110','1001','1110','1010','1001']};
 export function dropSprites(){
   const out={};
   const heart=make(16,16),hg=heart.getContext('2d');
   heartRows.forEach((row,y)=>[...row].forEach((v,x)=>{if(v!=='.'){hg.fillStyle=heartColors[+v];hg.fillRect(x+1,y+2,1,1)}}));
   out.heart=heart;
-  for(const [key,spec] of Object.entries(powerSpecs)){
+  for(const [key,spec] of Object.entries({...powerSpecs,E:{color:'#80f5d1'}})){
     const c=make(20,16),g=c.getContext('2d');
     const r=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h)};
     // Small stepped wings and a framed pixel-letter cartridge.
