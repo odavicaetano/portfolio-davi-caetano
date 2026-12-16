@@ -97,9 +97,28 @@ export function startQRArcade(button){
   function startMusic(){if(!musicBuffer||closed||closing)return;try{musicSource?.stop()}catch{};musicSource=ac.createBufferSource();musicSource.buffer=musicBuffer;musicSource.loop=true;musicGain=ac.createGain();musicGain.gain.value=0;musicSource.connect(musicGain);musicGain.connect(master);musicStarted=ac.currentTime;musicSource.start();musicGain.gain.setTargetAtTime(.30,ac.currentTime,.35);}
   function finishMusic(){
     if(!musicSource||!musicGain||!musicBuffer)return;
-    const now=ac.currentTime,old=musicSource,oldGain=musicGain,length=Math.min(15,trackDuration),cross=Math.min(3,length/3);
-    const position=(now-musicStarted)%trackDuration;
-    if(position>=trackDuration-length){old.loop=false;const end=now+trackDuration-position;oldGain.gain.cancelScheduledValues(now);oldGain.gain.setValueAtTime(oldGain.gain.value,now);oldGain.gain.linearRampToValueAtTime(0,end);return;}
+    const now=ac.currentTime,old=musicSource,oldGain=musicGain,length=Math.min(12,trackDuration),cross=Math.min(2.5,length/3);
+    const position=((now-musicStarted)%trackDuration+trackDuration)%trackDuration,remaining=trackDuration-position;
+    if(remaining<=14){
+      old.loop=false;
+      // Preserve the original ending; only stretch a very short remainder.
+      const rate=remaining<6?Math.max(.78,remaining/6):1;
+      old.playbackRate.setValueAtTime(rate,now);
+      const end=now+remaining/rate;
+      oldGain.gain.cancelScheduledValues(now);
+      oldGain.gain.setValueAtTime(oldGain.gain.value,now);
+      oldGain.gain.setValueAtTime(.30,Math.max(now,end-1.2));
+      oldGain.gain.linearRampToValueAtTime(0,end);
+      // A quiet reverb tail sustains the last chord without restarting the song.
+      if(remaining<6){
+        const tail=ac.createConvolver(),wet=ac.createGain(),duration=3.5,impulse=ac.createBuffer(2,Math.floor(ac.sampleRate*duration),ac.sampleRate);
+        for(let c=0;c<2;c++){const data=impulse.getChannelData(c);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,3)*.12;}
+        tail.buffer=impulse;old.connect(tail);tail.connect(wet);wet.connect(master);
+        wet.gain.setValueAtTime(0,now);wet.gain.linearRampToValueAtTime(.12,now+Math.min(.3,remaining/2));wet.gain.setValueAtTime(.12,end);wet.gain.linearRampToValueAtTime(0,end+duration);
+        old.onended=()=>{try{old.disconnect(tail)}catch{}};
+      }
+      return;
+    }
     const finale=ac.createBufferSource(),g=ac.createGain();finale.buffer=musicBuffer;finale.connect(g);g.connect(master);
     const out=new Float32Array(96),incoming=new Float32Array(96),volume=oldGain.gain.value;
     for(let i=0;i<96;i++){const angle=i/95*Math.PI/2;out[i]=volume*Math.cos(angle);incoming[i]=.30*Math.sin(angle);}
