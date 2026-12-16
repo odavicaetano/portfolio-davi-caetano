@@ -936,8 +936,13 @@ dialog { color: var(--text); }
 /* Um brilho único ao abrir o case, para a pessoa notar que tem algo ali. */
 .case-dialog[open] .case-egg { animation: egg-hint 1.6s var(--ease-out) .9s 1 both; }
 @keyframes egg-hint { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--paint-glow) 0%, transparent); } 35% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--paint-glow) 18%, transparent); } }
-.case-egg-ant:hover .ant-legs { animation: ant-step .22s steps(2) infinite; }
-@keyframes ant-step { 0% { transform: translateY(0) skewX(0); } 100% { transform: translateY(-.4px) skewX(-14deg); } }
+.case-egg-ant svg { width: 30px; height: 30px; }
+.ant-leg { transform-box: view-box; }
+.case-egg-ant:hover .ant-leg, .case-egg-ant.is-active .ant-leg { animation: ant-leg .34s ease-in-out infinite; }
+.case-egg-ant:hover .ant-leg-b, .case-egg-ant.is-active .ant-leg-b { animation-delay: -.17s; }
+.case-egg-ant:hover .ant-art, .case-egg-ant.is-active .ant-art { animation: ant-bob .17s ease-in-out infinite alternate; }
+@keyframes ant-leg { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+@keyframes ant-bob { to { transform: translateY(-.35px); } }
 .case-egg-ant.is-active { color: var(--neon); border-color: color-mix(in srgb, var(--paint-glow) 50%, transparent); pointer-events: none; }
 .case-egg-helm.is-blowing svg { animation: helm-spin 1.6s var(--ease-out); }
 .case-egg-helm.is-blowing { color: var(--neon); border-color: color-mix(in srgb, var(--paint-glow) 50%, transparent); box-shadow: 0 0 0 8px color-mix(in srgb, var(--paint-glow) 7%, transparent), 0 0 26px color-mix(in srgb, var(--paint-glow) 25%, transparent); }
@@ -949,7 +954,7 @@ dialog { color: var(--text); }
   .case-egg svg { width: 22px; height: 22px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .case-dialog[open] .case-egg, .case-egg-helm.is-blowing svg, .case-egg-ant:hover .ant-legs { animation: none; }
+  .case-dialog[open] .case-egg, .case-egg-helm.is-blowing svg, .case-egg-ant .ant-leg, .case-egg-ant .ant-art { animation: none !important; }
 }
 
 /* ---------- Toque no celular ----------
@@ -1152,9 +1157,24 @@ html { -webkit-tap-highlight-color: transparent; }
   --paint-grad2: #93D5CC;
   --paint-grad3: #75C6BB;
   --paint-grad4: #3E8C8F;
-  transition-property: --paint-bg, --paint-bg2, --paint-surface, --paint-surface2, --paint-surface3, --paint-border, --paint-text, --paint-text2, --paint-muted, --paint-accent, --paint-accent2, --paint-hover, --paint-glow, --paint-ok, --paint-warn, --paint-light, --paint-fade1, --paint-fade2, --paint-index, --paint-canvas, --paint-filter, --paint-line, --paint-video, --paint-scrim, --paint-modal, --paint-grad1, --paint-grad2, --paint-grad3, --paint-grad4;
-  transition-duration: 1.8s;
-  transition-timing-function: cubic-bezier(.4, 0, .2, 1);
+  /* Pincel de Minas: as cores se misturam por etapas, como tinta assentando.
+     Primeiro os brilhos e degradês, depois textos, superfícies e, por último, os fundos. */
+  transition-property:
+    --paint-glow, --paint-accent, --paint-accent2, --paint-grad1, --paint-grad2, --paint-grad3, --paint-grad4, --paint-light, --paint-filter,
+    --paint-text, --paint-text2, --paint-muted, --paint-fade1, --paint-fade2, --paint-ok, --paint-warn, --paint-index, --paint-hover,
+    --paint-surface, --paint-surface2, --paint-surface3, --paint-border, --paint-line, --paint-video,
+    --paint-bg, --paint-bg2, --paint-canvas, --paint-scrim, --paint-modal;
+  transition-duration:
+    1.3s, 1.3s, 1.3s, 1.4s, 1.4s, 1.4s, 1.4s, 1.4s, 1.4s,
+    1.5s, 1.5s, 1.5s, 1.6s, 1.6s, 1.5s, 1.5s, 1.5s, 1.6s,
+    1.8s, 1.8s, 1.8s, 1.8s, 1.8s, 1.8s,
+    2.1s, 2.1s, 2.1s, 2.1s, 2.1s;
+  transition-delay:
+    0s, .05s, .1s, .1s, .18s, .26s, .34s, .2s, .3s,
+    .35s, .42s, .48s, .5s, .55s, .5s, .5s, .55s, .45s,
+    .5s, .58s, .64s, .6s, .66s, .7s,
+    .55s, .62s, .68s, .7s, .7s;
+  transition-timing-function: cubic-bezier(.45, .05, .25, 1);
 }
 :root.minas-palette {
   --paint-bg: #042040;
@@ -1187,7 +1207,17 @@ html { -webkit-tap-highlight-color: transparent; }
   --paint-grad3: #F57CB2;
   --paint-grad4: #77B5FF;
 }
-.case-egg-brush[aria-pressed="true"] { color: var(--neon); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.case-egg-brush[aria-pressed="true"] { color: var(--neon); border-color: color-mix(in srgb, var(--paint-accent) 60%, transparent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.case-egg-brush svg { width: 22px; height: 22px; transition: transform .45s var(--ease-out); transform-origin: 30% 80%; }
 .case-egg-brush:hover svg { transform: rotate(-12deg); }
-.case-egg-brush svg { transition: transform .45s var(--ease-out); }
-@media (prefers-reduced-motion: reduce) { :root { transition-duration: 0s; } }
+/* Ao clicar, o pincel "molha" e dá a primeira pincelada. */
+.case-egg-brush.is-painting svg { animation: brush-dip .85s var(--ease-out); }
+@keyframes brush-dip { 0% { transform: rotate(0); } 30% { transform: rotate(18deg) translate(1px, 1px); } 65% { transform: rotate(-24deg) translate(-1px, 0); } 100% { transform: rotate(0); } }
+/* Camada das pinceladas: acima de tudo (popover), sem bloquear cliques. A tinta seca e some. */
+.paint-stage { position: fixed; inset: 0; width: 100vw; height: 100vh; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; pointer-events: none; z-index: 2147483000; opacity: .74; transition: opacity 1.5s cubic-bezier(.4, 0, .2, 1); }
+.paint-stage.is-drying { opacity: 0; }
+.paint-stage::backdrop { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root { transition-duration: .5s; transition-delay: 0s; }
+  .case-egg-brush.is-painting svg { animation: none; }
+}

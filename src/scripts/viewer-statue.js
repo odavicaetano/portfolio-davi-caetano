@@ -4,7 +4,7 @@ import {
   DirectionalLight, HemisphereLight, MeshStandardMaterial, MeshBasicMaterial, PointsMaterial, Points,
   Vector3, OrbitControls, Box3, Sphere,
 } from '../vendor/three-bundle.min.js';
-import { createStage, loadGLB, normalize, contactShadow, fitDistance } from './three-common.js';
+import { createStage, paintTint, loadGLB, normalize, contactShadow, fitDistance } from './three-common.js?v=pintura-20261216';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -16,7 +16,7 @@ export async function init(container) {
   text.textContent = 'Carregando o modelo 3D…';
 
   const { scene, camera, renderer, setFrame, start } = createStage(container, { fov: 32 });
-  scene.add(new HemisphereLight(0xe5eeee, 0x15262c, 0.6));
+  const hemi = new HemisphereLight(0xe5eeee, 0x15262c, 0.6); scene.add(hemi);
   const key = new DirectionalLight(0xfff1dc, 2.4); key.position.set(3, 5, 4); scene.add(key);
   const rim = new DirectionalLight(0x4f9e94, 2.2); rim.position.set(-4, 2, -3); scene.add(rim); // contraluz azul-petróleo
   const kick = new DirectionalLight(0x75c6bb, 0.7); kick.position.set(-3, -1, 3); scene.add(kick);
@@ -43,6 +43,10 @@ export async function init(container) {
   const wire = new MeshBasicMaterial({ color: 0x75c6bb, wireframe: true, transparent: true, opacity: 0.35 });
   const pts = new Points(mesh.geometry, new PointsMaterial({ color: 0xb8e2dc, size: 0.006, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false }));
   pts.visible = false;
+  // Com o pincel de Minas: luzes de contorno, malha e pontos nas cores da composição; o bronze não muda.
+  paintTint(hemi.color, 0xfce9d6); paintTint(hemi.groundColor, 0x12365b);
+  paintTint(rim.color, 0xe10369); paintTint(kick.color, 0xffc301);
+  paintTint(wire.color, 0xffc301); paintTint(pts.material.color, 0xf7db94);
   mesh.parent.add(pts);
   pts.position.copy(mesh.position); pts.quaternion.copy(mesh.quaternion); pts.scale.copy(mesh.scale);
   mesh.material = solid;

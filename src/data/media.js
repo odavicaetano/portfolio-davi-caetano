@@ -317,10 +317,10 @@ export default {
   },
   "assinatura": {
     "capa": {
-      "full": "assets/images/assinatura/capa.jpg",
-      "w": 800,
-      "h": 450,
-      "thumb": "assets/images/assinatura/capa-thumb",
+      "full": "assets/images/assinatura/capa-2026-12.jpg",
+      "w": 1672,
+      "h": 941,
+      "thumb": "assets/images/assinatura/capa-2026-12-thumb",
       "pos": "left"
     },
     "formulario": {

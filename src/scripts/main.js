@@ -1,7 +1,7 @@
-import { projects, categories, statusLabel } from '../data/projects.js?v=minas-palette-1';
-import media from '../data/media.js';
+import { projects, categories, statusLabel } from '../data/projects.js?v=pintura-20261216';
+import media from '../data/media.js?v=pintura-20261216';
 import { openLightbox } from './lightbox.js';
-import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=minas-palette-1';
+import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=pintura-20261216';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -752,8 +752,8 @@ const afterLoad = fn => {
   else { addEventListener('load', go, { once: true }); setTimeout(run, 6000); }
 };
 if (webglOk()) {
-  afterLoad(() => whenVisible(hero3D, () => import('./viewer-glasses.js').then(mod => mod.init(hero3D)).catch(showFallback), '0px'));
-  whenVisible(statue, () => import('./viewer-statue.js').then(mod => mod.init(statue)).catch(() => {
+  afterLoad(() => whenVisible(hero3D, () => import('./viewer-glasses.js?v=pintura-20261216').then(mod => mod.init(hero3D)).catch(showFallback), '0px'));
+  whenVisible(statue, () => import('./viewer-statue.js?v=pintura-20261216').then(mod => mod.init(statue)).catch(() => {
     $('#statueLoaderText').textContent = 'Não foi possível carregar o modelo 3D neste navegador.';
   }));
 } else {

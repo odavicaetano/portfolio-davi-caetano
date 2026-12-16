@@ -12,24 +12,113 @@ const rr = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 
-// Ícone do botão: a formiga do indicador de população do jogo.
-const ANT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" stroke="none"><ellipse cx="5.4" cy="13.3" rx="3.7" ry="2.9" transform="rotate(-14 5.4 13.3)"/><circle cx="9.4" cy="12.7" r="1"/><path d="M10.3 12.9c0-1.7 1.3-2.6 2.9-2.4 1.3.1 1.9 1 1.7 2-.2 1-1.4 1.4-2.8 1.3-1-.1-1.8-.3-1.8-.9Z"/><path d="M14.2 11.3c.7-.4 1.4-.5 1.9-.4l.2 1.7c-.6.1-1.4.2-2.1 0Z"/><path d="M8.6 12.4c.5-.3 1.3-.4 1.9-.1v.9c-.6.2-1.4.2-1.9-.1Z"/><ellipse cx="17.5" cy="11.2" rx="2.5" ry="2.15" transform="rotate(-12 17.5 11.2)"/><path d="M19.6 12.2q1.3.1 1.8.8-1 .2-1.9-.3Z"/></g><g class="ant-legs" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.45" d="M14.1 13.2 15.9 15.3M12.8 13.6 12.9 15.9M11.4 13.4 9.7 15.4"/><path stroke-width="1" d="M15.9 15.3 17.4 18.5M12.9 15.9 14.1 18.7M9.7 15.4 8 18.4"/><path stroke-width=".7" d="M17.7 9.3 18.6 6.3 21.3 5.4"/></g></svg>';
+// Ícone do botão: a formiga de perfil (vetor detalhado). O corpo e as seis pernas são caminhos separados,
+// em dois tripés que alternam o passo, como uma formiga de verdade.
+const ANT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><g class="ant-art" fill="currentColor" stroke="none" fill-rule="evenodd"><path class="ant-body" d="M 4.6 7 C 4.2 7.1, 3.7 7.2, 3.5 7.3 C 3.1 7.4, 3.2 7.3, 2.6 7.4 C 1.8 7.5, 1.8 7.5, 1.6 7.5 C 1 7.6, 0.8 7.6, 0.5 7.7 C 0.2 7.8, 0 7.9, 0 8 C -0 8.1, 0.1 8.2, 0.3 8.2 C 0.5 8.2, 0.5 8.2, 2.1 7.9 C 3.5 7.6, 3.7 7.6, 4.4 7.3 C 4.7 7.2, 4.8 7.1, 4.9 7.1 C 5.4 7.1, 5.9 7.6, 6.2 8.1 C 6.2 8.3, 6.3 8.6, 6.3 8.6 C 6.3 8.7, 5.9 9.1, 5.9 9.1 C 5.9 9.1, 5.8 9, 5.7 9 C 5.5 8.8, 5 8.6, 4.7 8.4 C 4.3 8.2, 4 8.1, 3.7 8.1 C 3.3 8.2, 3 8.3, 2.4 8.6 C 2.1 8.8, 1.9 8.9, 1.7 9.2 C 1.2 9.6, 0.9 10.2, 0.9 10.5 C 0.9 10.6, 0.9 10.6, 1.1 10.5 C 1.3 10.4, 1.5 10.3, 1.9 9.8 C 2.9 8.7, 3.2 8.5, 3.8 8.5 C 4.2 8.5, 4.3 8.5, 5.4 9 C 5.6 9.1, 5.8 9.2, 5.8 9.2 C 5.8 9.2, 5.7 9.3, 5.6 9.7 C 5.5 9.9, 5.4 10, 5.2 10 C 5.1 10, 5.1 10.1, 5 10.4 C 4.9 10.6, 4.9 10.7, 4.8 10.8 C 4.8 11, 4.7 11.1, 4.7 11.2 C 4.7 11.4, 4.8 11.6, 5 11.6 C 5.1 11.7, 5.2 11.7, 5.2 11.5 C 5.3 11.4, 5.7 11.2, 6.1 11.1 C 6.3 11.1, 6.4 11.1, 6.7 11.1 C 7.6 11.1, 7.7 11.1, 8.6 10.9 C 8.8 10.9, 8.8 10.9, 8.8 11 C 8.9 11.2, 9 11.4, 9.3 11.7 C 9.5 11.8, 9.6 12, 9.6 12.1 C 9.7 12.3, 9.8 12.7, 9.8 12.7 C 9.8 12.7, 9.6 12.6, 9.3 12.6 C 9.1 12.5, 8.9 12.4, 8.9 12.4 C 8.8 12.3, 8.7 12.3, 8.6 12.4 C 8.6 12.4, 8.6 12.5, 8.6 12.5 C 8.6 12.6, 8.5 12.7, 8.4 12.7 C 8.1 12.8, 7.6 13.1, 7.3 13.4 C 7.2 13.4, 7.1 13.6, 7 13.6 C 6.8 13.8, 6.7 13.8, 6.6 14 C 6.5 14.2, 6.3 14.6, 6.3 14.6 C 6.3 14.6, 6.4 14.6, 6.5 14.6 L 6.7 14.6 6.8 14.5 C 6.9 14.3, 6.9 14.2, 7 14.2 C 7.1 14.2, 7.3 14, 8.1 13.5 C 8.2 13.4, 8.3 13.3, 8.3 13.3 C 8.3 13.3, 8.3 13.5, 8.3 13.8 C 8.1 14.4, 8.1 14.8, 8.1 15.1 L 8.1 15.3 8.2 15.6 C 8.4 16, 8.4 16, 8.5 15.7 C 8.6 15.5, 8.6 15.5, 8.6 15.3 C 8.6 15.2, 8.7 15, 8.7 15 C 8.7 14.7, 8.7 14.2, 8.7 13.8 C 8.8 13.3, 8.7 13.3, 8.9 13.2 C 9.2 13.1, 9.3 13.1, 9.5 13.3 C 9.6 13.4, 10 13.7, 10.1 13.8 C 10.3 13.9, 10.3 13.9, 10.2 13.9 C 10.2 14, 10.2 14.1, 10.1 14.3 C 10 14.5, 10 14.6, 10 14.6 C 10 14.6, 10.1 14.6, 10.2 14.6 L 10.3 14.6 10.4 14.3 C 10.4 14.1, 10.5 14, 10.5 14 C 10.5 14, 10.6 14, 10.7 14 C 11.2 14, 11.3 14, 11.3 13.8 C 11.3 13.6, 11.2 13.5, 10.8 13.3 C 10.7 13.2, 10.5 13.2, 10.5 13.2 C 10.5 13.2, 10.5 13.1, 10.6 13.1 C 10.6 13, 10.6 12.8, 10.6 12.7 C 10.5 12.7, 10.5 12.6, 10.5 12.6 C 10.5 12.6, 10.6 12.6, 10.8 12.7 C 11.2 13, 11.5 13.2, 11.7 13.5 C 11.8 13.7, 11.9 13.8, 12.1 13.8 L 12.3 13.8 12.3 13.8 C 12.3 14.2, 12.6 14.4, 12.9 14.1 C 12.9 14.1, 12.9 14.1, 12.9 14.4 L 12.9 14.6 13.1 14.6 C 13.2 14.6, 13.2 14.6, 13.2 14.6 C 13.2 14.6, 13.2 14.4, 13.1 14.2 L 13.1 13.9 13.2 13.8 C 13.3 13.7, 13.3 13.6, 13.4 13.4 C 13.5 13.3, 13.5 13.2, 13.5 13.2 C 13.5 13.2, 13.5 13.2, 13.5 13.3 C 13.5 13.4, 13.6 13.5, 13.8 13.6 C 13.9 13.6, 14.1 13.6, 14.1 13.6 C 14.2 13.5, 14.2 13.6, 14.3 13.8 C 14.3 13.9, 14.4 14, 14.4 14.1 C 14.9 14.9, 15.9 15.5, 17.2 15.7 C 17.5 15.8, 17.7 15.8, 18.2 15.8 L 18.6 15.8 18.7 15.9 C 18.7 16, 18.7 16, 18.9 15.9 C 19.1 15.9, 19 15.9, 19 15.8 C 19 15.7, 19 15.7, 19.1 15.7 C 19.4 15.7, 19.6 15.6, 19.8 15.4 C 20 15.3, 20.1 15.3, 20.1 15 C 20.1 14, 19.8 13.2, 19 12.3 C 18.9 12.2, 18.8 12.1, 18.8 12 C 18.8 12, 19 11.9, 19.2 11.8 L 19.6 11.5 19.7 11.5 C 19.8 11.8, 20.2 13.4, 20.3 14.2 C 20.4 14.4, 20.4 14.6, 20.4 14.6 C 20.4 14.6, 20.5 14.6, 20.7 14.6 C 20.8 14.6, 20.9 14.6, 20.9 14.6 C 20.9 14.6, 20.8 14.5, 20.8 14.3 C 20.5 13.5, 20.1 12.2, 19.9 11.7 C 19.8 11.3, 19.8 11.2, 19.6 11.1 C 19.5 11, 19.3 11, 19.2 11.1 C 19.1 11.1, 18.5 11.5, 18.4 11.6 C 18.3 11.6, 18.3 11.6, 18.1 11.5 C 18.1 11.4, 17.9 11.3, 17.8 11.2 C 17.1 10.7, 16.2 9.9, 15.3 8.7 C 15 8.3, 14.8 8.2, 14.6 8.2 C 14.5 8.3, 14.4 8.4, 14.2 8.9 C 14.1 9.4, 13.9 9.9, 13.7 11.2 C 13.6 11.6, 13.6 11.9, 13.6 11.9 C 13.6 11.9, 13.6 11.9, 13.5 11.8 C 13.5 11.7, 13.3 11.6, 13.2 11.6 C 13 11.5, 12.9 11.6, 12.8 11.8 C 12.7 12, 12.6 12.2, 12.6 12.4 C 12.5 12.6, 12.5 12.6, 12.5 12.5 C 12.5 12.2, 12.3 11.9, 11.9 11.7 C 11.7 11.6, 11.7 11.6, 11.7 11.5 C 11.7 11.5, 11.6 11.5, 11.7 11.4 C 11.7 11.3, 11.5 10.9, 11.4 10.7 C 11 10.2, 10.2 9.9, 9.5 10 C 9.4 10, 9.3 10, 9.3 10 C 9.3 10, 9.4 10, 9.4 9.8 C 9.5 9.4, 9.4 9.1, 9.2 8.8 C 8.7 8.2, 7.6 8, 6.7 8.4 C 6.6 8.5, 6.6 8.5, 6.6 8.5 C 6.6 8.5, 6.6 8.4, 6.5 8.4 C 6.4 7.9, 6 7.4, 5.5 7.1 C 5.2 7, 4.9 6.9, 4.6 7 M 14.8 8.6 C 14.8 8.6, 14.7 9.5, 14.7 9.6 C 14.6 10, 14.5 10.3, 14.3 11 C 14.2 11.1, 14.1 11.4, 14 11.6 C 14 11.8, 13.9 12.1, 13.9 12.1 C 13.8 12.2, 13.8 12.3, 13.8 12.3 C 13.8 12.3, 13.9 12.3, 13.9 12.3 C 14 12.2, 14.1 12.2, 14.1 12.1 C 14.2 11.6, 14.6 11.2, 15.1 11 C 15.5 10.8, 15.8 10.8, 16.3 10.8 L 16.7 10.8 16.6 10.7 C 16 10.2, 15.5 9.6, 15 8.7 C 14.8 8.6, 14.8 8.5, 14.8 8.6"/><g class="ant-legs"><path class="ant-leg ant-leg-a" style="transform-origin:6.5px 14.5px" d="M 6.2 14.7 C 6.1 15, 6 15.3, 5.8 15.8 C 5.6 16.4, 5.5 16.8, 5.2 17.2 C 5 17.4, 4.8 17.5, 4.6 17.5 C 4.3 17.5, 4.1 17.6, 4 17.7 C 3.9 17.7, 3.8 17.9, 3.8 17.9 C 3.8 18, 3.8 18, 3.9 17.9 C 4.1 17.8, 4.2 17.7, 4.5 17.7 C 5.2 17.6, 5.4 17.5, 5.8 16.6 C 5.9 16.3, 5.9 16.3, 6.1 16.4 C 6.1 16.4, 6.1 16.5, 6.1 16.5 C 6.2 16.6, 6.2 16.6, 6.2 16.5 C 6.2 16.1, 6.3 15.9, 6.6 14.9 C 6.7 14.7, 6.8 14.6, 6.8 14.6 C 6.8 14.6, 6.7 14.5, 6.5 14.5 L 6.3 14.5 6.2 14.7"/><path class="ant-leg ant-leg-b" style="transform-origin:8.2px 15.3px" d="M 8.1 15.3 C 8.1 15.8, 8.1 15.9, 7.9 16.5 C 7.6 17.6, 7.5 17.8, 7.3 17.9 C 7.2 18, 7.1 18, 6.7 18.1 C 6.5 18.1, 6.3 18.1, 6.3 18.1 C 6.3 18.1, 6.5 18.2, 6.6 18.2 C 7.2 18.3, 7.7 18.1, 7.9 17.5 C 8.1 17.2, 8.3 16.4, 8.3 16 L 8.3 15.9 8.5 15.9 C 8.7 15.9, 8.7 15.9, 8.7 15.9 C 8.7 15.7, 8.6 15.5, 8.6 15.5 C 8.6 15.4, 8.6 15.4, 8.6 15.4 C 8.6 15.5, 8.4 15.9, 8.4 15.9 C 8.4 15.9, 8.3 15.8, 8.2 15.6 C 8.1 15.2, 8.1 15.2, 8.1 15.3"/><path class="ant-leg ant-leg-a" style="transform-origin:10.1px 14.5px" d="M 10 14.6 C 10 14.6, 9.9 14.8, 9.8 15.1 C 9.7 15.4, 9.6 15.7, 9.5 15.8 C 9.5 16, 9.4 16.2, 9.3 16.3 C 9.3 16.3, 9.2 16.6, 9.1 16.9 C 9 17.1, 8.9 17.4, 8.9 17.4 L 8.9 17.5 8.7 17.5 C 8.6 17.5, 8.4 17.6, 8.3 17.6 C 8.3 17.7, 8.3 17.7, 8.4 17.7 C 8.5 17.7, 8.6 17.7, 8.7 17.7 C 9.1 17.8, 9.2 17.7, 9.4 17.4 C 9.4 17.3, 9.5 17.1, 9.9 16 C 10 15.4, 10.3 14.7, 10.3 14.7 C 10.3 14.6, 10.3 14.6, 10.3 14.6 C 10.3 14.6, 10.3 14.5, 10.2 14.5 C 10 14.5, 10 14.5, 10 14.6"/><path class="ant-leg ant-leg-b" style="transform-origin:13.1px 14.5px" d="M 12.9 14.6 C 12.9 14.6, 12.9 15, 12.9 15.5 C 12.9 16, 12.9 16.4, 12.9 16.4 C 12.9 16.5, 12.9 16.5, 13 16.5 L 13.1 16.5 13.1 16.5 C 13.1 16.7, 13.3 17.4, 13.3 17.6 C 13.5 18.1, 13.7 18.2, 14.1 18.1 C 14.4 18, 14.6 18, 14.8 18.1 C 14.9 18.2, 14.9 18.1, 14.8 18.1 C 14.6 17.8, 14.3 17.8, 14 17.8 C 13.9 17.9, 13.9 17.9, 13.8 17.8 C 13.7 17.6, 13.5 17.2, 13.4 16.7 C 13.4 16.4, 13.4 16.5, 13.4 16.5 C 13.5 16.5, 13.5 16.5, 13.4 16.4 C 13.4 16.3, 13.4 16.3, 13.4 16.2 C 13.4 16.2, 13.4 16.1, 13.4 16.1 C 13.4 16, 13.4 15.8, 13.3 15.5 C 13.3 15.3, 13.3 15, 13.2 14.8 C 13.2 14.7, 13.2 14.6, 13.2 14.6 C 13.2 14.6, 13.1 14.5, 13.1 14.5 C 12.9 14.5, 12.9 14.5, 12.9 14.6"/><path class="ant-leg ant-leg-a" style="transform-origin:18.9px 15.8px" d="M 18.9 15.9 C 18.8 15.9, 18.8 15.9, 18.7 15.9 C 18.7 15.9, 18.7 15.9, 18.7 15.9 C 18.7 15.9, 18.9 16.5, 19 16.8 C 19.3 17.5, 19.4 17.6, 19.7 17.6 C 20 17.6, 20.1 17.6, 20.3 17.7 C 20.7 17.8, 20.7 17.8, 20.6 17.6 C 20.4 17.4, 20.1 17.3, 19.8 17.4 C 19.7 17.4, 19.7 17.3, 19.6 17.1 C 19.5 17, 19.1 16, 19 15.9 C 19 15.9, 19 15.9, 19 15.9 C 19 15.9, 19 15.9, 18.9 15.9"/><path class="ant-leg ant-leg-b" style="transform-origin:20.7px 14.5px" d="M 20.4 14.6 C 20.5 14.9, 20.7 15.8, 20.8 16.3 L 20.9 16.6 21 16.5 C 21.1 16.3, 21.1 16.3, 21.2 16.5 C 21.3 16.8, 21.4 17, 21.6 17.2 C 22 17.6, 22.5 17.8, 23.3 18 C 23.5 18.1, 24 18.2, 24 18.2 C 24 18.2, 24 18.2, 24 18.1 L 24 18 23.8 18 C 23.7 18, 23.5 17.9, 23.3 17.8 C 22.2 17.5, 21.8 17.2, 21.5 16.5 C 21.4 16.2, 21.4 16.3, 21.5 16.3 C 21.5 16.3, 21.5 16.3, 21.5 16.3 C 21.5 16.3, 21.5 16.1, 21.4 15.9 C 21.3 15.7, 21.2 15.3, 21.1 15.1 C 21 14.9, 20.9 14.7, 20.9 14.7 L 20.9 14.6 20.7 14.5 L 20.4 14.5 20.4 14.6"/></g></g></svg>';
 // Timão: aro, cubo e oito raios com punhos, nas cores do site.
 const HELM_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="1.7"/><path d="M12 1.8v4M12 18.2v4M1.8 12h4M18.2 12h4M4.8 4.8l2.8 2.8M16.4 16.4l2.8 2.8M19.2 4.8l-2.8 2.8M7.6 16.4l-2.8 2.8"/><path d="M12 7.3v3M12 13.7v3M7.3 12h3M13.7 12h3" stroke-width="1.2" opacity=".7"/></svg>';
 
-// Pincel da paleta de Minas: estado exclusivamente da página atual.
-const BRUSH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 6.5 3-3a2.1 2.1 0 0 1 3 3l-8.6 8.6-3-3Z"/><path d="M9 12.1c-2.7-.5-4.5 1-4.5 3.5 0 1.8-.8 3-2.1 3.9 3.1 1.2 7.9.5 8.7-3 .2-.8.1-1.4-.1-2.2"/></svg>';
+// Pincel de Minas em Fragmentos: o case "escapa" da própria composição e pinta o portfólio inteiro.
+// Pinceladas com textura de cerdas atravessam a tela a partir do pincel, enquanto as cores do site
+// (variáveis --paint-* em main.css) se misturam por etapas: brilhos, textos, superfícies e fundos.
+// O estado vale só para esta visita: nada é guardado, e recarregar volta ao azul-petróleo.
+const BRUSH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M 20.22 2.97 C 19.87 3.09, 19.64 3.25, 19.1 3.77 C 18.81 4.04, 16.57 6.19, 14.12 8.53 L 9.65 12.8 9.87 12.87 C 11.02 13.22, 12.08 14.23, 12.51 15.38 C 12.56 15.52, 12.62 15.63, 12.64 15.63 C 12.68 15.63, 21.4 6.53, 22 5.87 C 23.06 4.7, 22.26 2.88, 20.7 2.9 C 20.55 2.9, 20.34 2.93, 20.22 2.97 M 8.12 13.93 C 7.56 14, 6.85 14.28, 6.34 14.63 C 5.96 14.88, 5.56 15.35, 5.03 16.14 C 4.14 17.45, 3.51 17.94, 2.05 18.42 C 1.76 18.52, 1.53 18.62, 1.53 18.64 C 1.61 18.96, 2.05 19.54, 2.46 19.86 C 4.12 21.17, 7.07 21.48, 9.16 20.57 C 10.39 20.03, 11.23 19.1, 11.53 17.97 C 11.65 17.54, 11.64 16.73, 11.51 16.27 C 11.08 14.66, 9.73 13.73, 8.12 13.93"/></svg>';
+const MINAS_INK = ['#FFC301', '#FF7E05', '#E10369', '#749E34', '#0A61DF', '#F7DB94', '#0E7A7D', '#F57CB2'];
+const PETROL_INK = ['#75C6BB', '#3E8C8F', '#A9DCD4', '#2F7A80', '#CFEFEA', '#15262C', '#5FAFA5'];
+const PAINT_MS = 2600; // casa com as durações e atrasos das variáveis --paint-* em main.css
 const minasActive = () => document.documentElement.classList.contains('minas-palette');
+const brushLabel = on => on ? 'Restaurar as cores originais' : 'Pintar o portfólio com Minas em Fragmentos';
+
+// Mistura atual (0 = petróleo, 1 = Minas), lida a cada quadro pelos palcos 3D (three-common.js).
+const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+let mixFrom = 0, mixTo = 0, mixT0 = 0, mixDur = 1;
+globalThis.portfolioPaint = {
+  mix() { const t = Math.min(1, Math.max(0, (performance.now() - mixT0) / mixDur)); return mixFrom + (mixTo - mixFrom) * easeInOut(t); },
+};
+
+let paintBusy = false;
 function toggleMinasPalette(btn) {
-  const active = document.documentElement.classList.toggle('minas-palette');
-  btn.setAttribute('aria-pressed', String(active));
-  btn.setAttribute('aria-label', active ? 'Restaurar cores originais' : 'Colorir o portfólio com Minas em Fragmentos');
-  btn.title = btn.getAttribute('aria-label');
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = active ? '#042040' : '#0B171B';
+  if (paintBusy) return;
+  const on = !minasActive(), quiet = reducedMotion();
+  paintBusy = true; setTimeout(() => { paintBusy = false; }, quiet ? 500 : 1500);
+  mixFrom = globalThis.portfolioPaint.mix(); mixTo = on ? 1 : 0; mixT0 = performance.now() + (quiet ? 0 : 150); mixDur = quiet ? 500 : PAINT_MS - 400;
+  btn.classList.remove('is-painting'); void btn.offsetWidth; btn.classList.add('is-painting');
+  setTimeout(() => btn.classList.remove('is-painting'), 900);
+  if (!quiet) paintStrokes(btn, on ? MINAS_INK : PETROL_INK);
+  // As cores começam a mudar logo depois da primeira pincelada tocar a tela.
+  setTimeout(() => {
+    document.documentElement.classList.toggle('minas-palette', on);
+    btn.setAttribute('aria-pressed', String(on));
+    btn.setAttribute('aria-label', brushLabel(on)); btn.title = brushLabel(on);
+  }, quiet ? 0 : 150);
+  setTimeout(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = on ? '#042040' : '#0B171B';
+  }, quiet ? 0 : PAINT_MS * .6);
+}
+
+// Camada de tinta: uma tela por cima de tudo (popover no topo, acima do case aberto).
+function paintStrokes(btn, inks) {
+  const cv = document.createElement('canvas');
+  cv.className = 'paint-stage'; cv.setAttribute('aria-hidden', 'true');
+  const top = 'showPopover' in cv;
+  if (top) { cv.setAttribute('popover', 'manual'); document.body.append(cv); cv.showPopover(); }
+  else (btn.closest('dialog') || document.body).append(cv);
+  const W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const g = cv.getContext('2d'); g.scale(dpr, dpr); g.lineCap = 'round'; g.lineJoin = 'round';
+
+  // Pinceladas largas que saem do pincel e varrem a tela em faixas, cada uma numa cor.
+  const b = btn.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2;
+  const n = W < 700 ? 5 : 7, band = H / n, width = band * 1.75;
+  const order = [...Array(n).keys()].sort((i, j) => Math.abs(i * band - by) - Math.abs(j * band - by)); // perto do pincel primeiro
+  const strokes = order.map((i, k) => {
+    const yc = (i + .5) * band + rr(-.18, .18) * band;
+    const p0 = k === 0 ? [bx, by] : [W + width * .3, yc + rr(-.6, .6) * band];
+    const p3 = [-width * .6, yc + rr(-.9, .9) * band];
+    const bend = rr(-1.1, 1.1) * band;
+    const p1 = [W * rr(.62, .8), (p0[1] * 2 + yc) / 3 + bend], p2 = [W * rr(.2, .38), (p3[1] * 2 + yc) / 3 - bend];
+    const bristles = Array.from({ length: 26 }, () => ({ off: rr(-.5, .5), lw: rr(.035, .1) * width, a: rr(.16, .5), j: rr(0, TAU), late: rr(0, .08) }));
+    return { p: [p0, p1, p2, p3], ink: inks[k % inks.length], start: k * 110 + rr(0, 60), dur: rr(950, 1250), t: 0, bristles, w: width * rr(.85, 1.1) };
+  });
+  const at = (p, t) => { const u = 1 - t; return [0, 1].map(c => u * u * u * p[0][c] + 3 * u * u * t * p[1][c] + 3 * u * t * t * p[2][c] + t * t * t * p[3][c]); };
+  const pos = (s, t, br) => {
+    const a = at(s.p, t), c = at(s.p, Math.min(1, t + .01)), dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    // A pincelada afina nas pontas (pressão do pincel) e as cerdas ondulam um pouco.
+    const press = Math.sin(Math.PI * Math.min(1, Math.max(0, t))) ** .35;
+    const o = br.off * s.w * press + Math.sin(t * 9 + br.j) * s.w * .02;
+    return [a[0] - dy / l * o, a[1] + dx / l * o];
+  };
+  const t0 = performance.now(), drops = [];
+  const tick = now => {
+    let live = false;
+    g.clearRect(0, 0, W, H);
+    for (const s of strokes) {
+      const u = Math.min(1, Math.max(0, (now - t0 - s.start) / s.dur));
+      if (u < 1) live = true;
+      const t1 = 1 - (1 - u) ** 2.2; // arranca rápido e assenta devagar, como a mão
+      if (t1 <= 0) continue;
+      g.strokeStyle = s.ink;
+      for (const br of s.bristles) {
+        if (t1 <= br.late) continue;
+        g.globalAlpha = br.a; g.lineWidth = br.lw;
+        g.beginPath();
+        for (let k = 0, steps = Math.max(2, Math.ceil((t1 - br.late) * 90)); k <= steps; k++) { const q = pos(s, br.late + (t1 - br.late) * k / steps, br); k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }
+        g.stroke();
+      }
+      // Respingos que ficam pelo caminho.
+      if (u < 1 && Math.random() < .35) { const q = at(s.p, t1); drops.push([q[0] + rr(-.75, .75) * s.w, q[1] + rr(-.75, .75) * s.w, rr(1.5, 4.5), rr(.25, .5), s.ink]); }
+    }
+    for (const d of drops) { g.globalAlpha = d[3]; g.fillStyle = d[4]; g.beginPath(); g.arc(d[0], d[1], d[2], 0, TAU); g.fill(); }
+    if (live) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  // A tinta "seca" e some enquanto as cores do site terminam de assentar.
+  setTimeout(() => cv.classList.add('is-drying'), 1250);
+  setTimeout(() => { if (top) try { cv.hidePopover(); } catch {} cv.remove(); }, 1250 + 1500);
 }
 export const eggButton = egg => egg === 'minas-palette'
-  ? `<button class="case-egg case-egg-brush" type="button" data-egg="minas-palette" aria-pressed="${minasActive()}" aria-label="${minasActive() ? 'Restaurar cores originais' : 'Colorir o portfólio com Minas em Fragmentos'}" title="${minasActive() ? 'Restaurar cores originais' : 'Colorir o portfólio com Minas em Fragmentos'}">${BRUSH_ICON}</button>`
+  ? `<button class="case-egg case-egg-brush" type="button" data-egg="minas-palette" aria-pressed="${minasActive()}" aria-label="${brushLabel(minasActive())}" title="${brushLabel(minasActive())}">${BRUSH_ICON}</button>`
   : egg === 'formigas'
   ? `<button class="case-egg case-egg-ant" type="button" data-egg="formigas" aria-label="Chamar as formigas" title="Chamar as formigas">${ANT_ICON}</button>`
   : egg === 'apito'
@@ -371,7 +460,8 @@ function flashKey(img, k) {
   Object.assign(svg.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, pointerEvents: 'none', zIndex: 5, transition: 'opacity .28s ease-out' });
   const pg = document.createElementNS(ns, 'polygon');
   pg.setAttribute('points', [0, 1, 2, 3].map(i => `${k[2 + i * 2]},${k[3 + i * 2]}`).join(' '));
-  pg.setAttribute('fill', k[1] ? 'rgba(169, 220, 212, .55)' : 'rgba(117, 198, 187, .45)');
+  pg.setAttribute('fill', getComputedStyle(document.documentElement).getPropertyValue(k[1] ? '--paint-glow' : '--paint-accent').trim() || '#75C6BB');
+  pg.setAttribute('fill-opacity', k[1] ? '.55' : '.45'); // brilho da tecla nas cores atuais do site
   pg.setAttribute('stroke', 'none'); pg.style.stroke = 'none'; pg.style.strokeWidth = '0'; // o CSS do site dá contorno a todo svg
   svg.append(pg); img.closest('dialog')?.append(svg);
   requestAnimationFrame(() => requestAnimationFrame(() => { svg.style.opacity = '0'; }));

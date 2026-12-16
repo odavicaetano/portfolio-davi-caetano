@@ -6,6 +6,20 @@ import {
   RoomEnvironment, GLTFLoader, MeshoptDecoder,
 } from '../vendor/three-bundle.min.js';
 
+// Pincel de Minas em Fragmentos: luzes e materiais de destaque acompanham a pintura do portfólio.
+// A mistura (0 = petróleo, 1 = Minas) vem de easter-eggs.js; cores das peças originais não entram aqui.
+const tints = [];
+export function paintTint(color, minasHex) {
+  tints.push({ color, a: color.clone(), b: color.clone().setHex(minasHex) });
+}
+let lastMix = -1;
+function applyTints() {
+  const k = globalThis.portfolioPaint?.mix() ?? 0;
+  if (Math.abs(k - lastMix) < 1e-4) return;
+  lastMix = k;
+  for (const t of tints) t.color.lerpColors(t.a, t.b, k);
+}
+
 export function createStage(container, { fov = 35 } = {}) {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -36,6 +50,7 @@ export function createStage(container, { fov = 35 } = {}) {
     frame = null;
     if (!visible || document.hidden) return;
     onFrame(t);
+    applyTints();
     renderer.render(scene, camera);
     frame = requestAnimationFrame(loop);
   };
