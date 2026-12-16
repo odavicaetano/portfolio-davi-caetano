@@ -318,7 +318,7 @@ function collectTypography(texts, surface) {
           start = end;
         }
       }
-      if (!units.length) continue;
+      if (!units.length || units.map(u=>u.value).join('') !== raw.replace(/\s+/gu,'')) continue;
       if (useLetters) letters -= count; else words -= chunks.length;
       seen.add(node);
       result.push({node,parent,oldStyle,units,t,owner:el});
@@ -336,7 +336,7 @@ function captureTypographyDestination(groups) {
   }
 }
 function playTypography(groups, surface) {
-  groups = groups.filter(g=>g.units.every(u=>u.to));
+  groups = groups.filter(g => g.node.isConnected && g.units.every(u => u.to));
   if (!groups.length) return {end:0,cleanup:()=>{}};
   const stage = document.createElement('div');
   stage.className = 'rb-type-stage';
@@ -353,94 +353,90 @@ function playTypography(groups, surface) {
   }
   const shadow = stage.attachShadow({mode:'open'});
   const css = document.createElement('style');
-  css.textContent = ':host::backdrop{background:transparent;pointer-events:none}.unit,.glyph{position:absolute;display:block;white-space:pre;pointer-events:none;box-sizing:content-box}.glyph{left:0;top:0;transform-origin:left top}';
+  css.textContent = ':host::backdrop{background:transparent;pointer-events:none}.glyph{position:absolute;display:block;white-space:pre;pointer-events:none;box-sizing:content-box;transform-origin:center;line-height:normal}';
   shadow.append(css);
   (surface || document.body).append(stage);
-  if (surface && typeof stage.showPopover === 'function') {
+  if (surface) {
+    if (typeof stage.showPopover !== 'function') { stage.remove(); return {end:0,cleanup:()=>{}}; }
     stage.setAttribute('popover','manual');
-    try { stage.showPopover(); } catch { stage.removeAttribute('popover'); }
+    try { stage.showPopover(); } catch { stage.remove(); return {end:0,cleanup:()=>{}}; }
   }
-  const fragment = document.createDocumentFragment(), jobs = [], parents = new Map();
+  const fragment = document.createDocumentFragment(), jobs = [];
+  // Cada cópia permanece na sua posição medida: a antiga na linha antiga,
+  // a nova na linha nova. Nunca se interpolam palavras entre linhas distintas.
   for (const g of groups) {
     for (let i=0;i<g.units.length;i++) {
-      const u = g.units[i];
-      const box = document.createElement('span'); box.className='unit';
-      Object.assign(box.style,{left:u.to.left+'px',top:u.to.top+'px'});
-      const make = style => {
-        const glyph = document.createElement('span'); glyph.className='glyph';
-        glyph.textContent=u.value; Object.assign(glyph.style,style);
+      const u=g.units[i];
+      const make=(style,r,old)=>{
+        const glyph=document.createElement('span'); glyph.className='glyph';
+        glyph.textContent=u.value; Object.assign(glyph.style,style,{
+          left:r.left+'px',top:r.top+'px',opacity:old?'1':'0'
+        });
+        fragment.append(glyph);
         return glyph;
       };
-      const old=make(g.oldStyle), next=make(g.newStyle);
-      next.style.opacity='0';
-      box.append(old,next); fragment.append(box);
-      jobs.push({g,u,i,box,old,next});
+      const old=make(g.oldStyle,u.from,true),next=make(g.newStyle,u.to,false);
+      const at=90+g.t*240+i*Math.min(20,420/Math.max(1,g.units.length-1));
+      jobs.push({g,u,old,next,at,outEnd:at+320});
     }
-    if (!parents.has(g.parent)) parents.set(g.parent,{
-      fill:g.parent.style.getPropertyValue('-webkit-text-fill-color'),
-      priority:g.parent.style.getPropertyPriority('-webkit-text-fill-color'), glyphs:[]
-    });
   }
   shadow.append(fragment);
-  // Alinha o desenho de cada camada à caixa do Range original, inclusive a
-  // linha de base. Todas as leituras vêm antes das escritas.
+  // Corrige a linha de base a partir do Range, não da caixa CSS do glifo.
   const offsets=jobs.map(({old,next})=>[old,next].map(el=>{
     const r=document.createRange();r.selectNodeContents(el);
-    const text=r.getBoundingClientRect(), box=el.getBoundingClientRect();
+    const text=r.getBoundingClientRect(),box=el.getBoundingClientRect();
     return {x:box.left-text.left,y:box.top-text.top};
   }));
+  const intersects=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1 &&
+    Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2;
+  // Caso um novo texto ocupe o lugar de outro antigo (reflow, botões,
+  // legendas), aguarda a saída daquela tinta. Não surgem palavras duplas.
   let end=0;
   for(let k=0;k<jobs.length;k++){
-    const {g,u,i,box,old,next}=jobs[k];
+    const {g,u,old,next,at,outEnd}=jobs[k];
     [old,next].forEach((el,j)=>{
-      el.style.left=offsets[k][j].x+'px';el.style.top=offsets[k][j].y+'px';
-      parents.get(g.parent).glyphs.push(el);
+      const r=j===0?u.from:u.to;
+      el.style.left=(r.left+offsets[k][j].x)+'px';
+      el.style.top=(r.top+offsets[k][j].y)+'px';
     });
-    const dx=u.from.left-u.to.left,dy=u.from.top-u.to.top;
-    const duration=1650;
-    // A posição antiga é o primeiro quadro. A mudança de linha e a expansão
-    // acontecem enquanto a letra/ palavra se transforma, não antes.
-    box.animate([
-      {transform:`translate3d(${dx}px,${dy}px,0)`,offset:0,easing:'cubic-bezier(.35,.06,.25,1)'},
-      {transform:`translate3d(${dx*.07}px,${dy*.07}px,0)`,offset:.75,easing:'ease-out'},
-      {transform:'translate3d(0,0,0)',offset:1}
-    ],{duration,fill:'both'});
-    const at=100+g.t*260+i*Math.min(25,440/Math.max(1,g.units.length-1));
-    const fitX=Math.max(.65,Math.min(1.45,u.to.width/u.from.width));
-    const fitY=Math.max(.75,Math.min(1.3,u.to.height/u.from.height));
-    old.animate([
-      {opacity:1,transform:'scale(1,1)'},
-      {opacity:0,transform:`scale(${fitX},${fitY})`}
-    ],{duration:440,delay:at,easing:'ease-in-out',fill:'both'});
-    next.animate([
-      {opacity:0,transform:`scale(${1/fitX},${1/fitY})`},
-      {opacity:1,transform:'scale(1,1)'}
-    ],{duration:560,delay:at+120,easing:'cubic-bezier(.25,.65,.3,1)',fill:'both'});
-    end=Math.max(end,duration,at+680);
+    let incoming=outEnd+20;
+    for(const other of jobs) if(intersects(other.u.from,u.to)) incoming=Math.max(incoming,other.outEnd+20);
+    old.animate([{opacity:1,transform:'scaleY(1)'},{opacity:0,transform:'scaleY(.88)'}],
+      {duration:320,delay:at,easing:'ease-in-out',fill:'both'});
+    next.animate([{opacity:0,transform:'scaleY(.88)'},{opacity:1,transform:'scaleY(1)'}],
+      {duration:480,delay:incoming,easing:'cubic-bezier(.25,.65,.3,1)',fill:'both'});
+    end=Math.max(end,incoming+480);
   }
-  // Oculta só a tinta do texto real; o layout, a seleção, os links e os
-  // ícones continuam sendo os originais. A camada já está pronta neste quadro.
-  for(const parent of parents.keys()) parent.style.setProperty('-webkit-text-fill-color','transparent','important');
+
+  // Oculta somente os nós de texto capturados. display:contents conserva
+  // espaços, quebras, links, ícones e a caixa original do elemento.
+  const hidden=[];
+  for(const g of groups){
+    if(!g.node.isConnected)continue;
+    const marker=document.createElement('span');
+    marker.className='rb-type-ink';
+    marker.style.setProperty('display','contents','important');
+    marker.style.setProperty('-webkit-text-fill-color','transparent','important');
+    marker.style.setProperty('text-shadow','none','important');
+    g.node.before(marker); marker.append(g.node);
+    hidden.push({marker,node:g.node});
+  }
   let done=false,timer;
-  const syncColor=()=>{
-    const values=[...parents].map(([el,data])=>[data,getComputedStyle(el).color]);
-    for(const [data,color] of values) for(const glyph of data.glyphs) glyph.style.color=color;
-  };
   const cleanup=()=>{
     if(done)return;done=true;
-    clearInterval(timer);
+    clearTimeout(timer);
     document.removeEventListener('scroll',cleanup,true);
     window.removeEventListener('resize',cleanup);
-    for(const [el,data] of parents){
-      if(data.fill)el.style.setProperty('-webkit-text-fill-color',data.fill,data.priority);
-      else el.style.removeProperty('-webkit-text-fill-color');
-    }
+    surface?.removeEventListener('close',cleanup);
+    for(const {marker,node} of hidden) if(marker.parentNode) marker.replaceWith(node);
     stage.remove();
   };
-  timer=setInterval(syncColor,120);
   document.addEventListener('scroll',cleanup,true);
   window.addEventListener('resize',cleanup,{once:true});
-  setTimeout(cleanup,end+35);
+  surface?.addEventListener('close',cleanup,{once:true});
+  // Aguarda também o assentamento das caixas antes de devolver a tinta real.
+  end=Math.max(end,1650);
+  timer=setTimeout(cleanup,end+35);
   return {end,cleanup};
 }
 async function transfigure(btn, apply) {
