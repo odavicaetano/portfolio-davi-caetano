@@ -626,10 +626,10 @@ export function bindEasterEggs(root) {
 }
 
 /* ---------- Piano da galeria do Titanic ----------
-   Na foto do piano (titanic/piano.jpg), aberta no visualizador, cada tecla toca a própria nota com a
+   Na foto do piano (titanic/piano-partitura.jpg), aberta no visualizador, cada tecla toca a própria nota com a
    mesma síntese do piano do museu virtual. Com mouse, arrastar sobre as teclas faz um glissando.
    Nada no visualizador muda: só ouvimos cliques sobre a imagem e desenhamos um brilho rápido na tecla. */
-const PIANO_SRC = 'titanic/piano.jpg';
+const PIANO_SRC = 'titanic/piano-partitura.jpg';
 let pianoKeys = null, pianoVoices = [], pianoRoom = null;
 const loadPianoKeys = () => pianoKeys ? Promise.resolve(pianoKeys) : import('../data/piano-keys.js').then(m => (pianoKeys = m.default));
 
@@ -686,20 +686,51 @@ function keyAt(img, e) {
   const r = img.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
   return pianoKeys.find(k => inQuad(x, y, k)) || null;
 }
-// Brilho rápido na tecla tocada, desenhado por cima da foto.
-function flashKey(img, k) {
+// Brilho rápido na tecla tocada, desenhado por cima da foto. Na música, cada nota acende na própria
+// cor (as doze notas da escala percorrem o círculo das cores) e se apaga um pouco mais devagar.
+const themeColor = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const noteColor = m => `hsl(${(m % 12) * 30 + 8}, 82%, 62%)`;
+function flashKey(img, k, color, opacity, fade = 280) {
+  if (!color) { color = themeColor(k[1] ? '--paint-glow' : '--paint-accent') || '#75C6BB'; opacity = k[1] ? .55 : .45; }
+  flashQuad(img, k.slice(2), color, opacity, fade);
+}
+function flashQuad(img, q, color, opacity, fade) {
   const r = img.getBoundingClientRect(), ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 1 1'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
-  Object.assign(svg.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, pointerEvents: 'none', zIndex: 5, transition: 'opacity .28s ease-out' });
+  Object.assign(svg.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, pointerEvents: 'none', zIndex: 5, transition: `opacity ${fade}ms ease-out` });
   const pg = document.createElementNS(ns, 'polygon');
-  pg.setAttribute('points', [0, 1, 2, 3].map(i => `${k[2 + i * 2]},${k[3 + i * 2]}`).join(' '));
-  pg.setAttribute('fill', getComputedStyle(document.documentElement).getPropertyValue(k[1] ? '--paint-glow' : '--paint-accent').trim() || '#75C6BB');
-  pg.setAttribute('fill-opacity', k[1] ? '.55' : '.45'); // brilho da tecla nas cores atuais do site
+  pg.setAttribute('points', [0, 1, 2, 3].map(i => `${q[i * 2]},${q[1 + i * 2]}`).join(' '));
+  pg.setAttribute('fill', color);
+  pg.setAttribute('fill-opacity', String(opacity));
   pg.setAttribute('stroke', 'none'); pg.style.stroke = 'none'; pg.style.strokeWidth = '0'; // o CSS do site dá contorno a todo svg
   svg.append(pg); img.closest('dialog')?.append(svg);
   requestAnimationFrame(() => requestAnimationFrame(() => { svg.style.opacity = '0'; }));
-  setTimeout(() => svg.remove(), 340);
+  setTimeout(() => svg.remove(), fade + 80);
+}
+// Notas que saem da partitura enquanto a música toca, na cor da identidade atual do site:
+// nascem numa cabeça de nota do papel (na ordem de leitura), sobem balançando e somem.
+let scoreHeads = null;
+const loadScoreHeads = () => scoreHeads ? Promise.resolve(scoreHeads) : import('../data/piano-score-heads.js').then(m => (scoreHeads = m.default));
+const GLYPHS = ['\u266A', '\u266B', '\u2669', '\u266C'];
+function floatNote(img, progress) {
+  if (!scoreHeads || reducedMotion()) return;
+  const r = img.getBoundingClientRect(); if (!r.width) return;
+  const i = Math.min(scoreHeads.length - 1, Math.max(0, Math.round(progress * (scoreHeads.length - 1) + rr(-2, 2))));
+  const [hx, hy] = scoreHeads[i], x = r.left + hx * r.width, y = r.top + hy * r.height;
+  const el = document.createElement('span');
+  el.className = 'score-note'; el.setAttribute('aria-hidden', 'true');
+  el.textContent = GLYPHS[Math.random() * GLYPHS.length | 0];
+  const color = themeColor(Math.random() < .5 ? '--paint-accent' : '--paint-glow') || '#75C6BB';
+  Object.assign(el.style, { left: `${x}px`, top: `${y}px`, color, fontSize: `${Math.max(18, Math.min(40, r.width * .03)) * rr(.85, 1.3)}px`, textShadow: `0 0 12px ${color}, 0 1px 2px rgba(0,0,0,.35)` });
+  img.closest('dialog')?.append(el);
+  const rise = r.height * rr(.16, .3), dx = rr(-1, 1) * r.width * .04, sway = rr(8, 18) * (Math.random() < .5 ? -1 : 1);
+  el.animate([
+    { opacity: 0, transform: 'translate(-50%, -60%) scale(.5) rotate(0deg)' },
+    { opacity: 1, transform: `translate(calc(-50% + ${(dx * .25 + sway * .4).toFixed(1)}px), calc(-60% - ${(rise * .25).toFixed(1)}px)) scale(1) rotate(${(sway * .5).toFixed(1)}deg)`, offset: .2 },
+    { opacity: .85, transform: `translate(calc(-50% + ${(dx * .6 - sway * .3).toFixed(1)}px), calc(-60% - ${(rise * .6).toFixed(1)}px)) scale(1) rotate(${(-sway * .4).toFixed(1)}deg)`, offset: .6 },
+    { opacity: 0, transform: `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-60% - ${rise.toFixed(1)}px)) scale(.85) rotate(${(sway * .6).toFixed(1)}deg)` },
+  ], { duration: rr(2100, 2900), easing: 'cubic-bezier(.3,.1,.3,1)' }).finished.then(() => el.remove(), () => el.remove());
 }
 // A partitura ocupa o quadrilátero do papel na foto original (1600 × 1200).
 const SCORE_QUAD = [0, 0, 591/1600, 246/1200, 1009/1600, 246/1200, 996/1600, 472/1200, 604/1600, 472/1200];
@@ -723,18 +754,36 @@ function stopPortrait() {
   const song = portraitSong; if (!song) return;
   portraitSong = null;
   clearInterval(song.timer);
+  song.vis?.forEach(clearTimeout);
   const t = song.context.currentTime, p = song.bus.gain;
   // Desvanece inclusive a cauda de reverberação, sem afetar o piano manual.
   p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0, t+.45);
   setTimeout(() => { try { song.bus.disconnect(); song.reverb?.disconnect(); } catch {} }, 650);
 }
-function togglePortrait() {
+function togglePortrait(img) {
+  // Um toque de cor no papel, ao começar e ao parar.
+  flashQuad(img, SCORE_QUAD.slice(2), themeColor('--paint-accent') || '#75C6BB', .34, 700);
   if (portraitSong) { stopPortrait(); return; }
   const context = audio(); if (!context) return;
   const events = scoreEvents(); if (!events.length) return;
+  loadPianoKeys(); loadScoreHeads();
+  const total = events[events.length - 1][0] || 1;
+  let lastFloat = 0;
   const bus = context.createGain(); bus.gain.value = .56; bus.connect(context.destination);
   let reverb = null; try { reverb = room(context, bus); } catch {}
-  const song = { context, bus, reverb, voices: [], index: 0, t0: context.currentTime+.08, timer: null };
+  const song = { context, bus, reverb, voices: [], index: 0, t0: context.currentTime+.08, timer: null, vis: new Set() };
+  // O que se vê acompanha o que se ouve: cada nota agendada também agenda o brilho e, às vezes, uma nota no ar.
+  const show = (note, at) => {
+    const id = setTimeout(() => {
+      song.vis.delete(id);
+      if (portraitSong !== song || !img.isConnected) return;
+      const k = pianoKeys?.find(x => x[0] === note);
+      if (k) flashKey(img, k, noteColor(note), k[1] ? .7 : .5, 420);
+      const now = performance.now();
+      if (now - lastFloat > 170 && Math.random() < .6) { lastFloat = now; floatNote(img, at / total); }
+    }, Math.max(0, (song.t0 + at - context.currentTime) * 1000));
+    song.vis.add(id);
+  };
   portraitSong = song;
   const tick = () => {
     if (portraitSong !== song) return;
@@ -742,7 +791,7 @@ function togglePortrait() {
     const now = context.currentTime;
     while (song.index < events.length && song.t0 + events[song.index][0] <= now+.12) {
       const [at, note] = events[song.index++];
-      if (song.t0 + at >= now-.2) pianoTone(note, song, song.t0+at);
+      if (song.t0 + at >= now-.2) { pianoTone(note, song, song.t0+at); show(note, at); }
     }
     if (song.index === events.length && now > song.t0 + events[events.length-1][0]+1.8) stopPortrait();
   };
@@ -762,7 +811,7 @@ export function bindPianoGallery() {
     loadPianoKeys().then(() => { if (id !== gesture || !isPiano()) return; down = true; last = null; play(e); });
   });
   img.addEventListener('click', e => {
-    if (isPiano() && dlg?.open && !dlg.classList.contains('is-closing') && scoreAt(img, e)) togglePortrait();
+    if (isPiano() && dlg?.open && !dlg.classList.contains('is-closing') && scoreAt(img, e)) togglePortrait(img);
   });
   img.addEventListener('pointermove', e => {
     if (!isPiano() || e.pointerType !== 'mouse') return;

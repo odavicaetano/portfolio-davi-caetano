@@ -1421,3 +1421,9 @@ html.reurb-theme .reurb-stamp { opacity: .92; transform: rotate(-14deg); transit
 @media (max-width: 760px) { .reurb-stamp { left: 2%; top: 4%; width: 78px; } }
 @media (prefers-reduced-motion: reduce) { .reurb-stamp, html.reurb-theme .reurb-stamp { transition: opacity .3s; } html.reurb-theme .section-alt::after { animation: none; } }
 html.reurb-theme .header-cta:hover, html.reurb-theme .btn-primary:hover { border-color: var(--paint-accent); }
+
+/* Notas que saem da partitura do piano (galeria do Titanic), por cima do visualizador. */
+.score-note { position: fixed; z-index: 6; pointer-events: none; font: 400 1rem/1 'DejaVu Sans', 'Segoe UI Symbol', 'Apple Symbols', sans-serif; will-change: transform, opacity; user-select: none; }
+/* No REURB o visualizador fica em tinta escura: legenda e contador em creme para continuarem legíveis. */
+html.reurb-theme .lb-caption { color: #E6DCCD; }
+html.reurb-theme .lb-count { color: #B9AEBF; }

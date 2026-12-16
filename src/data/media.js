@@ -285,11 +285,11 @@ export default {
       "pos": "center"
     },
     "piano": {
-      "full": "assets/images/titanic/piano.jpg",
+      "full": "assets/images/titanic/piano-partitura.jpg",
       "w": 1600,
       "h": 1200,
       "pos": "center",
-      "thumb": "assets/images/titanic/piano-thumb"
+      "thumb": "assets/images/titanic/piano-partitura-thumb"
     }
   },
   "formigueiro": {
