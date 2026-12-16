@@ -1059,3 +1059,8 @@ html { -webkit-tap-highlight-color: transparent; }
    Sem isso, a seta descia ~23 px e o clique, solto fora dela, caía no fundo e fechava a imagem. */
 .lb-prev:active, .lb-next:active { transform: translateY(-50%) scale(.94); }
 @media (max-width: 760px) { .lb-prev:active, .lb-next:active { transform: scale(.94); } }
+/* Endereços de origem de uma referência, em linha, discretos */
+.ref-links { display: flex; flex-wrap: wrap; gap: .15rem 1rem; margin-top: .3rem; }
+.ref-links a { font: 500 .74rem/1.6 var(--font-mono); letter-spacing: .02em; color: var(--muted); text-decoration-color: rgba(117, 198, 187, .3); }
+.ref-links a:hover { color: var(--neon); }
+.ref-group li strong { color: var(--text); font-weight: 600; }

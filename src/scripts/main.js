@@ -372,8 +372,10 @@ function referencesHtml(groups) {
     const r = typeof it === 'string' ? { text: it } : it;
     const text = r.href
       ? `<a href="${esc(r.href)}" target="_blank" rel="noopener">${esc(r.text)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg><span class="sr-only"> (abre em nova aba)</span></a>`
-      : esc(r.text);
-    return `<li>${text}${r.detail ? `<span class="ref-detail">${esc(r.detail)}</span>` : ''}</li>`;
+      : r.links ? `<strong>${esc(r.text)}</strong>` : esc(r.text);
+    // links: vários endereços de origem para o mesmo item (ex.: domínios onde a referência aparece)
+    const links = r.links?.length ? `<span class="ref-links">${r.links.map(l => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)}<span class="sr-only"> (abre em nova aba)</span></a>`).join('')}</span>` : '';
+    return `<li>${text}${r.detail ? `<span class="ref-detail">${esc(r.detail)}</span>` : ''}${links}</li>`;
   };
   const total = list.reduce((n, g) => n + g.items.length, 0);
   // Primeiro toque abre o menu com os grupos; cada grupo abre a sua lista.

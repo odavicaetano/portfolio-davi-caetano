@@ -182,6 +182,206 @@ export const projects = [
       caption: 'Animação em vista explodida: as camadas se separam e reconstroem o wallpaper.',
     },
     palette: [['Creme papel', '#FCE9D6'], ['Amarelo ipê', '#FFC301'], ['Laranja do sol', '#FF7E05'], ['Vermelho mosaico', '#F7200E'], ['Magenta buganvília', '#E10369'], ['Verde serra', '#749E34'], ['Verde-mar', '#0E7A7D'], ['Azul do céu', '#0A61DF'], ['Azul azulejo', '#032D85'], ['Petróleo do selo', '#034761'], ['Marinho silhueta', '#042040'], ['Dourado lettering', '#F7DB94']],
+    references: [
+      {
+        "group": "Inspirações e referências visuais",
+        "items": [
+          {
+            "text": "Pôster \"Belo Horizonte, Brazil\"",
+            "detail": "Ilustração abstrata arquitetônica (arte gerada por IA ou template de pôster de viagem) do catálogo da loja Hebstreits; na parte inferior consta a assinatura \"Design by HEBSTREIT.com\".",
+            "links": [
+              {
+                "label": "hebstreits.com",
+                "href": "https://hebstreits.com/"
+              }
+            ]
+          },
+          {
+            "text": "Padrão de azulejo azul e amarelo",
+            "detail": "Vetor de padrão sem costura (seamless pattern) de azulejo clássico português ou italiano, com motivo floral central e arabescos.",
+            "links": [
+              {
+                "label": "magnific.com",
+                "href": "https://magnific.com/"
+              },
+              {
+                "label": "vecteezy.com",
+                "href": "https://vecteezy.com/"
+              }
+            ]
+          },
+          {
+            "text": "Ilustração de igreja barroca mineira",
+            "detail": "Ilustração estilizada, em estética de risografia ou serigrafia retrô, baseada na fachada da Igreja Matriz de Santo Antônio, em Tiradentes (MG).",
+            "links": [
+              {
+                "label": "pt.wikipedia.org",
+                "href": "https://pt.wikipedia.org/"
+              },
+              {
+                "label": "citypic.com.br",
+                "href": "https://citypic.com.br/"
+              }
+            ]
+          },
+          {
+            "text": "Silhueta de skyline",
+            "detail": "Recorte em silhueta preta de monumentos e edifícios (da esquerda para a direita: uma cúpula, um edifício modernista horizontal, um coreto e um obelisco), no estilo de arte decorativa de parede em acrílico ou metal.",
+            "links": [
+              {
+                "label": "etsy.com",
+                "href": "https://etsy.com/"
+              },
+              {
+                "label": "siluet.co",
+                "href": "https://siluet.co/"
+              }
+            ]
+          },
+          {
+            "text": "Ladrilho cerâmico \"Santa Catarina\"",
+            "detail": "Revestimento cerâmico decorado em estilo português ou hidráulico, identificado comercialmente como Ladrilho Cerâmico Santa Catarina 25x25 (Santa/Villagres) ou Revestimento Português PDR20/401 (Gabriella).",
+            "links": [
+              {
+                "label": "leroymerlin.com.br",
+                "href": "https://leroymerlin.com.br/"
+              },
+              {
+                "label": "mercadolivre.com.br",
+                "href": "https://mercadolivre.com.br/"
+              }
+            ]
+          },
+          {
+            "text": "Painel de azulejos antigos de Ouro Preto",
+            "detail": "Fotografia de azulejos coloniais portugueses em azul e branco, com motivos florais e octogonais, registrados em Ouro Preto (MG).",
+            "links": [
+              {
+                "label": "dreamstime.com",
+                "href": "https://dreamstime.com/"
+              },
+              {
+                "label": "fundolab.com.br",
+                "href": "https://fundolab.com.br/"
+              }
+            ]
+          },
+          {
+            "text": "Pintura em mosaico vermelho, de Alma Thomas",
+            "detail": "\"Red Scarlet Sage\" (1976), acrílica sobre tela da artista expressionista abstrata americana Alma Thomas (1891-1978).",
+            "links": [
+              {
+                "label": "ayearofpositivethinking.com",
+                "href": "https://ayearofpositivethinking.com/"
+              },
+              {
+                "label": "displate.com",
+                "href": "https://displate.com/"
+              }
+            ]
+          },
+          {
+            "text": "Parede de ladrilhos hidráulicos retrô",
+            "detail": "Painel de ladrilhos hidráulicos artesanais com barrado floral superior e medalhões ornamentais em verde, terracota e bege, padrão clássico de casas antigas e fazendas brasileiras.",
+            "links": [
+              {
+                "label": "canaltdz.wordpress.com",
+                "href": "https://canaltdz.wordpress.com/"
+              },
+              {
+                "label": "sisleinearquitetura.wordpress.com",
+                "href": "https://sisleinearquitetura.wordpress.com/"
+              }
+            ]
+          },
+          {
+            "text": "Padrão abstrato ondulado azul com textura granulada",
+            "detail": "Ilustração vetorial abstrata minimalista com ondas orgânicas em azul cobalto sobre fundo off-white e textura granulada.",
+            "links": [
+              {
+                "label": "vecteezy.com",
+                "href": "https://vecteezy.com/"
+              },
+              {
+                "label": "joffzart.com",
+                "href": "https://joffzart.com/"
+              }
+            ]
+          },
+          {
+            "text": "Espada-de-são-jorge sobre azulejos",
+            "detail": "Arte decorativa de estilo mediterrâneo ou português com a planta espada-de-são-jorge (Sansevieria) sobre azulejos terracota e azulejos estampados em azul e branco.",
+            "links": [
+              {
+                "label": "etsy.com",
+                "href": "https://etsy.com/"
+              },
+              {
+                "label": "cantudecor.com.br",
+                "href": "https://cantudecor.com.br/"
+              }
+            ]
+          },
+          {
+            "text": "Mural \"Da Gema Arte\" (casario colorido)",
+            "detail": "Mural de arte urbana com casarios coloridos em perspectiva e as assinaturas \"DA GEMA\" e \"ARTE\", estética de revitalizações culturais no Brasil (semelhante aos projetos Favela 3D e Cor Muda Tudo).",
+            "links": [
+              {
+                "label": "expresso.estadao.com.br",
+                "href": "https://expresso.estadao.com.br/"
+              },
+              {
+                "label": "inspi.com.br",
+                "href": "https://inspi.com.br/"
+              }
+            ]
+          },
+          {
+            "text": "Selo redondo vermelho com bordas desgastadas",
+            "detail": "Base vetorial de carimbo circular vermelho com efeito grunge, correspondente à versão sem texto do selo vetorial ID 78767902 do Dreamstime (semelhante aos rótulos Red Oval Grunge Label do Shutterstock).",
+            "links": [
+              {
+                "label": "dreamstime.com",
+                "href": "https://dreamstime.com/"
+              },
+              {
+                "label": "shutterstock.com",
+                "href": "https://shutterstock.com/"
+              }
+            ]
+          },
+          {
+            "text": "Selo redondo vermelho \"IMPORTANT\"",
+            "detail": "Ilustração vetorial \"Selo Redondo do Vetor IMPORTANTE\" (Important Round Vector Stamp), do colaborador Andrianocz, ID 78767902.",
+            "links": [
+              {
+                "label": "pt.dreamstime.com",
+                "href": "https://pt.dreamstime.com/"
+              },
+              {
+                "label": "dreamstime.com",
+                "href": "https://dreamstime.com/"
+              }
+            ]
+          },
+          {
+            "text": "Cartaz \"Um patrimônio imaterial que colore a memória da cidade\"",
+            "detail": "Peça de divulgação cultural sobre ladrilhos hidráulicos como patrimônio imaterial, com fotografia de piso de Ladrilhos Hidráulicos Decorados Variados 20x20 (crédito: Arte em Ladrilhos) e apoio do IEPHA-MG, Coletivo + Conselheiro, Desconcentra Cultura e Governo de Minas Gerais.",
+            "links": [
+              {
+                "label": "mercadolivre.com.br",
+                "href": "https://mercadolivre.com.br/"
+              },
+              {
+                "label": "lojadeazulejos.com.br",
+                "href": "https://lojadeazulejos.com.br/"
+              }
+            ]
+          }
+        ],
+        "note": "A colagem foi construída com recortes, ilustrações e adaptações destas referências visuais."
+      }
+    ],
     links: [
       { label: 'Ver no Behance', href: behance['minas-em-fragmentos'], kind: 'behance' },
       { label: 'Ver apresentação web', href: 'apresentacoes/minas-em-fragmentos/', kind: 'live', internal: true },
