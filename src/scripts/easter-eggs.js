@@ -53,7 +53,7 @@ function setTheme(next, btn) {
   const morph = !quiet && (prev === 'reurb' || next === 'reurb'); // muda forma e tipografia, não só cor
   const paint = !quiet && (prev === 'minas' || next === 'minas') && btn.dataset.egg === 'minas-palette';
   const delay = quiet ? 0 : 150, dur = quiet ? 500 : morph ? 2600 : 2200;
-  themeBusy = true; setTimeout(() => { themeBusy = false; }, quiet ? 500 : morph ? 3000 : 1500);
+  themeBusy = true; if (!morph) setTimeout(() => { themeBusy = false; }, quiet ? 500 : 1500);
   for (const k of Object.keys(weights)) Object.assign(weights[k], { from: weightNow(weights[k]), to: k === next ? 1 : 0, t0: performance.now() + delay, dur });
 
   btn.classList.remove('is-painting'); void btn.offsetWidth; btn.classList.add('is-painting');
@@ -69,7 +69,7 @@ function setTheme(next, btn) {
     document.querySelectorAll('[data-egg="reurb"]').forEach(b => { const on = next === 'reurb'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', houseLabel(on)); b.title = houseLabel(on); });
   };
   const meta = () => { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = THEME_COLOR[next]; };
-  if (morph) transfigure(btn, apply).then(meta);
+  if (morph) transfigure(btn, apply).then(meta).finally(() => { themeBusy = false; });
   else { setTimeout(apply, delay); setTimeout(meta, quiet ? 0 : dur * .6); }
 }
 const toggleMinasPalette = btn => setTheme(minasActive() ? '' : 'minas', btn);
@@ -222,7 +222,7 @@ export function loadReurbFonts() {
 }
 const FONT_VARS = ['--font-display', '--font-body', '--font-mono'];
 const TEXT_UNITS = 'h1, h2, h3, h4, p, li, dt, dd, figcaption, label, summary, blockquote, .btn, .chip, .tag, .badge, .eyebrow, .brand, .main-nav a, .header-cta, .mono, .lead, .card-kicker, .case-head small, a';
-const BUTTON_UNITS = 'button, [role="button"], .btn, .chip, .header-cta, .main-nav a, .link-action, .icon-btn, .case-egg, .filter-pill, .to-top';
+const BUTTON_UNITS = 'button, [role="button"], .btn, .chip, .header-cta, .main-nav a, .link-action, .icon-btn, .case-egg, .filter-pill, .to-top, .social a';
 const CORNERS = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'];
 // Raio usado de fato em cada canto (999px numa pílula de 40px vale 20px; 50% vale meia largura).
 const corners = (el, st, r) => CORNERS.map(k => {
@@ -230,6 +230,45 @@ const corners = (el, st, r) => CORNERS.map(k => {
   return Math.min(v.endsWith('%') ? n / 100 * Math.min(r.width, r.height) : n, lim);
 });
 const inView = r => r.width > 0 && r.height > 0 && r.bottom > -40 && r.top < innerHeight + 40 && r.right > -40 && r.left < innerWidth + 40;
+// FLIP local: a caixa final conserva o layout real (inclusive flex e quebras).
+// A diferença de posição e tamanho é interpolada no compositor, sem recalcular
+// as dimensões em cada quadro nem substituir a transformação original.
+function buttonLayoutMorph(controls) {
+  const moving = new Map();
+  const targets = [...new Set(controls)].filter(el =>
+    !el.matches('.filter-pill, .nav-indicator') &&
+    !controls.some(parent => parent !== el && parent.contains(el)));
+  const capture = () => new Map(targets.filter(el => el.isConnected).map(el => [el, el.getBoundingClientRect()]));
+  return change => {
+    const before = capture();
+    for (const animation of moving.values()) animation.cancel();
+    moving.clear();
+    change();
+    const after = capture();
+    for (const [el, to] of after) {
+      const from = before.get(el);
+      if (!from || !from.width || !from.height || !to.width || !to.height) continue;
+      const dx = from.left + from.width / 2 - to.left - to.width / 2;
+      const dy = from.top + from.height / 2 - to.top - to.height / 2;
+      const sx = from.width / to.width, sy = from.height / to.height;
+      if (Math.abs(dx) < .4 && Math.abs(dy) < .4 && Math.abs(sx - 1) < .007 && Math.abs(sy - 1) < .007) continue;
+      const frame = (p) => ({
+        translate: `${(dx*p).toFixed(2)}px ${(dy*p).toFixed(2)}px`,
+        scale: `${(1+(sx-1)*p).toFixed(4)} ${(1+(sy-1)*p).toFixed(4)}`
+      });
+      const animation = el.animate([
+        { ...frame(1), offset: 0, easing: 'cubic-bezier(.24,.72,.32,1)' },
+        { ...frame(-.025), offset: .85, easing: 'ease-out' },
+        { ...frame(0), offset: 1 }
+      ], { duration: 1050, fill: 'backwards' });
+      moving.set(el, animation);
+      animation.finished.then(() => {
+        if (moving.get(el) === animation) moving.delete(el);
+      }, () => {});
+    }
+    document.dispatchEvent(new Event('portfolio:button-morph'));
+  };
+}
 async function transfigure(btn, apply) {
   const root = document.documentElement, cs = getComputedStyle(root);
   const oldFonts = FONT_VARS.map(v => cs.getPropertyValue(v));
@@ -243,13 +282,14 @@ async function transfigure(btn, apply) {
 
   // Só o que está na tela entra na cadeia; o resto já fica pronto (ninguém vê a troca).
   const all = [...document.body.querySelectorAll('*')].filter(el => !el.closest('svg, canvas, .paint-stage, .ant-stage, .house-confetti-stage, [hidden]'));
-  const shapes = [], texts = [];
+  const shapes = [], texts = [], controls = [];
   for (const el of all) {
     const r = el.getBoundingClientRect();
     if (!inView(r)) continue;
     const st = getComputedStyle(el);
     if (st.visibility === 'hidden' || st.display === 'contents') continue;
     const control = el.matches(BUTTON_UNITS);
+    if (control) controls.push(el);
     const time = control ? .06 + Math.hypot(r.left + r.width / 2 - bx, r.top + r.height / 2 - by) / far * SPREAD : at(r);
     if (st.borderTopLeftRadius !== '0px' || st.borderBottomRightRadius !== '0px' || el.matches('.card, .project-card, .section-alt') || control) shapes.push([el, time, corners(el, st, r)]);
     if (el.matches(TEXT_UNITS) && (!el.parentElement.closest(TEXT_UNITS) || control)) texts.push([el, time, st.fontFamily]);
@@ -262,7 +302,8 @@ async function transfigure(btn, apply) {
 
   root.classList.add('rb-morph');
   void root.offsetWidth; // as durações escalonadas valem antes da troca de classe
-  apply();
+  const morphButtons = buttonLayoutMorph(controls);
+  morphButtons(apply);
 
   // Cada canto vai do raio que tinha ao novo, na vez de cada forma (pílulas e círculos viram quadrados
   // aos poucos, e não de uma vez no fim). Os raios são medidos em pixels reais para a curva ser visível.
@@ -274,6 +315,8 @@ async function transfigure(btn, apply) {
     el.animate([kf(from), kf(to)], { duration: control ? 1100 : 950, delay: t * 1000, easing: control ? 'cubic-bezier(.4,0,.2,1)' : 'cubic-bezier(.65,0,.35,1)', fill: 'backwards' });
   }
 
+  const fontBatches = new Map();
+  const releaseFont = el => { el.style.removeProperty('font-family'); FONT_VARS.forEach(v => el.style.removeProperty(v)); };
   for (const [el, t] of texts) {
     // Os botões mantêm o contorno e a leitura; só o rótulo faz uma transição discreta.
     if (el.matches(BUTTON_UNITS)) {
@@ -284,7 +327,11 @@ async function transfigure(btn, apply) {
         label.animate([{ opacity }, { opacity: opacity * .78, offset: .5 }, { opacity }],
           { duration: 840, delay: t * 1000, easing: 'ease-in-out' });
       }
-      setTimeout(() => { el.style.removeProperty('font-family'); FONT_VARS.forEach(v => el.style.removeProperty(v)); }, t * 1000 + 420);
+      // Agrupa alterações próximas, evitando uma sequência de layouts forçados
+      // em cada botão; a pequena defasagem mantém a cascata.
+      const when = Math.round((t * 1000 + 420) / 120) * 120;
+      if (!fontBatches.has(when)) fontBatches.set(when, []);
+      fontBatches.get(when).push(el);
       continue;
     }
     // Transfiguração: o bloco perde nitidez por um instante, troca de letra e volta a se firmar.
@@ -292,7 +339,8 @@ async function transfigure(btn, apply) {
       { duration: 620, delay: t * 1000, easing: 'cubic-bezier(.45,0,.25,1)' });
     setTimeout(() => { el.style.removeProperty('font-family'); FONT_VARS.forEach(v => el.style.removeProperty(v)); }, t * 1000 + 280);
   }
-  const end = (.06 + SPREAD + .12) * 1000 + 1200;
+  for (const [when, els] of fontBatches) setTimeout(() => morphButtons(() => els.forEach(releaseFont)), when);
+  const end = Math.max((.06 + SPREAD + .12) * 1000 + 1200, ...[...fontBatches.keys()].map(ms => ms + 1100));
   await new Promise(r => setTimeout(r, end));
   root.classList.remove('rb-morph');
   for (const [el] of [...shapes, ...texts]) { el.style.removeProperty('--md'); el.style.removeProperty('font-family'); FONT_VARS.forEach(v => el.style.removeProperty(v)); }
