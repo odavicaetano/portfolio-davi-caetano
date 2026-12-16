@@ -98,6 +98,13 @@ export function initReurbSkyline() {
       while (el.childElementCount < count) {
         el.append(document.importNode(svg, true));
       }
+      // As casas sobem da esquerda para a direita: o atraso de cada uma vem da posição dela na faixa
+      // inteira (0 na borda esquerda, 1 na direita), e não da ordem dentro de cada módulo repetido.
+      const left = r.left;
+      for (const b of el.querySelectorAll('.city-building')) {
+        const q = b.getBoundingClientRect();
+        b.style.setProperty('--o', Math.min(1, Math.max(0, (q.left + q.width / 2 - left) / r.width)).toFixed(3));
+      }
       city.count = count; el._cityWidth = el.clientWidth; el._cityHeight = el.clientHeight;
     }
   }
