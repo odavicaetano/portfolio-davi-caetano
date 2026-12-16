@@ -1576,3 +1576,11 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
     transition-timing-function: cubic-bezier(.32,.06,.28,1);
   }
 }
+
+/* REURB mobile: não disputar GPU com efeitos decorativos ao fundo do case.
+   Preserva o quadro atual das animações e retoma assim que a cascata termina. */
+@media (max-width: 1024px) and (pointer: coarse), (max-width: 700px) {
+  :root.rb-morph :is(.aurora, .orbit, .contact-ring) {
+    animation-play-state: paused !important;
+  }
+}
