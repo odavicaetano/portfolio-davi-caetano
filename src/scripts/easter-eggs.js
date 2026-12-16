@@ -6,6 +6,7 @@
 //   'apito'     RMS Titanic: o timão gira e toca a gravação do apito usada no museu virtual.
 // Nada aqui altera o conteúdo: só transformações temporárias, desfeitas no fim.
 import { drawAnt } from './ant-art.js';
+import portraitMidi from '../data/portrait-midi.js';
 import { ANT_ICON, walkAnt } from './ant-icon.js?v=reurb-20261216';
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -633,20 +634,22 @@ let pianoKeys = null, pianoVoices = [], pianoRoom = null;
 const loadPianoKeys = () => pianoKeys ? Promise.resolve(pianoKeys) : import('../data/piano-keys.js').then(m => (pianoKeys = m.default));
 
 // Sala pequena: um impulso curto gerado uma vez, para a nota não soar seca.
-function room(c) {
-  if (pianoRoom) return pianoRoom;
+function room(c, destination = c.destination) {
+  if (destination === c.destination && pianoRoom) return pianoRoom;
   const len = c.sampleRate * 1.1 | 0, b = c.createBuffer(2, len, c.sampleRate);
   for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
-  const cv = c.createConvolver(); cv.buffer = b; const g = c.createGain(); g.gain.value = .14; cv.connect(g); g.connect(c.destination);
-  return (pianoRoom = cv);
+  const cv = c.createConvolver(); cv.buffer = b; const g = c.createGain(); g.gain.value = .14; cv.connect(g); g.connect(destination);
+  if (destination === c.destination) pianoRoom = cv;
+  return cv;
 }
 // Duas cordas levemente desafinadas por nota, parciais inarmônicas que decaem mais rápido nos agudos,
 // filtro que escurece ao longo da nota e a batida curta do martelo (mesma receita do museu).
-function pianoTone(m) {
-  const c = audio(); if (!c) return;
-  const t = c.currentTime + .005, f = 440 * Math.pow(2, (m - 69) / 12), B = .00035 * Math.pow(f / 261.6, 1.2);
-  pianoVoices = pianoVoices.filter(v => v.end > c.currentTime);
-  if (pianoVoices.length >= 14) { const v = pianoVoices.shift(); try { v.g.gain.cancelScheduledValues(c.currentTime); v.g.gain.setTargetAtTime(0, c.currentTime, .03); } catch {} }
+function pianoTone(m, song = null, at = null) {
+  const c = song?.context || audio(); if (!c) return;
+  const t = Math.max(c.currentTime + .005, at ?? 0), f = 440 * Math.pow(2, (m - 69) / 12), B = .00035 * Math.pow(f / 261.6, 1.2);
+  const voices = (song ? song.voices : pianoVoices).filter(v => v.end > c.currentTime);
+  if (song) song.voices = voices; else pianoVoices = voices;
+  if (voices.length >= (song ? 32 : 14)) { const v = voices.shift(); try { v.g.gain.cancelScheduledValues(c.currentTime); v.g.gain.setTargetAtTime(0, c.currentTime, .03); } catch {} }
   const g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = .5;
   lp.frequency.setValueAtTime(Math.min(9000, f * 9 + 600), t); lp.frequency.exponentialRampToValueAtTime(Math.max(400, f * 2.2), t + 1.4);
   const tau = Math.max(.35, Math.min(3.2, 2.6 * Math.sqrt(220 / f))), hold = Math.min(1.6, tau * 1.1), vol = .2 * Math.min(1, Math.pow(261.6 / f, .18));
@@ -667,8 +670,8 @@ function pianoTone(m) {
     ns.buffer = nb; nf.type = 'bandpass'; nf.frequency.value = Math.min(5000, f * 4 + 800); nf.Q.value = 1.2; ng.gain.value = .05;
     ns.connect(nf); nf.connect(ng); ng.connect(lp); ns.start(t);
   } catch {}
-  lp.connect(g); g.connect(c.destination); try { g.connect(room(c)); } catch {}
-  pianoVoices.push({ g, end: t + hold + .6 });
+  lp.connect(g); g.connect(song?.bus || c.destination); try { g.connect(song ? song.reverb : room(c)); } catch {}
+  voices.push({ g, end: t + hold + .6 });
 }
 const inQuad = (x, y, q) => {
   let inside = false;
@@ -698,21 +701,81 @@ function flashKey(img, k) {
   requestAnimationFrame(() => requestAnimationFrame(() => { svg.style.opacity = '0'; }));
   setTimeout(() => svg.remove(), 340);
 }
+// A partitura ocupa o quadrilátero do papel na foto original (1600 × 1200).
+const SCORE_QUAD = [0, 0, 591/1600, 246/1200, 1009/1600, 246/1200, 996/1600, 472/1200, 604/1600, 472/1200];
+function scoreAt(img, e) {
+  const r = img.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && inQuad((e.clientX-r.left)/r.width, (e.clientY-r.top)/r.height, SCORE_QUAD);
+}
+let portraitSong = null, portraitEvents = null;
+function scoreEvents() {
+  if (portraitEvents) return portraitEvents;
+  const raw = Uint8Array.from(atob(portraitMidi.raw), x => x.charCodeAt(0));
+  if (raw.length !== portraitMidi.count * 3) throw Error('Invalid score asset');
+  let at = 0; portraitEvents = [];
+  for (let i=0; i<raw.length; i+=3) {
+    at += ((raw[i]<<8) | raw[i+1]) * .02;
+    portraitEvents.push([at, raw[i+2]]);
+  }
+  return portraitEvents;
+}
+function stopPortrait() {
+  const song = portraitSong; if (!song) return;
+  portraitSong = null;
+  clearInterval(song.timer);
+  const t = song.context.currentTime, p = song.bus.gain;
+  // Desvanece inclusive a cauda de reverberação, sem afetar o piano manual.
+  p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0, t+.45);
+  setTimeout(() => { try { song.bus.disconnect(); song.reverb?.disconnect(); } catch {} }, 650);
+}
+function togglePortrait() {
+  if (portraitSong) { stopPortrait(); return; }
+  const context = audio(); if (!context) return;
+  const events = scoreEvents(); if (!events.length) return;
+  const bus = context.createGain(); bus.gain.value = .56; bus.connect(context.destination);
+  let reverb = null; try { reverb = room(context, bus); } catch {}
+  const song = { context, bus, reverb, voices: [], index: 0, t0: context.currentTime+.08, timer: null };
+  portraitSong = song;
+  const tick = () => {
+    if (portraitSong !== song) return;
+    if (context.state !== 'running') return;
+    const now = context.currentTime;
+    while (song.index < events.length && song.t0 + events[song.index][0] <= now+.12) {
+      const [at, note] = events[song.index++];
+      if (song.t0 + at >= now-.2) pianoTone(note, song, song.t0+at);
+    }
+    if (song.index === events.length && now > song.t0 + events[events.length-1][0]+1.8) stopPortrait();
+  };
+  song.timer = setInterval(tick, 35); tick();
+}
 export function bindPianoGallery() {
   const img = document.getElementById('lbImg'); if (!img) return;
-  const isPiano = () => (img.currentSrc || img.src || '').includes(PIANO_SRC);
-  let down = false, last = null;
+  const dlg = img.closest('dialog');
+  const isPiano = () => (img.getAttribute('src') || '').includes(PIANO_SRC);
+  let down = false, last = null, gesture = 0;
   const play = e => { const k = keyAt(img, e); if (!k || k === last) return; last = k; pianoTone(k[0]); flashKey(img, k); };
-  img.addEventListener('load', () => { img.style.cursor = ''; if (isPiano()) loadPianoKeys(); });
+  const leave = () => { down = false; last = null; gesture++; stopPortrait(); };
+  img.addEventListener('load', () => { img.style.cursor = ''; if (isPiano()) loadPianoKeys(); else leave(); });
   img.addEventListener('pointerdown', e => {
-    if (!isPiano()) return;
-    loadPianoKeys().then(() => { down = true; last = null; play(e); });
+    if (!isPiano() || scoreAt(img, e)) return;
+    const id = ++gesture;
+    loadPianoKeys().then(() => { if (id !== gesture || !isPiano()) return; down = true; last = null; play(e); });
+  });
+  img.addEventListener('click', e => {
+    if (isPiano() && dlg?.open && !dlg.classList.contains('is-closing') && scoreAt(img, e)) togglePortrait();
   });
   img.addEventListener('pointermove', e => {
-    if (!isPiano() || !pianoKeys || e.pointerType !== 'mouse') return;
-    img.style.cursor = keyAt(img, e) ? 'pointer' : '';
-    if (down) play(e);
+    if (!isPiano() || e.pointerType !== 'mouse') return;
+    img.style.cursor = scoreAt(img, e) || keyAt(img, e) ? 'pointer' : '';
+    if (down && !scoreAt(img, e)) play(e);
   });
-  addEventListener('pointerup', () => { down = false; last = null; });
-  addEventListener('pointercancel', () => { down = false; last = null; });
+  addEventListener('pointerup', () => { down = false; last = null; gesture++; });
+  addEventListener('pointercancel', () => { down = false; last = null; gesture++; });
+  // Detecta a saída antes mesmo de terminar a animação de fechar ou carregar a próxima foto.
+  new MutationObserver(() => { if (!isPiano() || !dlg?.open || dlg.classList.contains('is-closing')) leave(); }).observe(img, { attributes: true, attributeFilter: ['src'] });
+  if (dlg) {
+    new MutationObserver(() => { if (!dlg.open || dlg.classList.contains('is-closing')) leave(); }).observe(dlg, { attributes: true, attributeFilter: ['open','class'] });
+    dlg.addEventListener('close', leave);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
 }
