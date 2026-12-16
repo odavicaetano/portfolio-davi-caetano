@@ -47,7 +47,7 @@ export function playerSprite(){
   return c;
 }
 // A clean, symmetrical toolbar icon designed at its actual small size.
-export const shipIcon='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M12 2.5c2.4 2.1 3.8 5.1 4 8.2l4 4.1v4.1l-5.2-2.2-1 2.8h-3.6l-1-2.8L4 18.9v-4.1l4-4.1c.2-3.1 1.6-6.1 4-8.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10.2 9.3c0-1.8.8-3.1 1.8-3.1s1.8 1.3 1.8 3.1V12h-3.6Z" fill="#00d084"/><path d="M8.6 20.5v1.4m6.8-1.4v1.4" stroke="#00d084" stroke-width="1.5" stroke-linecap="round"/></svg>';
+export const shipIcon='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2C9 5 8 9 8 13L3 17v3l7-2 2 2 2-2 7 2v-3l-5-4c0-4-1-8-4-11Z" fill="currentColor"/><path d="M12 6c-1.5 1.8-2 3.5-2 6h4c0-2.5-.5-4.2-2-6Z" fill="#00d084"/><path d="M10 21h4" stroke="#00d084" stroke-width="1.5" stroke-linecap="round"/></svg>';
 const heartRows=[
 '..111...111..',
 '.12221.12221.',
