@@ -984,3 +984,35 @@ html { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) { .hero-object-sheen, .hero-object-glow { animation: none !important; } }
 .main-nav a { display: flex; align-items: center; min-height: 44px; padding-block: 0; }
 .scroll-cue { min-height: 44px; }
+
+/* ---------- Galeria do case em fileira (dez. 2026) ----------
+   As fotos ficam lado a lado e deslizam na horizontal; o degradê nas pontas indica que há mais.
+   A legenda de cada foto aparece no visualizador, ao abrir. */
+.gal-row { position: relative; --fl: 0; --fr: 0; }
+.gal-row.has-left { --fl: 1; }
+.gal-row.has-right { --fr: 1; }
+.case-gallery, .teaching-case-group .case-gallery {
+  display: flex; gap: .9rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth;
+  scrollbar-width: none; padding-bottom: 2px;
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, calc(1 - var(--fl))) 0, #000 56px, #000 calc(100% - 56px), rgba(0, 0, 0, calc(1 - var(--fr))) 100%);
+          mask-image: linear-gradient(90deg, rgba(0, 0, 0, calc(1 - var(--fl))) 0, #000 56px, #000 calc(100% - 56px), rgba(0, 0, 0, calc(1 - var(--fr))) 100%);
+}
+.case-gallery::-webkit-scrollbar { display: none; }
+.case-gallery figure { flex: 0 0 clamp(220px, 31%, 300px); scroll-snap-align: start; }
+.case-gallery figcaption, .case-single figcaption { display: none; }
+.gal-arrow {
+  position: absolute; top: 50%; z-index: 2; width: 44px; height: 44px; margin-top: -22px; display: grid; place-items: center; padding: 0;
+  border-radius: 50%; border: 1px solid var(--border); background: rgba(21, 38, 44, .88); color: var(--text); cursor: pointer;
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, .7); backdrop-filter: blur(6px);
+  transition: border-color .25s, color .25s, transform .3s var(--ease-out), box-shadow .3s;
+}
+.gal-arrow svg { width: 18px; height: 18px; }
+.gal-prev { left: .5rem; } .gal-next { right: .5rem; }
+.gal-arrow:hover { border-color: rgba(117, 198, 187, .55); color: var(--neon); box-shadow: 0 0 0 5px rgba(117, 198, 187, .1), 0 8px 24px -10px rgba(0, 0, 0, .7); }
+.gal-arrow:active { transform: scale(.92); }
+.gal-arrow[hidden] { display: none; }
+@media (hover: none) { .gal-arrow { display: none; } }
+@media (max-width: 760px) {
+  .case-gallery, .teaching-case-group .case-gallery { gap: .7rem; }
+  .case-gallery figure { flex-basis: 72%; }
+}

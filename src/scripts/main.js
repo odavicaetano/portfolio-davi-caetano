@@ -305,6 +305,7 @@ function openCase(id) {
   caseContent.innerHTML = caseHtml(p);
   $('#caseEgg').innerHTML = eggButton(p.egg); // brincadeira do projeto, ao lado do X
   watchCaseVideos();
+  setupGalleryRows(caseContent);
   caseDlg.classList.remove('is-closing');
   if (!caseDlg.open) { lastFocus = document.activeElement; caseDlg.showModal(); }
   caseDlg.querySelector('.case-shell').scrollTop = 0;
@@ -340,6 +341,34 @@ caseDlg.addEventListener('click', e => { if (e.target.closest('[data-close-case]
 const videoIO = 'IntersectionObserver' in window ? new IntersectionObserver(entries => entries.forEach(e => {
   if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause();
 }), { root: $('.case-shell'), threshold: .25 }) : null;
+/* Galerias do case em uma fileira que desliza de lado. O degradê aparece só na ponta onde ainda há
+   fotos; com mouse, setas redondas nas pontas. As legendas ficam para o visualizador. */
+const chevron = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d < 0 ? 'm15 6-6 6 6 6' : 'm9 6 6 6-6 6'}"/></svg>`;
+function setupGalleryRows(root) {
+  $$('.case-gallery', root).forEach(g => {
+    const row = document.createElement('div');
+    row.className = 'gal-row';
+    g.replaceWith(row); row.append(g);
+    const btns = [-1, 1].map(d => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = `gal-arrow gal-${d < 0 ? 'prev' : 'next'}`;
+      b.setAttribute('aria-label', d < 0 ? 'Fotos anteriores' : 'Próximas fotos');
+      b.innerHTML = chevron(d);
+      b.addEventListener('click', () => g.scrollBy({ left: d * g.clientWidth * .8, behavior: reducedMotion ? 'auto' : 'smooth' }));
+      row.append(b); return b;
+    });
+    const update = () => {
+      const max = g.scrollWidth - g.clientWidth - 2;
+      const atStart = g.scrollLeft <= 2, atEnd = g.scrollLeft >= max;
+      row.classList.toggle('has-left', !atStart);
+      row.classList.toggle('has-right', !atEnd && max > 0);
+      btns[0].hidden = atStart; btns[1].hidden = atEnd || max <= 0;
+    };
+    g.addEventListener('scroll', update, { passive: true });
+    new ResizeObserver(update).observe(g);
+    update();
+  });
+}
 function watchCaseVideos() {
   caseContent.querySelectorAll('video[data-autoplay]').forEach(v => {
     if (videoIO) videoIO.observe(v); else { v.autoplay = true; }
