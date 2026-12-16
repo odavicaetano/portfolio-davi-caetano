@@ -713,24 +713,30 @@ function flashQuad(img, q, color, opacity, fade) {
 let scoreHeads = null;
 const loadScoreHeads = () => scoreHeads ? Promise.resolve(scoreHeads) : import('../data/piano-score-heads.js').then(m => (scoreHeads = m.default));
 const GLYPHS = ['\u266A', '\u266B', '\u2669', '\u266C'];
-function floatNote(img, progress) {
+function floatNote(img, note) {
   if (!scoreHeads || reducedMotion()) return;
   const r = img.getBoundingClientRect(); if (!r.width) return;
-  const i = Math.min(scoreHeads.length - 1, Math.max(0, Math.round(progress * (scoreHeads.length - 1) + rr(-2, 2))));
-  const [hx, hy] = scoreHeads[i], x = r.left + hx * r.width, y = r.top + hy * r.height;
+  // Qualquer cabeça de nota da partitura pode soltar a próxima: a música sai do papel inteiro.
+  const [hx, hy] = scoreHeads[Math.random() * scoreHeads.length | 0];
+  const x = r.left + hx * r.width + rr(-4, 4), y = r.top + hy * r.height + rr(-3, 3);
   const el = document.createElement('span');
   el.className = 'score-note'; el.setAttribute('aria-hidden', 'true');
   el.textContent = GLYPHS[Math.random() * GLYPHS.length | 0];
-  const color = themeColor(Math.random() < .5 ? '--paint-accent' : '--paint-glow') || '#75C6BB';
-  Object.assign(el.style, { left: `${x}px`, top: `${y}px`, color, fontSize: `${Math.max(18, Math.min(40, r.width * .03)) * rr(.85, 1.3)}px`, textShadow: `0 0 12px ${color}, 0 1px 2px rgba(0,0,0,.35)` });
+  // Cor suave: a cor da nota tocada, em tom pastel, misturada com o destaque da identidade atual.
+  const accent = themeColor(Math.random() < .5 ? '--paint-accent' : '--paint-glow') || '#75C6BB';
+  const color = `color-mix(in oklab, hsl(${(note % 12) * 30 + 8} 70% 78%) 62%, ${accent})`;
+  Object.assign(el.style, { left: `${x}px`, top: `${y}px`, color, fontSize: `${Math.max(16, Math.min(36, r.width * .026)) * rr(.8, 1.25)}px`, textShadow: `0 0 14px ${color}` });
   img.closest('dialog')?.append(el);
-  const rise = r.height * rr(.16, .3), dx = rr(-1, 1) * r.width * .04, sway = rr(8, 18) * (Math.random() < .5 ? -1 : 1);
-  el.animate([
-    { opacity: 0, transform: 'translate(-50%, -60%) scale(.5) rotate(0deg)' },
-    { opacity: 1, transform: `translate(calc(-50% + ${(dx * .25 + sway * .4).toFixed(1)}px), calc(-60% - ${(rise * .25).toFixed(1)}px)) scale(1) rotate(${(sway * .5).toFixed(1)}deg)`, offset: .2 },
-    { opacity: .85, transform: `translate(calc(-50% + ${(dx * .6 - sway * .3).toFixed(1)}px), calc(-60% - ${(rise * .6).toFixed(1)}px)) scale(1) rotate(${(-sway * .4).toFixed(1)}deg)`, offset: .6 },
-    { opacity: 0, transform: `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-60% - ${rise.toFixed(1)}px)) scale(.85) rotate(${(sway * .6).toFixed(1)}deg)` },
-  ], { duration: rr(2100, 2900), easing: 'cubic-bezier(.3,.1,.3,1)' }).finished.then(() => el.remove(), () => el.remove());
+  // Sobe devagar, desacelerando, num balanço de seno; aparece e some aos poucos.
+  const rise = r.height * rr(.2, .34), amp = rr(6, 16), waves = rr(1.1, 1.8), ph = rr(0, Math.PI * 2), drift = rr(-1, 1) * r.width * .03;
+  const N = 12, frames = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, up = 1 - Math.pow(1 - t, 1.6);
+    const dx = Math.sin(ph + t * waves * Math.PI * 2) * amp * (.4 + .6 * t) + drift * t;
+    const op = t < .18 ? t / .18 : t > .62 ? Math.max(0, (1 - t) / .38) : 1;
+    frames.push({ opacity: +(op * .92).toFixed(3), transform: `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-60% - ${(rise * up).toFixed(1)}px)) scale(${(.55 + .45 * Math.min(1, t * 3) - .1 * t).toFixed(3)}) rotate(${(Math.cos(ph + t * waves * Math.PI * 2) * 10).toFixed(1)}deg)` });
+  }
+  el.animate(frames, { duration: rr(3400, 4600), easing: 'linear' }).finished.then(() => el.remove(), () => el.remove());
 }
 // A partitura ocupa o quadrilátero do papel na foto original (1600 × 1200).
 const SCORE_QUAD = [0, 0, 591/1600, 246/1200, 1009/1600, 246/1200, 996/1600, 472/1200, 604/1600, 472/1200];
@@ -767,7 +773,6 @@ function togglePortrait(img) {
   const context = audio(); if (!context) return;
   const events = scoreEvents(); if (!events.length) return;
   loadPianoKeys(); loadScoreHeads();
-  const total = events[events.length - 1][0] || 1;
   let lastFloat = 0;
   const bus = context.createGain(); bus.gain.value = .56; bus.connect(context.destination);
   let reverb = null; try { reverb = room(context, bus); } catch {}
@@ -780,7 +785,7 @@ function togglePortrait(img) {
       const k = pianoKeys?.find(x => x[0] === note);
       if (k) flashKey(img, k, noteColor(note), k[1] ? .7 : .5, 420);
       const now = performance.now();
-      if (now - lastFloat > 170 && Math.random() < .6) { lastFloat = now; floatNote(img, at / total); }
+      if (now - lastFloat > 110 && Math.random() < .75) { lastFloat = now; floatNote(img, note); }
     }, Math.max(0, (song.t0 + at - context.currentTime) * 1000));
     song.vis.add(id);
   };
