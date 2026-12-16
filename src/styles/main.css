@@ -1598,7 +1598,7 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
   --paint-fade2:#347765;--paint-index:#356b59;
   transition-duration:.8s;transition-delay:0s;
 }
-:root.qr-arcade-return {transition-duration:20s;transition-delay:0s;transition-timing-function:ease-in-out}
+:root.qr-arcade-return {transition-duration:10s;transition-delay:0s;transition-timing-function:ease-in-out}
 :root.qr-arcade-theme :is(.case-egg-ship,.case-close,.case-toolbar) {border-color:var(--paint-border)}
 :root.qr-arcade-theme :is(.aurora,.orbit,.contact-ring){animation-play-state:paused!important}
 .qr-arcade-active {overflow:hidden;isolation:isolate}
