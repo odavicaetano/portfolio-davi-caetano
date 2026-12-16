@@ -485,10 +485,15 @@ window.addEventListener('hashchange', route);
 
 /* ---------- Menu ---------- */
 const toggle = $('#menuToggle'), menu = $('#mobileMenu');
+let menuTimer = 0;
 function setMenu(open) {
   toggle.setAttribute('aria-expanded', open);
   toggle.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
-  menu.hidden = !open;
+  clearTimeout(menuTimer); menu.classList.remove('is-closing');
+  if (open || menu.hidden || reducedMotion) { menu.hidden = !open; return; }
+  // Fechar: o menu sobe um pouco e some antes de sair da página.
+  menu.classList.add('is-closing');
+  menuTimer = setTimeout(() => { menu.hidden = true; menu.classList.remove('is-closing'); }, 320);
 }
 toggle.addEventListener('click', () => setMenu(menu.hidden));
 menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });

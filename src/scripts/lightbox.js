@@ -42,12 +42,23 @@ export function openLightbox(list, start = 0) {
   items = list;
   returnFocus = document.activeElement;
   index = start;
+  if (closingTimer) { clearTimeout(closingTimer); closingTimer = 0; dlg.classList.remove('is-closing'); }
   show(start);
   if (!dlg.open) dlg.showModal();
   document.body.classList.add('no-scroll');
 }
 
-function close() { dlg.close(); }
+// Fechar com uma saída suave (fundo e imagem somem juntos); sem animação com "reduzir movimento".
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let closingTimer = 0;
+function close() {
+  if (!dlg.open || closingTimer) return;
+  if (reduceMotion.matches) { dlg.close(); return; }
+  dlg.classList.add('is-closing');
+  closingTimer = setTimeout(() => { closingTimer = 0; dlg.classList.remove('is-closing'); dlg.close(); }, 460);
+}
+// Esc também passa pela saída suave.
+dlg.addEventListener('cancel', e => { e.preventDefault(); close(); });
 
 dlg.addEventListener('close', () => {
   img.removeAttribute('src');

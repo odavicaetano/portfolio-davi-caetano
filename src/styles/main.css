@@ -1080,3 +1080,11 @@ html { -webkit-tap-highlight-color: transparent; }
 .ref-single li strong { color: var(--text); font-weight: 600; }
 .ref-single .ref-links a { color: var(--muted); text-decoration-color: rgba(117, 198, 187, .3); }
 .ref-single .ref-links a:hover { color: var(--neon); }
+
+/* Saídas suaves: visualizador de imagens e menu do celular */
+.lightbox.is-closing { animation: lb-out .46s cubic-bezier(.33, 0, .2, 1) forwards; }
+.lightbox.is-closing::backdrop { animation: backdrop-out .46s cubic-bezier(.33, 0, .2, 1) forwards; }
+.lightbox.is-closing .lb-stage img { transition: transform .46s cubic-bezier(.33, 0, .2, 1); transform: scale(.97); }
+@keyframes lb-out { to { opacity: 0; } }
+.mobile-menu.is-closing { animation: menu-out .32s cubic-bezier(.33, 0, .2, 1) forwards; }
+@keyframes menu-out { to { opacity: 0; transform: translateY(-10px); } }
