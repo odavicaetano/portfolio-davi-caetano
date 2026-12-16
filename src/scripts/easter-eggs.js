@@ -78,7 +78,7 @@ let reurbDoorbell;
 function ringReurbDoorbell() {
   try {
     if (!reurbDoorbell) {
-      reurbDoorbell = new Audio(new URL('../../assets/audio/reurb-doorbell.mp3', import.meta.url).href);
+      reurbDoorbell = new Audio(new URL('../../assets/audio/reurb-doorbell.mp3?v=ding-dong-suave-2', import.meta.url).href);
       reurbDoorbell.preload = 'auto';
       reurbDoorbell.volume = .8;
     }
