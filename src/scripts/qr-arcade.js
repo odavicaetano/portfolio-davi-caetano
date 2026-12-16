@@ -1,5 +1,5 @@
 // QR Studio: Pixel Invasion. Independent, temporary arcade layer.
-import {playerSprite, enemySprites, enemySpecs, heartIcon, speakerIcon, powerSpecs, dropSprites} from './qr-arcade-art.js?v=secret-click-20261216';
+import {playerSprite, enemySprites, enemySpecs, heartIcon, speakerIcon, powerSpecs, dropSprites} from './qr-arcade-art.js?v=shield-e-20261216';
 let active=null;
 export function prepareQRArcade(){
   if(document.getElementById('qr-arcade-font'))return;
@@ -108,10 +108,7 @@ export function startQRArcade(button){
   const enemies=[],bullets=[],hostile=[],particles=[],drops=[],stars=Array.from({length:mobile?32:58},()=>({x:Math.random(),y:Math.random(),v:rand(.035,.16),size:Math.random()<.15?2:1}));
   // Mesma nave desde o primeiro quadro; corpo, inclinação e propulsor separados.
   const sprite=playerSprite(), enemyArt=enemySprites(), dropArt=dropSprites();
-  const orb=document.createElement('canvas');orb.width=24;orb.height=20;const og=orb.getContext('2d');
-  const orbRows=['........................','.........111111.........','.......1122222211.......','......123333333321......','.....1233444433321......','.11..1234554433321..11..','1221.1234554433321.1221.','12321123444443332112321.','.123212344443333212321..','..1231234443333321321...','...12123443333332121....','.....1233333333321......','......12333333321.......','.......112222211........','.........11111..........'];
-  const orbPalette={1:'#073b35',2:'#00a58a',3:'#43dfc1',4:'#a1ffe8',5:'#efffff'};
-  orbRows.forEach((row,y)=>[...row].forEach((v,x)=>{if(orbPalette[v]){og.fillStyle=orbPalette[v];og.fillRect(x,y+2,1,1)}}));dropArt.shield=orb;
+  dropArt.shield=dropArt.E;
   function resize(){
     menuTarget=null;const r=overlay.getBoundingClientRect(),oldW=W,oldH=H;
     W=mobile?220:Math.min(480,Math.max(260,Math.round(r.width/2.1)));
@@ -153,7 +150,7 @@ export function startQRArcade(button){
     }
     if(type){drops.push({type,x:e.x,y:e.y,age:0,phase:Math.random()*6.28});lastDrop=elapsed;}
   }
-  function refreshPower(){powerHUD.hidden=!powers.length&&!shield;powerLabel.textContent=[...powers, ...(shield>0?['ESCUDO '+Math.ceil(shield)+'s']:[])].join(' + ');powerBar.style.transform='scaleX('+(shield>0?shield/8:1)+')';}
+  function refreshPower(){powerHUD.hidden=!powers.length&&!shield;powerLabel.textContent=[...powers, ...(shield>0?['E · '+Math.ceil(shield)+'s']:[])].join(' + ');powerBar.style.transform='scaleX('+(shield>0?shield/8:1)+')';}
   function collectDrop(d){
     if(d.type==='heart'){
       lives=Math.min(3,lives+1);updateHUD();
@@ -202,7 +199,7 @@ export function startQRArcade(button){
     shot-=dt;if((state==='ready'?secretArmed:(mobile||pointer||keys.has('Space')))&&shot<=0){fire();shot=powers.includes('R')?.105:.16}
     if(state==='ready'){
       if(!menuTarget){const r=startButton.getBoundingClientRect(),c=canvas.getBoundingClientRect();menuTarget={x:(r.left-c.left)*W/c.width,y:(r.top-c.top)*H/c.height,w:r.width*W/c.width,h:r.height*H/c.height};}
-      for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.y+=b.vy*dt;b.x+=b.vx*dt;const m=menuTarget;if(b.x>=m.x&&b.x<=m.x+m.w&&b.y<=m.y+m.h&&b.y-b.vy*dt>=m.y){const r=message.getBoundingClientRect(),c=canvas.getBoundingClientRect();for(let j=0;j<18;j++)burst((r.left-c.left+Math.random()*r.width)*W/c.width,(r.top-c.top+Math.random()*r.height)*H/c.height,'#00d084',5);const clone=startButton.cloneNode(true);clone.removeAttribute('data-qa');clone.style.cssText='position:fixed;left:'+startButton.getBoundingClientRect().left+'px;top:'+startButton.getBoundingClientRect().top+'px;z-index:9;pointer-events:none';overlay.append(clone);clone.animate([{transform:'translate(0,0) rotate(0)'},{transform:'translate(120vw,-100vh) rotate(160deg)'}],{duration:650,fill:'forwards'}).finished.then(()=>clone.remove()).catch(()=>clone.remove());reset(true);boom(true);return;}if(b.y<0)bullets.splice(i,1);}return;
+      for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.y+=b.vy*dt;b.x+=b.vx*dt;const m=menuTarget;if(b.x>=m.x&&b.x<=m.x+m.w&&b.y<=m.y+m.h&&b.y-b.vy*dt>=m.y){const r=message.getBoundingClientRect(),c=canvas.getBoundingClientRect();for(let j=0;j<18;j++)burst((r.left-c.left+Math.random()*r.width)*W/c.width,(r.top-c.top+Math.random()*r.height)*H/c.height,'#00d084',5);const br=startButton.getBoundingClientRect(),clone=startButton.cloneNode(true),back=message.cloneNode(true);clone.removeAttribute('data-qa');back.querySelector('button')?.remove();back.removeAttribute('role');back.setAttribute('aria-hidden','true');back.classList.add('qr-arcade-message');back.style.cssText='position:fixed;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;transform:none;margin:0;z-index:8;pointer-events:none';clone.style.cssText='position:fixed;left:'+br.left+'px;top:'+br.top+'px;width:'+br.width+'px;height:'+br.height+'px;z-index:9;pointer-events:none;background:#00d084;color:#05281b;border:2px solid #83ffbd;font:inherit';overlay.append(back,clone);const fly=(el,frames,duration)=>{if(quiet||!el.animate){el.remove();return}el.animate(frames,{duration,easing:'cubic-bezier(.22,.65,.28,1)',fill:'forwards'}).finished.then(()=>el.remove()).catch(()=>el.remove())};fly(clone,[{transform:'translate(0,0) rotate(0)',opacity:1},{transform:'translate(8vw,-5vh) rotate(8deg)',opacity:1,offset:.22},{transform:'translate(115vw,-38vh) rotate(55deg)',opacity:0}],1050);fly(back,[{transform:'translate(0,0) rotate(0)',opacity:1},{transform:'translate(-5vw,1vh) rotate(-3deg)',opacity:.85,offset:.2},{transform:'translate(-110vw,22vh) rotate(-18deg)',opacity:0}],1150);reset(true);boom(true);return;}if(b.y<0)bullets.splice(i,1);}return;
     }
     spawn-=dt;
     if(spawn<=0&&enemies.length<(mobile?13:24)){
@@ -258,7 +255,6 @@ export function startQRArcade(button){
     if(e.hit>0)ctx.globalAlpha=.65;
     ctx.drawImage(enemyArt[e.kind],-size/2,-size/2,size,size);
     ctx.restore();
-    if(e.kind===5){rect(e.x-23,e.y-29,46,3,'#083824');rect(e.x-23,e.y-29,Math.ceil(46*e.hp/spec.hp),3,'#00d084')}
   }
   function drawPlayer(){
     ctx.save();ctx.translate(Math.round(player.x),Math.round(player.y));
@@ -284,9 +280,9 @@ export function startQRArcade(button){
       else rect(b.x-1,b.y,2,7,'#baff8e');
     }
     for(const d of drops){
-      const im=dropArt[d.type],w=d.type==='heart'?16:d.type==='shield'?24:20;
+      const im=dropArt[d.type],w=d.type==='heart'?16:20;
       const y=d.y+(quiet?0:Math.sin(d.age*5)*1.5);
-      ctx.drawImage(im,Math.round(d.x-w/2),Math.round(y-(d.type==='shield'?10:8)),w,d.type==='shield'?20:16);
+      ctx.drawImage(im,Math.round(d.x-w/2),Math.round(y-8),w);
     }
     for(const b of hostile){rect(b.x-1,b.y,3,5,'#ff626e');rect(b.x,b.y,1,3,'#ffd0c7');}
     if(state!=='over'&&!(invul>0&&!quiet&&Math.floor(invul*8)%2)){
