@@ -41,21 +41,21 @@ export const QR_BOSS_DARK='#071d14',QR_BOSS_LIGHT='#ffffff';
 export function createQRBoss(w,h){
   const n=QR_ROWS.length+2*BORDER,tiles=new Uint8Array(n*n).fill(1);
   QR_ROWS.forEach((row,y)=>[...row].forEach((bit,x)=>{if(bit==='1')tiles[(y+BORDER)*n+x+BORDER]=2}));
-  const q={n,tiles,remaining:tiles.length,total:tiles.length,age:0,intro:5.5,phase:0,hit:0,fire:1.4,spark:null};
+  const q={n,tiles,remaining:tiles.length,total:tiles.length,age:0,intro:1.8,shield:2,lastImpact:-10,phase:0,hit:0,fire:1.4,spark:null};
   layoutQRBoss(q,w,h);
   return q;
 }
 export function layoutQRBoss(q,w,h){
-  q.cell=Math.max(1,Math.floor(Math.min(w*.86,h*.55,h-100)/q.n));
+  q.cell=Math.max(1,Math.floor(Math.min(w*.80,h*.51,h-100)/q.n));
   q.size=q.n*q.cell;
   const top=Math.min(48,Math.max(24,Math.floor((h-q.size)*.4)));
-  const room=Math.max(0,w-q.size-8),damage=1-q.remaining/q.total;
+  const room=Math.max(0,w-q.size-24),damage=1-q.remaining/q.total;
   q.x=Math.round((w-q.size)/2+(q.age<q.intro?0:Math.sin(q.phase)*room/2));
-  q.y=Math.round(top+(q.age<q.intro?0:Math.sin(q.phase*1.3)*Math.min(6+damage*12,Math.max(0,h-q.size-top-50))));
+  q.y=Math.round(top+(q.age<q.intro?-(top+q.size+12)*(1-q.age/q.intro)**2:0)+(q.age<q.intro?0:Math.sin(q.phase*1.3)*Math.min(6+damage*12,Math.max(0,h-q.size-top-50))));
 }
 export function advanceQRBoss(q,dt,w,h){
-  q.age+=dt;q.hit=Math.max(0,q.hit-dt);
-  if(q.age>=q.intro){
+  q.age+=dt;if(q.age-q.lastImpact<.35)q.shield=Math.max(0,q.shield-dt);q.hit=Math.max(0,q.hit-dt);
+  if(q.age>=q.intro&&q.shield<=0){
     const damage=1-q.remaining/q.total;
     q.phase+=dt*(.52+damage*.9);
     q.fire-=dt;
@@ -72,6 +72,7 @@ export function hitQRBoss(q,x0,y0,x1,y1){
     if(x>=0&&x<q.n&&y>=0&&y<q.n&&q.tiles[y*q.n+x]){cx=x;cy=y;break;}
   }
   if(cx<0)return [];
+  if(q.shield>0){q.lastImpact=q.age;q.hit=.12;q.spark={x:cx,y:cy};return [{x:cx,y:cy,kind:0}];}
   const removed=[];
   function breakTile(x,y){
     if(x<0||x>=q.n||y<0||y>=q.n)return;
