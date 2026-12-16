@@ -253,9 +253,9 @@ export const projects = [
     sections: {
       contexto: 'Projeto pessoal de divulgação histórica: uma visita interativa ao RMS Titanic que roda direto no navegador, também no celular.',
       desafio: 'Equilibrar um modelo 3D detalhado com desempenho na web e manter cuidado histórico, deixando claro o que é reconstrução.',
-      papel: 'Projeto autoral: concepção, desenvolvimento, curadoria de imagens históricas e publicação.',
-      processo: 'O ponto de partida foi o modelo “RMS Titanic 1912”, de Renan_1912 (Sketchfab, CC BY 4.0), adaptado para a web: compressão, divisão em partes articuladas, chapeamento do casco desenhado por shader e luz noturna nas janelas. Ambientes internos e objetos de bordo foram reconstruídos a partir de fotografias de época, dos inquéritos de 1912 e de acervos de museus, com as reconstruções aproximadas indicadas nos créditos.',
-      entregas: ['Navio completo e dez conveses', 'Cinco cenários internos visitáveis', 'Simuladores e gerador de ingressos', 'PWA instalável e offline'],
+      bastidores: 'Projeto pessoal: da pesquisa histórica e da curadoria de imagens ao desenvolvimento e à publicação.',
+      processo: 'O projeto nasceu de uma paixão que carrego desde pequeno pela história do Titanic e da vontade de transformar esse interesse em uma experiência imersiva. O desenvolvimento reuniu estudos históricos, fotografias de época, acervos de museus e recursos 3D gratuitos disponíveis na web, com o objetivo de aproximar o público dessa história de forma interativa, educativa e visualmente envolvente.',
+      recursos: ['Percorrer o navio completo por fora e os dez conveses', 'Entrar em cinco ambientes internos reconstruídos', 'Testar os simuladores e criar um ingresso personalizado', 'Instalar como aplicativo e visitar mesmo sem internet'],
     },
     tools: ['three.js', 'JavaScript', 'Node.js (build)', 'PWA'],
     references: [
@@ -422,9 +422,9 @@ export const projects = [
     sections: {
       contexto: 'Projeto pessoal: um simulador de formigueiro de saúvas que roda direto no navegador, no computador e no celular, com contas e saves na nuvem.',
       desafio: 'Transformar a biologia das formigas cortadeiras em um jogo calmo e legível, com comportamentos reais, tempo comprimido e uma interface que não esconde o formigueiro.',
-      papel: 'Projeto autoral: conceito, pesquisa, direção de arte, interface, desenvolvimento com apoio de ferramentas de IA e publicação.',
-      processo: 'O processo começou pela pesquisa. Livros e guias sobre formigas brasileiras e estudos sobre trilhas, parasitas e o fungo cultivado pelas saúvas viraram regras da simulação e textos do diário de descobertas. A direção de arte partiu da ideia de uma ilustração pintada: estratos de solo, pinceladas, papel granulado, colinas em paralaxe e ciclo de dia e noite, tudo desenhado por código, sem imagens externas. A própria marca é feita de formigas: na abertura, elas andam soltas sobre o papel amarelo e, ao toque, se organizam em "Meu," em cima e "Formigueiro" embaixo. A partir daí o jogo cresceu em versões, com estações inspiradas no Sudeste do Brasil, eventos de clima e criaturas, relatório da colônia, save na nuvem, o Modo Observação, em que o formigueiro segue vivo e a pessoa só passa para visitar, e a ferramenta Crie seu rastro, em que as formigas escrevem textos e desenhos exportados nos formatos 9:16 e 16:9.',
-      entregas: ['Jogo web instalável (PWA), no computador e no celular', 'Arte e sons gerados por código', 'Estações, clima e eventos do ecossistema', 'Contas e save na nuvem com três espaços de colônia', 'Crie seu rastro: textos e desenhos com formigas'],
+      bastidores: 'Projeto pessoal: da pesquisa e da ilustração à interface e ao código, com apoio de ferramentas de IA no desenvolvimento.',
+      processo: 'Meu, Formigueiro nasceu da curiosidade sobre o universo das formigas e da vontade de transformar conhecimento científico em uma experiência interativa e contemplativa. A identidade visual foi inspirada em ilustrações pintadas à mão, com texturas naturais, cores acolhedoras e cenários que acompanham as mudanças da natureza. Ao longo do desenvolvimento, o projeto ganhou novas possibilidades de interação, exploração e observação, permitindo que cada pessoa acompanhe a evolução de sua própria colônia, descubra curiosidades e experimente diferentes formas de criar com as formigas.',
+      recursos: ['Jogar no computador ou no celular, direto no navegador, e instalar como aplicativo', 'Acompanhar a colônia ao longo das estações, com clima, eventos e outras criaturas', 'Guardar até três colônias na nuvem', 'Escrever textos e desenhos com as formigas no Crie seu rastro'],
     },
     tools: ['JavaScript', 'Canvas 2D', 'Web Audio', 'Supabase', 'PWA'],
     references: [

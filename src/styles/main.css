@@ -1045,3 +1045,12 @@ html { -webkit-tap-highlight-color: transparent; }
   .case-palette .pal-ring code { font-size: .7rem; }
   .pal-num { font-size: .54rem; }
 }
+
+/* Lupa discreta sobre a miniatura (no lugar do "+"), translúcida */
+.case-gallery .img-button::after { content: ''; width: 28px; height: 28px; right: .55rem; bottom: .55rem; background: rgba(11, 23, 27, .3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E5EEEE' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6'/%3E%3Cpath d='m15 15 5 5'/%3E%3C/svg%3E") center / 14px no-repeat; border: 1px solid rgba(229, 238, 238, .16); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.case-gallery .img-button:hover::after, .case-gallery .img-button:focus-visible::after { opacity: .85; }
+/* Arrastar a fileira com o mouse */
+.case-gallery { cursor: grab; }
+.case-gallery.is-dragging { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; }
+.case-gallery.is-dragging .img-button { cursor: grabbing; }
+.case-gallery img { -webkit-user-drag: none; user-select: none; }

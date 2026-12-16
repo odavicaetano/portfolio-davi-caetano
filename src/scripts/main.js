@@ -232,7 +232,7 @@ document.addEventListener('click', e => {
 /* ---------- Case (rota #/projeto/<id>) ---------- */
 const caseDlg = $('#caseDialog');
 const caseContent = $('#caseContent');
-const sectionTitles = { contexto: 'Apresentação', conceito: 'Conceito', desafio: 'Desafio', papel: 'Meu papel', processo: 'Processo', entregas: 'Entregas', resultados: 'Resultados' };
+const sectionTitles = { contexto: 'Apresentação', conceito: 'Conceito', desafio: 'Desafio', papel: 'Meu papel', processo: 'Processo', entregas: 'Entregas', recursos: 'O que dá para fazer', resultados: 'Resultados' };
 let lastFocus = null;
 
 function teachingGroup(title, items) {
@@ -240,10 +240,12 @@ function teachingGroup(title, items) {
 }
 
 function caseHtml(p) {
-  const blocks = Object.entries(p.sections).filter(([k]) => k !== 'papel').map(([k, v]) => `
+  const blocks = Object.entries(p.sections).filter(([k]) => k !== 'papel' && k !== 'bastidores').map(([k, v]) => `
     <div class="case-block"><h3>${sectionTitles[k] || k}</h3>${Array.isArray(v) ? `<ul>${v.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : `<p>${esc(v)}</p>`}</div>`).join('');
   const aside = [
     p.sections.papel && `<div class="case-block"><h3>Meu papel</h3><p>${esc(p.sections.papel)}</p></div>`,
+    // Projetos autorais: em vez de "Meu papel", uma nota de bastidores.
+    p.sections.bastidores && `<div class="case-block"><h3>Como foi feito</h3><p>${esc(p.sections.bastidores)}</p></div>`,
     p.tools.length && `<div class="case-block"><h3>Ferramentas</h3><ul class="card-tools">${p.tools.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`,
     p.pending && `<div class="case-block"><h3>Pendência</h3><p><span class="tag tag-pending">A confirmar</span> ${esc(p.pending)}</p></div>`,
   ].filter(Boolean).join('');
@@ -319,7 +321,7 @@ function setupPaletteWheel(root) {
     const dt = Math.min(.05, (t - last) / 1000); last = t; raf = 0;
     if (!wheel.isConnected) return; // o case foi fechado ou trocado
     if (drag) { render(); return; }
-    if (idle) { rot += 7 * dt; target = rot; }
+    if (idle) { rot += 3 * dt; target = rot; } // giro lento até o primeiro toque
     else if (Math.abs(vel) > .02) { const f = dt * 60; rot += vel * f; vel *= Math.pow(.93, f); if (Math.abs(vel) <= .02) target = Math.round(rot / step) * step; } // inércia medida no tempo, igual em qualquer taxa de quadros
     else { const d = target - rot; rot += Math.abs(d) < .05 ? d : d * Math.min(1, dt * 9); }
     render();
@@ -438,6 +440,26 @@ function setupGalleryRows(root) {
       row.classList.toggle('has-right', !atEnd && max > 0);
     };
     g.addEventListener('scroll', update, { passive: true });
+    // Com mouse, arrastar a fileira desliza para o lado (a imagem não sai "voando"); um clique sem
+    // arrastar continua abrindo a foto. No toque, o deslize é o nativo do navegador.
+    let d = null;
+    g.addEventListener('dragstart', e => e.preventDefault());
+    g.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) d = { x: e.clientX, s: g.scrollLeft, id: e.pointerId, moved: false }; });
+    g.addEventListener('pointermove', e => {
+      if (!d) return;
+      const dx = e.clientX - d.x;
+      if (!d.moved && Math.abs(dx) > 5) { d.moved = true; g.classList.add('is-dragging'); g.setPointerCapture?.(d.id); }
+      if (d.moved) g.scrollLeft = d.s - dx;
+    });
+    const release = () => {
+      if (!d) return;
+      const moved = d.moved; d = null;
+      if (!moved) return;
+      g.classList.remove('is-dragging'); // devolve o encaixe por foto
+      g.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); }, { capture: true, once: true });
+      setTimeout(() => g.scrollBy({ left: 0 }), 0);
+    };
+    g.addEventListener('pointerup', release); g.addEventListener('pointercancel', release);
     new ResizeObserver(update).observe(g);
     update();
   });
