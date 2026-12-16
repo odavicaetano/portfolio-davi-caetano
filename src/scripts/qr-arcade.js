@@ -1,5 +1,5 @@
 // QR Studio: Pixel Invasion. Independent, temporary arcade layer.
-import {playerSprite, enemySprites, enemySpecs, heartIcon, speakerIcon, powerSpecs, dropSprites} from './qr-arcade-art.js?v=powerups-20261216';
+import {playerSprite, enemySprites, enemySpecs, heartIcon, speakerIcon, powerSpecs, dropSprites} from './qr-arcade-art.js?v=secret-click-20261216';
 let active=null;
 export function prepareQRArcade(){
   if(document.getElementById('qr-arcade-font'))return;
@@ -104,7 +104,7 @@ export function startQRArcade(button){
   });
   let W=240,H=360,frame=0,last=0,state='ready',elapsed=0,spawn=0,shot=0,nextBoss=300,score=0,kills=0,lives=3,invul=0,level=1,overAt=0;
   let player={x:120,y:300,vx:0,bank:0},keys=new Set(),pointer=null,engineClock=0,lastEnemySound=-10;
-  let weapon='normal',powers=[],shield=0,lastDrop=-10,menuTarget=null;
+  let weapon='normal',powers=[],shield=0,lastDrop=-10,menuTarget=null,secretArmed=false;
   const enemies=[],bullets=[],hostile=[],particles=[],drops=[],stars=Array.from({length:mobile?32:58},()=>({x:Math.random(),y:Math.random(),v:rand(.035,.16),size:Math.random()<.15?2:1}));
   // Mesma nave desde o primeiro quadro; corpo, inclinação e propulsor separados.
   const sprite=playerSprite(), enemyArt=enemySprites(), dropArt=dropSprites();
@@ -188,6 +188,7 @@ export function startQRArcade(button){
     if(state!=='playing'&&state!=='ready')return;
     if(state==='playing')elapsed+=dt;level=1+Math.floor(score/100);invul=Math.max(0,invul-dt);
     if(shield>0){shield=Math.max(0,shield-dt);refreshPower();}
+    if(state==='ready'&&!secretArmed)return;
     const dx=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0);
     const dy=(keys.has('ArrowDown')||keys.has('KeyS')?1:0)-(keys.has('ArrowUp')||keys.has('KeyW')?1:0);
     const oldX=player.x;
@@ -195,7 +196,7 @@ export function startQRArcade(button){
     else{player.x+=dx*105*dt;player.y+=dy*105*dt}
     player.x=clamp(player.x,15,W-15);player.y=clamp(player.y,46,H-19);player.vx=(player.x-oldX)/Math.max(.001,dt);
     player.bank+=(clamp(player.vx/105,-1,1)*.22-player.bank)*(1-Math.exp(-dt*14));
-    shot-=dt;if((mobile||pointer||keys.has('Space'))&&shot<=0){fire();shot=powers.includes('R')?.105:.16}
+    shot-=dt;if((state==='ready'?secretArmed:(mobile||pointer||keys.has('Space')))&&shot<=0){fire();shot=powers.includes('R')?.105:.16}
     if(state==='ready'){
       if(!menuTarget){const r=startButton.getBoundingClientRect(),c=canvas.getBoundingClientRect();menuTarget={x:(r.left-c.left)*W/c.width,y:(r.top-c.top)*H/c.height,w:r.width*W/c.width,h:r.height*H/c.height};}
       for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.y+=b.vy*dt;b.x+=b.vx*dt;const m=menuTarget;if(b.x>=m.x&&b.x<=m.x+m.w&&b.y>=m.y&&b.y<=m.y+m.h){const r=message.getBoundingClientRect(),c=canvas.getBoundingClientRect();for(let j=0;j<18;j++)burst((r.left-c.left+Math.random()*r.width)*W/c.width,(r.top-c.top+Math.random()*r.height)*H/c.height,'#00d084',5);const clone=startButton.cloneNode(true);clone.removeAttribute('data-qa');clone.style.cssText='position:fixed;left:'+startButton.getBoundingClientRect().left+'px;top:'+startButton.getBoundingClientRect().top+'px;z-index:9;pointer-events:none';overlay.append(clone);clone.animate([{transform:'translate(0,0) rotate(0)'},{transform:'translate(120vw,-100vh) rotate(160deg)'}],{duration:650,fill:'forwards'}).finished.then(()=>clone.remove()).catch(()=>clone.remove());reset(true);boom(true);return;}if(b.y<0)bullets.splice(i,1);}return;
@@ -292,10 +293,10 @@ export function startQRArcade(button){
   }
   function loop(t){if(closed||closing)return;const dt=last?Math.min(.04,(t-last)/1000):0;last=t;if(!document.hidden){tick(dt);draw(dt)}if(!closing)frame=requestAnimationFrame(loop)}
   function aim(e){const r=canvas.getBoundingClientRect();pointer={x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height-(mobile?15:0)}}
-  listen(canvas,'pointerdown',e=>{if(state!=='playing'&&state!=='ready')return;e.preventDefault();canvas.setPointerCapture?.(e.pointerId);aim(e)});
+  listen(canvas,'pointerdown',e=>{if(state!=='playing'&&state!=='ready')return;e.preventDefault();if(state==='ready'&&!secretArmed){const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(Math.abs(x-player.x)>20||Math.abs(y-player.y)>19)return;secretArmed=true;shot=0;canvas.focus({preventScroll:true});return;}canvas.setPointerCapture?.(e.pointerId);aim(e)});
   listen(canvas,'pointermove',e=>{if((state==='playing'||state==='ready')&&pointer)aim(e)});
   listen(canvas,'pointerup',()=>{pointer=null});listen(canvas,'pointercancel',()=>{pointer=null});
-  listen(window,'keydown',e=>{if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();return}if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space'].includes(e.code)){if(state==='playing'||state==='ready'){e.preventDefault();keys.add(e.code)}}},{capture:true});
+  listen(window,'keydown',e=>{if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();return}if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space'].includes(e.code)){if(state==='playing'||(state==='ready'&&secretArmed)){e.preventDefault();keys.add(e.code)}}},{capture:true});
   listen(window,'keyup',e=>keys.delete(e.code));listen(window,'blur',()=>{keys.clear();pointer=null});
   listen(document,'visibilitychange',()=>{last=0;keys.clear();pointer=null;if(ac&&!closed){if(document.hidden)ac.suspend().catch(()=>{});else ac.resume().catch(()=>{})}});
   listen(dialog,'cancel',e=>{e.preventDefault();e.stopImmediatePropagation();close()},{capture:true});
@@ -308,5 +309,5 @@ export function startQRArcade(button){
     const finish=()=>{if(closed)return;closed=true;try{overlay.hidePopover?.()}catch{}overlay.remove();dialog.classList.remove('qr-arcade-active');returnTheme();shell.inert=oldInert;shell.scrollTop=scroll;button.setAttribute('aria-pressed','false');try{musicSource?.stop()}catch{}ac?.close().catch(()=>{});if(objectURL)URL.revokeObjectURL(objectURL);active=null;if(dialog.open&&button.isConnected)(previousFocus?.isConnected?previousFocus:button).focus({preventScroll:true})};
     if(immediate||quiet)finish();else setTimeout(finish,450);
   }
-  active={close};resize();updateHUD();startButton.focus({preventScroll:true});frame=requestAnimationFrame(loop);
+  active={close};resize();player.x=W/2;player.y=H-30;updateHUD();startButton.focus({preventScroll:true});frame=requestAnimationFrame(loop);
 }
