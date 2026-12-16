@@ -1054,3 +1054,8 @@ html { -webkit-tap-highlight-color: transparent; }
 .case-gallery.is-dragging { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; }
 .case-gallery.is-dragging .img-button { cursor: grabbing; }
 .case-gallery img { -webkit-user-drag: none; user-select: none; }
+
+/* Setas do visualizador: ao pressionar, afundam no lugar (mantêm a centralização vertical).
+   Sem isso, a seta descia ~23 px e o clique, solto fora dela, caía no fundo e fechava a imagem. */
+.lb-prev:active, .lb-next:active { transform: translateY(-50%) scale(.94); }
+@media (max-width: 760px) { .lb-prev:active, .lb-next:active { transform: scale(.94); } }
