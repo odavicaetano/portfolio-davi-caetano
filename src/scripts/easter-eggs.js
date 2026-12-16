@@ -10,6 +10,7 @@ import portraitMidi from '../data/portrait-midi.js';
 import { ANT_ICON, walkAnt } from './ant-icon.js?v=reurb-20261216';
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reurbMobile = () => matchMedia('(max-width: 1024px) and (pointer: coarse), (max-width: 700px)').matches;
 const rr = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
@@ -161,7 +162,8 @@ function houseConfetti(btn, cx, cy, colors) {
     host.append(stage);
     try { stage.showPopover(); } catch { stage.removeAttribute('popover'); }
   } else host.append(stage);
-  const count = width < 700 ? 70 : 110;
+  const mobile = reurbMobile();
+  const count = mobile ? 48 : 110;
   const fragment = document.createDocumentFragment(), jobs = [];
   for (let i = 0; i < count; i++) {
     const target = rr(width * .035, width * .965);
@@ -178,7 +180,7 @@ function houseConfetti(btn, cx, cy, colors) {
     });
     const frames = [];
     // Amostras de uma trajetória contínua; o navegador interpola entre elas.
-    const steps = 24;
+    const steps = mobile ? 16 : 24;
     for (let n = 0; n <= steps; n++) {
       const t = n / steps;
       const progress = 1 - (1 - t) ** 2.6;
@@ -196,8 +198,11 @@ function houseConfetti(btn, cx, cy, colors) {
     jobs.push({ el, frames, duration: life * 1000, delay: delay * 1000 });
   }
   shadow.append(fragment);
-  const animations = jobs.map(({ el, frames, duration, delay }) =>
-    el.animate(frames, { duration, delay, easing: 'linear', fill: 'both' }));
+  const animations = jobs.map(({ el, frames, duration, delay }) => {
+    const animation=el.animate(frames, { duration, delay, easing: 'linear', fill: 'both' });
+    if(mobile) animation.finished.then(()=>el.remove(),()=>el.remove());
+    return animation;
+  });
   const cleanup = () => { stage.remove(); };
   Promise.allSettled(animations.map(a => a.finished)).then(cleanup);
   // Também libera a camada caso a página interrompa as animações.
@@ -319,7 +324,8 @@ function reurbVisibility(surface) {
 function collectTypography(texts, surface) {
   const owners = new Set(texts.map(([el]) => el));
   const result = [], seen = new Set();
-  let letters = 420, words = 260;
+  const mobile = reurbMobile();
+  let letters = mobile ? 72 : 420, words = mobile ? 100 : 260;
   const visible = reurbVisibility(surface);
   const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('pt', {granularity:'grapheme'}) : null;
   const priority = el => el.matches('h1,h2,h3,h4,h5,h6') ? 2 : el.matches(BUTTON_UNITS) ? 1 : 0;
@@ -343,8 +349,8 @@ function collectTypography(texts, surface) {
       if (cs.visibility !== 'visible' || Number(cs.opacity) === 0 || cs.color === 'transparent' || cs.color === 'rgba(0, 0, 0, 0)') continue;
       const chunks = [...raw.matchAll(/\S+/gu)];
       const count = chunks.reduce((n,m)=>n+Array.from(m[0]).length,0);
-      const useLetters = fine && count <= letters;
-      if (!useLetters && chunks.length > words) continue;
+      const useLetters = fine && count <= letters && (!mobile || count <= 18);
+      if (!useLetters && !mobile && chunks.length > words) continue;
       const oldStyle = waveStyle(parent), units = [];
       for (const m of chunks) {
         const parts = useLetters
@@ -358,7 +364,26 @@ function collectTypography(texts, surface) {
         }
       }
       if (!units.length || units.map(u=>u.value).join('') !== raw.replace(/\s+/gu,'')) continue;
-      if (useLetters) letters -= count; else words -= chunks.length;
+      if (mobile && !useLetters && !fine) {
+        // Agrupa até quatro palavras da mesma linha. Conserva o texto e a
+        // cascata, mas reduz cópias, animações e camadas gráficas no telefone.
+        const grouped=[];
+        for(const u of units){
+          const prev=grouped[grouped.length-1];
+          if(prev && prev.count<4 && Math.abs(prev.from.top-u.from.top)<1 &&
+             u.start>=prev.end && u.from.left>=prev.from.left){
+            const rect=waveRect(node,prev.start,u.end,true);
+            if(visible(parent,rect,true)){
+              prev.end=u.end;prev.value=raw.slice(prev.start,u.end);prev.from=rect;prev.count++;
+              continue;
+            }
+          }
+          grouped.push({...u,count:1});
+        }
+        units.splice(0,units.length,...grouped);
+      }
+      if (!useLetters && units.length > words) continue;
+      if (useLetters) letters -= count; else words -= units.length;
       seen.add(node);
       result.push({node,parent,oldStyle,units,t,owner:el});
     }
@@ -405,6 +430,7 @@ function playTypography(groups, surface) {
     try { stage.showPopover(); } catch { stage.remove(); return {end:0,cleanup:()=>{}}; }
   }
   const fragment = document.createDocumentFragment(), jobs = [], colorTracks = new Map(), graphicTracks = new Map();
+  const mobile = reurbMobile();
   // Cada cópia permanece na sua posição medida: a antiga na linha antiga,
   // a nova na linha nova. Nunca se interpolam palavras entre linhas distintas.
   for (const g of groups) {
@@ -491,7 +517,7 @@ function playTypography(groups, surface) {
     const initial=waveRect(g.node,first.start,first.end,true);
     if(initial)graphicMotion.push({g,entries,initial,x:null,y:null});
   }
-  let done=false,timer,colorFrame=0;
+  let done=false,timer,colorFrame=0,lastInk=-Infinity;
   function syncInk() {
     // Lê a cor efetivamente interpolada pelo CSS, não a cor congelada no
     // instante da troca de classe. A última imagem coincide com o texto real.
@@ -519,9 +545,11 @@ function playTypography(groups, surface) {
       }
     }
   }
-  function followInk() {
+  function followInk(now=performance.now()) {
     if(done)return;
-    syncInk();
+    // O compositor continua animando a 60 Hz; somente as leituras de
+    // estilo/posição são limitadas a aproximadamente 30 Hz no celular.
+    if(!mobile || now-lastInk>=30){syncInk();lastInk=now;}
     colorFrame=requestAnimationFrame(followInk);
   }
   const cleanup=()=>{
@@ -560,6 +588,7 @@ async function transfigure(btn, apply) {
   const surface=btn.closest('dialog[open]');
   const visible=reurbVisibility(surface);
   const all = [...(surface || document.body).querySelectorAll('*')].filter(el => !el.closest('svg, canvas, .paint-stage, .ant-stage, .house-confetti-stage, [hidden]'));
+  const mobile=reurbMobile();
   const shapes = [], texts = [], controls = [];
   for (const el of all) {
     const r = el.getBoundingClientRect();
@@ -569,7 +598,7 @@ async function transfigure(btn, apply) {
     const control = el.matches(BUTTON_UNITS);
     if (control) controls.push(el);
     const time = control ? .06 + Math.hypot(r.left + r.width / 2 - bx, r.top + r.height / 2 - by) / far * SPREAD : at(r);
-    if (st.borderTopLeftRadius !== '0px' || st.borderBottomRightRadius !== '0px' || el.matches('.card, .project-card, .section-alt') || control) shapes.push([el, time, corners(el, st, r)]);
+    if ((!mobile || control || r.width*r.height>=400) && (st.borderTopLeftRadius !== '0px' || st.borderBottomRightRadius !== '0px' || el.matches('.card, .project-card, .section-alt') || control)) shapes.push([el, time, corners(el, st, r)]);
     if (el.matches(TEXT_UNITS) && (!el.parentElement.closest(TEXT_UNITS) || control || el.matches('h1,h2,h3,h4,h5,h6,p,blockquote,figcaption,dt,dd'))) texts.push([el, time, st.fontFamily]);
   }
   const typography=collectTypography(texts,surface);
