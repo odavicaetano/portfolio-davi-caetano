@@ -271,10 +271,96 @@ function caseHtml(p) {
       </header>
       <div class="case-cols"><div>${blocks}</div>${aside ? `<aside class="case-aside">${aside}</aside>` : ''}</div>
       ${p.video ? `<figure class="case-video"><div class="case-block"><h3>Animação</h3></div><video poster="${esc(p.video.poster)}" muted loop playsinline preload="metadata" aria-label="${esc(p.video.caption)}"${reducedMotion ? ' controls' : ' data-autoplay'}>${p.video.light ? `<source src="${esc(p.video.light)}" type="video/mp4">` : ''}<source src="${esc(p.video.src)}" type="video/mp4"></video><figcaption>${esc(p.video.caption)}</figcaption></figure>` : ''}
-      ${p.palette ? `<div class="case-palette"><div class="case-block"><h3>Paleta cromática</h3></div><ul>${p.palette.map(([n, h]) => `<li><span style="background:${esc(h)}"></span><b>${esc(n)}</b><code>${esc(h)}</code></li>`).join('')}</ul></div>` : ''}
+      ${p.palette ? paletteWheelHtml(p.palette) : ''}
       ${gallery}
       ${referencesHtml(p.references)}
     </div>`;
+}
+
+/* ---------- Paleta em roda 3D ----------
+   As cores giram num anel horizontal; o nome e o código ficam dentro da própria cor, em "multiplicar"
+   (tom mais escuro da mesma cor). Nas cores muito escuras, onde multiplicar some, o texto usa "clarear". */
+const luminance = hex => {
+  const v = hex.replace('#', ''), c = [0, 2, 4].map(k => parseInt(v.slice(k, k + 2), 16) / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+  return .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+};
+function paletteWheelHtml(list) {
+  const n = list.length, pad = x => String(x).padStart(2, '0');
+  return `<div class="case-palette"><div class="case-block"><h3>Paleta cromática</h3></div>
+    <div class="pal-wheel" tabindex="0" role="group" aria-roledescription="roda de cores" aria-label="Paleta cromática, ${n} cores. Arraste ou use as setas para girar.">
+      <ul class="pal-ring">${list.map(([name, hex], i) => `<li class="${luminance(hex) < .06 ? 'is-dark' : ''}" style="--c:${esc(hex)}" data-i="${i}" data-hex="${esc(hex.toUpperCase())}" data-name="${esc(name)}"><span class="pal-num">${pad(i + 1)}/${pad(n)}</span><b>${esc(name)}</b><code>${esc(hex.toUpperCase())}</code></li>`).join('')}</ul>
+      <button type="button" class="gal-arrow gal-prev pal-btn" data-pal="-1" aria-label="Cor anterior">${chevron(-1)}</button>
+      <button type="button" class="gal-arrow gal-next pal-btn" data-pal="1" aria-label="Próxima cor">${chevron(1)}</button>
+    </div>
+    <p class="pal-now" aria-live="polite"></p></div>`;
+}
+function setupPaletteWheel(root) {
+  const wheel = $('.pal-wheel', root); if (!wheel) return;
+  const ring = $('.pal-ring', wheel), items = [...ring.children], n = items.length, step = 360 / n, now = $('.pal-now', root);
+  let rot = 0, vel = 0, drag = null, raf = 0, target = 0, idle = !reducedMotion, moved = false, front = -1, last = performance.now();
+  const layout = () => {
+    const w = items[0].offsetWidth, r = Math.round(w / 2 / Math.tan(Math.PI / n) * 1.14);
+    wheel.style.setProperty('--r', `${r}px`);
+    items.forEach((li, i) => { li.style.transform = `rotateY(${i * step}deg) translateZ(${r}px)`; });
+  };
+  const render = () => {
+    ring.style.transform = `translateZ(calc(var(--r) * -1)) rotateX(-7deg) rotateY(${-rot}deg)`;
+    let best = 0, bestA = 999;
+    items.forEach((li, i) => {
+      const a = ((i * step - rot) % 360 + 540) % 360 - 180, k = (Math.cos(a * Math.PI / 180) + 1) / 2;
+      li.style.opacity = (.2 + .8 * k ** 1.4).toFixed(3);
+      li.style.filter = `brightness(${(.5 + .5 * k).toFixed(3)})`;
+      if (Math.abs(a) < bestA) { bestA = Math.abs(a); best = i; }
+    });
+    if (best !== front) {
+      items[front]?.classList.remove('is-front'); front = best; items[front].classList.add('is-front');
+      now.innerHTML = `<b>${esc(items[front].dataset.name)}</b><code>${esc(items[front].dataset.hex)}</code>`;
+    }
+  };
+  const tick = t => {
+    const dt = Math.min(.05, (t - last) / 1000); last = t; raf = 0;
+    if (!wheel.isConnected) return; // o case foi fechado ou trocado
+    if (drag) { render(); return; }
+    if (idle) { rot += 7 * dt; target = rot; }
+    else if (Math.abs(vel) > .02) { const f = dt * 60; rot += vel * f; vel *= Math.pow(.93, f); if (Math.abs(vel) <= .02) target = Math.round(rot / step) * step; } // inércia medida no tempo, igual em qualquer taxa de quadros
+    else { const d = target - rot; rot += Math.abs(d) < .05 ? d : d * Math.min(1, dt * 9); }
+    render();
+    if (idle || Math.abs(vel) > .02 || Math.abs(target - rot) > .01) raf = requestAnimationFrame(tick);
+  };
+  const go = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+  const stopIdle = () => { idle = false; };
+  const turnTo = k => { stopIdle(); vel = 0; target = (Math.round(rot / step) + k) * step; go(); };
+  wheel.addEventListener('pointerdown', e => {
+    if (e.target.closest('.pal-btn')) return;
+    stopIdle(); vel = 0; moved = false; drag = { x: e.clientX, r: rot, t: performance.now(), lx: e.clientX };
+    wheel.setPointerCapture?.(e.pointerId); wheel.classList.add('is-dragging');
+  });
+  wheel.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) moved = true;
+    const k = 360 / (Math.PI * 2 * parseFloat(getComputedStyle(wheel).getPropertyValue('--r')));
+    const nt = performance.now(); vel = -(e.clientX - drag.lx) * k * Math.min(1, 16 / Math.max(1, nt - drag.t)); drag.lx = e.clientX; drag.t = nt;
+    rot = drag.r - dx * k; go();
+  });
+  const end = e => {
+    if (!drag) return; drag = null; wheel.classList.remove('is-dragging');
+    if (!moved) {
+      // Toque sem arrastar: na cor da frente, copia o código; nas outras, gira até ela.
+      // Com a captura do ponteiro, o alvo do evento é a roda: o box tocado é o que está sob o dedo.
+      const li = document.elementFromPoint(e.clientX, e.clientY)?.closest('.pal-ring > li');
+      if (li && li.classList.contains('is-front')) navigator.clipboard?.writeText(li.dataset.hex).then(() => showToast(`${li.dataset.name}: ${li.dataset.hex} copiado.`)).catch(() => {});
+      else if (li) { const i = +li.dataset.i; const a = ((i * step - rot) % 360 + 540) % 360 - 180; target = rot + a; vel = 0; }
+    } else if (reducedMotion || Math.abs(vel) < .3) { vel = 0; target = Math.round(rot / step) * step; }
+    go();
+  };
+  wheel.addEventListener('pointerup', end); wheel.addEventListener('pointercancel', end);
+  wheel.addEventListener('click', e => { const b = e.target.closest('.pal-btn'); if (b) turnTo(+b.dataset.pal); });
+  wheel.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); turnTo(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); turnTo(-1); }
+  });
+  new ResizeObserver(() => { layout(); render(); }).observe(wheel);
+  layout(); render(); go();
 }
 
 /* ---------- Referências e créditos ----------
@@ -306,6 +392,7 @@ function openCase(id) {
   $('#caseEgg').innerHTML = eggButton(p.egg); // brincadeira do projeto, ao lado do X
   watchCaseVideos();
   setupGalleryRows(caseContent);
+  setupPaletteWheel(caseContent);
   caseDlg.classList.remove('is-closing');
   if (!caseDlg.open) { lastFocus = document.activeElement; caseDlg.showModal(); }
   caseDlg.querySelector('.case-shell').scrollTop = 0;
