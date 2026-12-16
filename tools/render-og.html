@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Imagem de compartilhamento (1200x630): capturada com navegador headless e salva em assets/og-davi-caetano-AAAA-MM.jpg.
+<!-- Imagem de compartilhamento (1200x630): capturada com navegador headless e salva em assets/og-davi-caetano-AAAA-MM-*.jpg.
      Usa a imagem de reserva dos óculos e as fontes Syne 800 e JetBrains Mono 500 (arquivos .woff2 na mesma pasta ao capturar).
      Ao trocar a imagem, mude também o nome do arquivo e as metatags og:image/twitter:image, para o WhatsApp buscar a nova. -->
 <html lang="pt-BR"><head><meta charset="UTF-8"><style>
@@ -7,21 +7,27 @@
 @font-face{font-family:JBM;font-weight:500;src:url(jetbrains-mono-latin-500-normal.woff2)}
 html,body{margin:0}
 .og{position:relative;width:1200px;height:630px;overflow:hidden;background:#0B171B;color:#E5EEEE;font-family:Syne}
-.light{position:absolute;inset:0;background:radial-gradient(ellipse 42% 46% at 50% 30%,rgba(117,198,187,.10),transparent 70%)}
+.light{position:absolute;inset:0;background:radial-gradient(ellipse 42% 46% at 50% 30%,rgba(117,198,187,.12),transparent 70%)}
+.aur{position:absolute;border-radius:50%;filter:blur(90px)}
+.a1{width:620px;height:620px;left:-260px;top:-300px;background:radial-gradient(circle,rgba(62,140,143,.55),transparent 65%)}
+.a2{width:560px;height:560px;right:-220px;bottom:-320px;background:radial-gradient(circle,rgba(117,198,187,.35),transparent 65%)}
+.grid{position:absolute;inset:0;background-image:linear-gradient(to right,rgba(229,238,238,.04) 1px,transparent 1px),linear-gradient(to bottom,rgba(229,238,238,.04) 1px,transparent 1px);background-size:60px 60px;-webkit-mask-image:radial-gradient(ellipse 55% 60% at 50% 35%,#000 10%,transparent 70%)}
+.halo{position:absolute;left:50%;top:186px;width:470px;height:210px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(117,198,187,.55),rgba(62,140,143,.22) 45%,transparent 70%);filter:blur(22px)}
+.sheen{position:absolute;left:50%;top:184px;width:470px;height:170px;transform:translate(-50%,-50%) rotate(-6deg);border-radius:50%;border:2px solid transparent;background:conic-gradient(from 200deg,transparent 0 60%,rgba(207,239,234,.95) 72%,transparent 84%) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);filter:drop-shadow(0 0 7px rgba(117,198,187,.9))}
 .orbit{position:absolute;left:50%;top:184px;border-radius:50%;transform:translate(-50%,-50%)}
 .o1{width:640px;height:250px;border:1px dashed rgba(229,238,238,.10)}
-.o2{width:470px;height:170px;border:1px solid rgba(117,198,187,.22);transform:translate(-50%,-50%) rotate(-6deg)}
-.node{position:absolute;width:8px;height:8px;border-radius:50%;background:#75C6BB;left:calc(50% + 300px);top:226px}
+.o2{width:470px;height:170px;border:1px solid rgba(117,198,187,.34);transform:translate(-50%,-50%) rotate(-6deg);box-shadow:0 0 30px -6px rgba(117,198,187,.35),inset 0 0 30px -10px rgba(117,198,187,.25)}
+.node{position:absolute;width:10px;height:10px;border-radius:50%;background:#CFEFEA;box-shadow:0 0 0 3px rgba(117,198,187,.2),0 0 18px 5px rgba(117,198,187,.65);left:calc(50% + 300px);top:226px}
 .glasses{position:absolute;left:50%;top:176px;width:500px;transform:translate(-50%,-50%)}
 .name{position:absolute;left:0;right:0;top:322px;text-align:center;font-weight:800;font-size:104px;line-height:.86;letter-spacing:-.035em}
-.name span{display:block}.name .b{color:#8B9EA6}
+.name span{display:block}.name .b{background:linear-gradient(95deg,#E5EEEE 0%,#A9C6C8 35%,#5E7F86 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .meta{position:absolute;left:0;right:0;bottom:46px;text-align:center;font:500 19px/1 JBM;letter-spacing:.16em;text-transform:uppercase;color:#8B9EA6}
-.meta i{font-style:normal;color:#75C6BB;margin:0 .5em}
+.meta i{font-style:normal;color:#75C6BB;margin:0 .5em;text-shadow:0 0 10px rgba(117,198,187,.8)}
 .mark{position:absolute;left:48px;top:44px;display:flex;align-items:center;gap:16px;font:500 16px/1 JBM;letter-spacing:.18em;text-transform:uppercase;color:#8B9EA6}
-.mark b{display:grid;place-items:center;width:44px;height:44px;border-radius:7px;background:#75C6BB;color:#0B171B;font:800 26px/1 Syne;letter-spacing:0}
+.mark b{display:grid;place-items:center;width:44px;height:44px;border-radius:7px;background:linear-gradient(135deg,#A9DCD4,#75C6BB 45%,#3E8C8F);box-shadow:0 6px 22px -6px rgba(117,198,187,.75);color:#0B171B;font:800 26px/1 Syne;letter-spacing:0}
 .corner{position:absolute;right:48px;top:58px;font:500 16px/1 JBM;letter-spacing:.18em;text-transform:uppercase;color:#8B9EA6}
 </style></head><body><div class="og">
-<div class="light"></div><div class="orbit o1"></div><div class="orbit o2"></div><span class="node"></span>
+<div class="aur a1"></div><div class="aur a2"></div><div class="grid"></div><div class="light"></div><div class="halo"></div><div class="orbit o1"></div><div class="orbit o2"></div><div class="sheen"></div><span class="node"></span>
 <img class="glasses" src="../assets/images/oculos/oculos-quadro-inicial.webp" alt="">
 <div class="mark"><b>D</b>Portfólio digital</div>
 <div class="corner">2026</div>

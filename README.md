@@ -43,7 +43,7 @@ Qualquer servidor estático serve (o site usa módulos JavaScript, então abrir 
 | `node tools/build-models.mjs "<pasta-dos-anexos>"` | Converte os OBJ originais em GLB otimizados. |
 | `node tools/build-images.mjs "<pasta-dos-anexos>"` | Gera miniaturas e versões ampliadas. |
 | `node tools/build-previews.mjs` | Gera as prévias responsivas (AVIF e WebP, de 480 a 1600 px) das capas e das galerias. Rode depois de acrescentar imagens; os arquivos ampliados não mudam. |
-| `node tools/build-brand.mjs` | Gera `favicon.ico`, ícones PNG e a imagem de reserva dos óculos. A imagem de compartilhamento (`assets/og-davi-caetano-2026-12.jpg`) sai de `tools/render-og.html` e não é alterada. |
+| `node tools/build-brand.mjs` | Gera `favicon.ico`, ícones PNG e a imagem de reserva dos óculos. A imagem de compartilhamento (`assets/og-davi-caetano-2026-12-luz.jpg`) sai de `tools/render-og.html` e não é alterada. |
 | `npm run build:vendor` | Recria o pacote mínimo do three.js. |
 
 As fontes (`media-src/`, OBJ originais) ficam fora do repositório.
