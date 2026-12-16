@@ -666,7 +666,8 @@ export const projects = [
         "group": "Música e sons",
         "items": [
           {
-            "text": "Música do menu: “Miniature Forest Morning”."
+            "text": "Música do menu: “Miniature Forest Morning” (Suno AI).",
+            "href": "https://suno.com/s/g2hYAY2DNxGVLGwN"
           },
           {
             "text": "Obturador da câmera e virada de página: arquivos do Pixabay (“irinairinafomicheva-camera-13695” e “freesound_community-page-flip-47177”)."
