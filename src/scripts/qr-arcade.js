@@ -69,14 +69,14 @@ export function startQRArcade(button){
   }catch{}
   function beep(from,to,duration=.12,volume=.065,type='square',delay=0){
     if(!ac||closed||muted||ac.state!=='running')return;
-    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;
+    try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;
     o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(Math.max(35,to),t+duration);
     g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(volume,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
-    o.connect(g);g.connect(master);o.start(t);o.stop(t+duration+.02);
+    o.connect(g);g.connect(master);o.start(t);o.stop(t+duration+.02);o.onended=()=>{o.disconnect();g.disconnect()};}catch(error){console.warn('Arcade audio',error)}
   }
   function boom(big=false){
     if(!ac||closed||muted||ac.state!=='running'||!noise)return;
-    const t=ac.currentTime,dur=big?.48:.27;
+    try{const t=ac.currentTime,dur=big?.48:.27;
     // Explosão de arcade: estalo granulado, ruído descendente e impacto grave.
     const s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();
     s.buffer=noise;f.type='lowpass';f.Q.value=1.15;
@@ -90,7 +90,7 @@ export function startQRArcade(button){
     beep(big?145:215,big?42:70,big?.29:.17,big?.085:.045,'triangle');
     beep(big?560:740,95,.055,.025,'square');
     beep(big?95:160,48,big?.34:.18,.045,'sine');
-    if(big)beep(210,55,.23,.035,'triangle',.09);
+    if(big)beep(210,55,.23,.035,'triangle',.09);s.onended=()=>{s.disconnect();f.disconnect();g.disconnect()};}catch(error){console.warn('Arcade explosion audio',error)}
   }
   function milestone(){[523,659,784,1047].forEach((f,i)=>beep(f,f,.13,.10,'triangle',i*.075))}
   let musicGain=null,musicSource=null;
@@ -179,7 +179,7 @@ export function startQRArcade(button){
       burst(d.x,d.y,'#00d084',quiet?4:12);
     }else if(d.type==='shield'){shield=8;refreshPower();[440,660,990].forEach((f,i)=>beep(f,f,.15,.07,'triangle',i*.08));burst(d.x,d.y,'#bcffd6',12);
     }else{
-      weapon=d.type;if(!powers.includes(weapon))powers.push(weapon);
+      if(!powerSpecs[d.type])return;weapon=d.type;if(!powers.includes(weapon))powers.push(weapon);
       powerLabel.textContent=weapon+' · '+powerSpecs[weapon].name;
       powerHUD.style.setProperty('--power-color',powerSpecs[weapon].color);
       refreshPower();shot=Math.min(shot,.06);
@@ -304,7 +304,7 @@ export function startQRArcade(button){
     for(const d of drops){
       const im=dropArt[d.type],w=d.type==='heart'?16:20;
       const y=d.y+(quiet?0:Math.sin(d.age*5)*1.5);
-      if(im)ctx.drawImage(im,Math.round(d.x-w/2),Math.round(y-8),w,16);
+      if(im&&im.width>0&&im.height>0)ctx.drawImage(im,Math.round(d.x-w/2),Math.round(y-8),w,16);
     }
     for(const b of hostile){rect(b.x-1,b.y,3,5,'#ff626e');rect(b.x,b.y,1,3,'#ffd0c7');}
     if(state!=='over'&&!(invul>0&&!quiet&&Math.floor(invul*8)%2)){
@@ -312,7 +312,7 @@ export function startQRArcade(button){
     }
     for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;rect(p.x,p.y,p.size,p.size,p.color)}
   }
-  function loop(t){if(closed||closing)return;const dt=last?Math.min(.04,(t-last)/1000):0;last=t;if(!document.hidden){tick(dt);draw(dt)}if(!closing)frame=requestAnimationFrame(loop)}
+  let lastFault='',faultCount=0;function loop(t){if(closed||closing)return;const dt=last?Math.min(.04,(t-last)/1000):0;last=t;try{if(!document.hidden){tick(dt);draw(dt)}}catch(error){const detail=String(error?.stack||error);if(detail!==lastFault){lastFault=detail;faultCount=0;console.error('Pixel Invasion frame',error);try{sessionStorage.setItem('qr-arcade-last-error',detail)}catch{}}if(++faultCount>=2){drops.length=0;explosions.length=0;particles.length=0;bullets.length=0;hostile.length=0;enemies.length=0;pointer=null;dragId=null;dragOffset=null;keys.clear();faultCount=0;}}finally{if(!closing&&!closed)frame=requestAnimationFrame(loop)}}
   function aim(e){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(!Number.isFinite(x+y))return;pointer={x:clamp(x+(dragOffset?.x||0),15,W-15),y:clamp(y+(dragOffset?.y||0),46,H-19)}}
   listen(canvas,'pointerdown',e=>{if(state!=='playing'&&state!=='ready')return;e.preventDefault();if(dragId!==null&&dragId!==e.pointerId)return;if(state==='ready'){const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(Math.abs(x-player.x)>20||Math.abs(y-player.y)>19)return;dragId=e.pointerId;dragOffset={x:player.x-x,y:player.y-y};secretArmed=true;shot=0;canvas.focus({preventScroll:true});canvas.setPointerCapture?.(e.pointerId);aim(e);return;}dragId=e.pointerId;dragOffset=null;canvas.setPointerCapture?.(e.pointerId);aim(e)});
   listen(canvas,'pointermove',e=>{if((state==='playing'||(state==='ready'&&secretArmed))&&pointer&&dragId===e.pointerId)aim(e)});
