@@ -1,7 +1,7 @@
 // Brincadeiras escondidas nos cases (campo `egg` em projects.js), no espírito dos easter eggs do Google.
 // O botão fica na barra do case, ao lado do X, e funciona em qualquer ponto da rolagem.
-//   'formigas'  Meu, Formigueiro: formigas do jogo entram pelas bordas, levam o que está na tela
-//               como se fossem folhas e depois trazem tudo de volta.
+//   'formigas'  Meu, Formigueiro: formigas do jogo entram pelas laterais, levam todo o conteúdo do
+//               case para fora da tela e depois trazem tudo de volta.
 //   'apito'     RMS Titanic: o timão gira e toca a gravação do apito usada no museu virtual.
 // Nada aqui altera o conteúdo: só transformações temporárias, desfeitas no fim.
 import { drawAnt } from './ant-art.js';
@@ -69,13 +69,11 @@ function playAnts(btn) {
   sfx.whistle();
   btn.classList.add('is-active');
 
-  const view = shell.getBoundingClientRect();
-  const bar = shell.querySelector('.case-toolbar')?.getBoundingClientRect();
-  const top = bar ? bar.bottom : view.top;
-  // Pedaços visíveis agora: título, textos, listas, imagens, cores, botões.
-  const pieces = [...body.querySelectorAll('h2, .lead, .case-meta, .case-block p, .case-block li, .case-aside li, .case-gallery figure, .case-single, .case-video, .case-palette li, .case-links .btn, .refs-head, .ref-group summary')]
-    .filter(el => { const r = el.getBoundingClientRect(); return r.width > 8 && r.height > 8 && r.bottom > top + 24 && r.top < view.bottom - 24; })
-    .slice(0, 16);
+  // Todo o conteúdo do case vai embora, inclusive o que ainda está abaixo da tela.
+  const pieces = [...body.querySelectorAll('.case-head .card-kicker, h2, .lead, .case-meta, .case-block h3, .case-block p, .case-block li, .case-aside li, .case-gallery-wrap > .case-block, .case-gallery figure, .case-single, .case-video, .case-palette h3, .case-palette li, .case-links .btn, .case-refs')]
+    .filter(el => { const r = el.getBoundingClientRect(); return r.width > 8 && r.height > 8; })
+    .filter((el, _, all) => !all.some(o => o !== el && o.contains(el)))
+    .slice(0, 48);
   if (!pieces.length) { btn.classList.remove('is-active'); return; }
 
   if (reducedMotion()) {
@@ -88,128 +86,111 @@ function playAnts(btn) {
   }
 
   // Palco: uma tela de desenho sobre a área do case, dentro da janela (camada superior da página).
+  const view = shell.getBoundingClientRect();
   const cv = document.createElement('canvas');
   cv.className = 'ant-stage'; cv.setAttribute('aria-hidden', 'true');
   dlg.appendChild(cv);
   const base = cv.getBoundingClientRect();
-  const W = view.width, H = view.height, ox = view.left - base.left, oy = view.top - base.top;
-  Object.assign(cv.style, { left: `${ox}px`, top: `${oy}px`, width: `${W}px`, height: `${H}px` });
+  const W = view.width, H = view.height;
+  Object.assign(cv.style, { left: `${view.left - base.left}px`, top: `${view.top - base.top}px`, width: `${W}px`, height: `${H}px` });
   const dpr = Math.min(2, devicePixelRatio || 1);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   const g = cv.getContext('2d');
-  // A página continua rolando: as posições ficam presas ao conteúdo e a tela desenha com o deslocamento.
+  // A página continua rolando: posições presas ao conteúdo; a tela desenha com o deslocamento.
   const scroll0 = shell.scrollTop, scrolled = () => shell.scrollTop - scroll0;
 
-  const unit = Math.min(W, H);
-  const antScale = Math.max(3, Math.min(4.2, unit / 190)); // ~14 unidades de comprimento por formiga
-  const margin = 26 * antScale;
-  // Ponto fora da tela, na borda mais próxima de (x, y), com um desvio para variar a trilha.
-  // (x, y) e o resultado ficam em coordenadas do conteúdo; a borda é a da tela no momento.
-  const offEdge = (x, y) => {
-    const sc = scrolled(), vy = y - sc;
-    const d = [x, W - x, vy - (top - view.top), H - vy];
-    const k = d.indexOf(Math.min(...d)), j = rr(-.25, .25);
-    const p = k === 0 ? { x: -margin, y: vy + j * H } : k === 1 ? { x: W + margin, y: vy + j * H } : k === 2 ? { x: x + j * W, y: -margin } : { x: x + j * W, y: H + margin };
-    return { x: p.x, y: p.y + sc };
-  };
+  const antScale = Math.max(3, Math.min(4.2, Math.min(W, H) / 190));
+  const pad = 30 * antScale; // folga para a formiga sumir por inteiro
 
-  const ants = pieces.map((el, i) => {
+  const ants = pieces.map(el => {
     const r = el.getBoundingClientRect();
     const cx = r.left - view.left + r.width / 2, cy = r.top - view.top + r.height / 2;
-    const s = antScale * rr(.9, 1.08);
-    const start = offEdge(cx, cy), exit = offEdge(cx + rr(-60, 60), cy + rr(-60, 60));
+    // Peças grandes encolhem um pouco para caber nas costas da formiga.
+    const k = Math.min(1, Math.min(W * .42, 210) / r.width, 150 / r.height);
+    const s = antScale * rr(.92, 1.06);
+    // Entra e sai pelas laterais, na altura da própria peça: nunca atravessa a página.
+    const side = cx < W / 2 ? -1 : 1, out = side < 0 ? -1 : 1;
+    const clear = pad + (r.width * k) / 2 + 12; // a peça inteira precisa sair
+    const edgeX = d => (d < 0 ? -clear : W + clear);
     return {
-      el, cx, cy, w: r.width, h: r.height, s, bottom: cy + r.height / 2,
-      x: start.x, y: start.y, hd: Math.atan2(cy - start.y, cx - start.x), v: 0, vmax: rr(230, 290) * (antScale / 3.2),
-      gait: rr(0, TAU), wob: rr(0, TAU), wobF: rr(1.6, 2.6),
-      delay: i * .09 + rr(0, .1), phase: 'in', wait: 0, lift: 0, exit, sway: rr(0, TAU),
+      el, cx, cy, h: r.height, k, s,
+      x: edgeX(side), y: cy + rr(-40, 40), hd: side < 0 ? 0 : Math.PI, v: 0, vmax: rr(230, 280) * (antScale / 3.2),
+      gait: rr(0, TAU), wob: rr(0, TAU), wobF: rr(1.2, 1.8),
+      exit: { x: edgeX(out), y: cy + rr(-50, 50) }, // sai pelo mesmo lado por onde entrou
+      delay: rr(0, .7), phase: 'in', wait: 0, lift: 0,
     };
   });
+  // Animações de entrada já terminadas seguram o transform do elemento; ficam desligadas enquanto isso.
+  pieces.forEach(el => { el.style.animation = 'none'; el.style.transition = 'none'; el.style.willChange = 'transform'; el.style.transformOrigin = '50% 100%'; });
 
-  // A formiga segura a peça inteira, no tamanho original, pela borda de baixo, à frente da cabeça.
   const head = a => ({ x: a.x + Math.cos(a.hd) * 5.5 * a.s, y: a.y + Math.sin(a.hd) * 5.5 * a.s });
-  const placePiece = (a, k, t) => {
-    // k: 0 = peça no lugar; 1 = peça erguida pela formiga
-    if (k <= 0) { a.el.style.transform = ''; return; }
-    const hp = head(a);
-    // Balanço desengonçado: pende para os lados no ritmo dos passos, sobe e desce a cada passada.
-    const sway = (Math.sin(t * 2.3 + a.sway) * .07 + Math.sin(a.gait * 2) * .035 + Math.sin(t * 5.1 + a.sway * 2) * .02) * k;
-    const bob = Math.abs(Math.sin(a.gait)) * 2.2 * k;
-    const dx = (hp.x - a.cx) * k, dy = (hp.y - 2.5 * a.s - bob - a.bottom) * k;
-    a.el.style.transform = `translate(${dx}px, ${dy}px) rotate(${sway}rad)`;
+  // A peça só acompanha a formiga: erguida sobre a cabeça, sem tremer.
+  const placePiece = (a, lift) => {
+    if (lift <= 0) { a.el.style.transform = ''; return; }
+    const hp = head(a), bottom = a.cy + a.h / 2;
+    const sc = 1 + (a.k - 1) * lift;
+    a.el.style.transform = `translate(${(hp.x - a.cx) * lift}px, ${(hp.y - 2.5 * a.s - bottom) * lift}px) scale(${sc})`;
   };
-  pieces.forEach(el => { el.style.transition = 'none'; el.style.willChange = 'transform'; el.style.transformOrigin = '50% 100%'; });
-
-  // Caminhada orgânica: vira aos poucos para o alvo, com uma ondulação própria, acelera e freia.
+  // Caminhada orgânica: curva suave até o alvo, acelera e freia.
   const walk = (a, tx, ty, dt, t) => {
     const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
-    const want = Math.atan2(dy, dx) + Math.sin(t * a.wobF + a.wob) * Math.min(.45, d / 400);
-    // perto do alvo vira mais rápido, para não ficar rodando em volta dele
-    a.hd += angDiff(a.hd, want) * Math.min(1, dt * (d < 90 ? 14 : 4.2));
-    const target = Math.min(a.vmax, 40 + d * 3);
-    a.v += (target - a.v) * Math.min(1, dt * 4);
+    const want = Math.atan2(dy, dx) + Math.sin(t * a.wobF + a.wob) * Math.min(.3, d / 500);
+    a.hd += angDiff(a.hd, want) * Math.min(1, dt * (d < 90 ? 14 : 4));
+    a.v += (Math.min(a.vmax, 40 + d * 3) - a.v) * Math.min(1, dt * 4);
     const step = Math.min(d, a.v * dt);
     a.x += Math.cos(a.hd) * step; a.y += Math.sin(a.hd) * step;
     a.gait += step / (a.s * 2.4);
+    return d;
   };
-  const near = (a, x, y) => Math.hypot(x - a.x, y - a.y) < 10;
-  const outside = (a, m) => { const y = a.y - scrolled(); return a.x < -m || a.x > W + m || y < -m || y > H + m; };
-  // Onde a formiga para: com a cabeça embaixo do meio da peça.
-  const grip = a => ({ x: a.cx - Math.cos(a.hd) * 5.5 * a.s, y: a.bottom + 2.5 * a.s - Math.sin(a.hd) * 5.5 * a.s });
+  const grip = a => ({ x: a.cx - Math.cos(a.hd) * 5.5 * a.s, y: a.cy + a.h / 2 + 2.5 * a.s - Math.sin(a.hd) * 5.5 * a.s });
 
   let last = performance.now(), t = 0, stepClock = 0, returning = false, pause = 0;
   const frame = now => {
     const dt = Math.min(.08, (now - last) / 1000); last = now; t += dt;
+    const sc = scrolled();
     let moving = 0, done = 0;
     for (const a of ants) {
       if (a.delay > 0) { a.delay -= dt; continue; }
       if (a.phase === 'in' || a.phase === 'back') { // vai até a peça (ou volta com ela)
-        const p = grip(a); walk(a, p.x, p.y, dt, t); moving++;
-        if (near(a, p.x, p.y)) { a.phase = a.phase === 'in' ? 'grab' : 'drop'; a.wait = .32; a.v = 0; }
+        const p = grip(a);
+        if (walk(a, p.x, p.y, dt, t) < 10) { a.phase = a.phase === 'in' ? 'grab' : 'drop'; a.wait = .3; a.v = 0; }
+        if (a.y > sc - pad && a.y < sc + H + pad) moving++;
       } else if (a.phase === 'grab') { // para, toca com as antenas e ergue a peça
-        a.wait -= dt; a.lift = Math.min(1, a.lift + dt / .3); a.gait += dt * 15.5;
+        a.wait -= dt; a.lift = Math.min(1, a.lift + dt / .35); a.gait += dt * 15.5;
         if (a.wait <= 0 && a.lift >= 1) a.phase = 'out';
-      } else if (a.phase === 'out') { // sai da tela carregando
-        walk(a, a.exit.x, a.exit.y, dt, t); moving++;
-        if (near(a, a.exit.x, a.exit.y) || outside(a, margin * .7)) a.phase = 'away';
+      } else if (a.phase === 'out' || a.phase === 'leave') { // sai da tela, com ou sem a peça
+        if (walk(a, a.exit.x, a.exit.y, dt, t) < 10) a.phase = a.phase === 'out' ? 'away' : 'gone';
+        if (a.y > sc - pad && a.y < sc + H + pad) moving++;
       } else if (a.phase === 'drop') { // devolve a peça no lugar
-        a.wait -= dt; a.lift = Math.max(0, a.lift - dt / .28); a.gait += dt * 15.5;
-        if (a.wait <= 0 && a.lift <= 0) { a.phase = 'leave'; a.exit = offEdge(a.x, a.y); }
-      } else if (a.phase === 'leave') {
-        walk(a, a.exit.x, a.exit.y, dt, t); moving++;
-        if (near(a, a.exit.x, a.exit.y) || outside(a, margin * .7)) a.phase = 'gone';
+        a.wait -= dt; a.lift = Math.max(0, a.lift - dt / .3); a.gait += dt * 15.5;
+        if (a.wait <= 0 && a.lift <= 0) { a.phase = 'leave'; a.exit = { x: a.cx < W / 2 ? -pad : W + pad, y: a.y + rr(-40, 40) }; }
       } else done++;
-      placePiece(a, a.lift * a.lift * (3 - 2 * a.lift), t);
+      placePiece(a, a.lift * a.lift * (3 - 2 * a.lift));
     }
 
-    // Todas fora da tela com as peças: um respiro e elas voltam, cada uma do ponto onde saiu.
+    // Tudo fora da tela: um respiro e elas voltam pelo mesmo lado por onde saíram.
     if (!returning && done === ants.length) {
       pause += dt;
-      if (pause > .7) {
+      if (pause > .8) {
         returning = true; sfx.whistle();
-        // Cada uma volta pela borda mais próxima de onde a sua peça está agora (a página pode ter rolado).
-        ants.forEach((a, i) => {
-          const from = offEdge(a.cx, Math.max(scrolled() - margin, Math.min(scrolled() + H + margin, a.cy)));
-          Object.assign(a, { x: from.x, y: from.y, phase: 'back', delay: i * .06 + rr(0, .08), v: 0 });
-          a.hd = Math.atan2(a.cy - a.y, a.cx - a.x);
-        });
+        ants.forEach(a => { a.phase = 'back'; a.delay = rr(0, .5); a.v = 0; a.hd = Math.atan2(a.cy - a.y, a.cx - a.x); });
       }
     } else if (returning && done === ants.length) {
       return finish();
     }
 
-    // Passinhos na terra enquanto alguma anda.
+    // Passinhos na terra enquanto alguma anda na parte visível.
     stepClock -= dt;
     if (moving && stepClock <= 0) { sfx.step(); stepClock = rr(.11, .17) * (moving > 4 ? 1 : 1.5); }
 
-    g.setTransform(dpr, 0, 0, dpr, 0, -scrolled() * dpr); g.clearRect(0, scrolled(), W, H);
+    g.setTransform(dpr, 0, 0, dpr, 0, -sc * dpr); g.clearRect(0, sc, W, H);
     for (const a of ants) {
       if (a.delay > 0 || a.phase === 'away' || a.phase === 'gone') continue;
-      // sombra sob as patas, girando com a formiga (o desenho espelha quando ela anda para a esquerda)
+      if (a.y < sc - pad || a.y > sc + H + pad) continue; // fora da tela: não desenha
       const flip = Math.cos(a.hd) < 0 ? -1 : 1, nx = -Math.sin(a.hd) * flip, ny = Math.cos(a.hd) * flip;
       g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(a.x + nx * 2.6 * a.s, a.y + ny * 2.6 * a.s, 6.5 * a.s, 1.6 * a.s, a.hd, 0, TAU); g.fill();
-      const walking = a.phase === 'in' || a.phase === 'out' || a.phase === 'back' || a.phase === 'leave';
-      drawAnt(g, a.x, a.y, a.hd, a.s, a.gait, walking, null, 'worker', t, { tap: a.phase === 'grab' || a.phase === 'drop' });
+      const walking = a.phase !== 'grab' && a.phase !== 'drop';
+      drawAnt(g, a.x, a.y, a.hd, a.s, a.gait, walking, null, 'worker', t, { tap: !walking });
     }
     colony.raf = requestAnimationFrame(frame);
   };
@@ -217,7 +198,7 @@ function playAnts(btn) {
     if (!colony) return;
     cancelAnimationFrame(colony.raf);
     cv.remove();
-    pieces.forEach(el => { el.style.transform = ''; el.style.transition = ''; el.style.willChange = ''; el.style.transformOrigin = ''; });
+    pieces.forEach(el => { el.style.transform = ''; el.style.transition = ''; el.style.willChange = ''; el.style.transformOrigin = ''; }); // a animação de entrada fica desligada: religar faria o conteúdo piscar
     btn.classList.remove('is-active'); colony = null;
     sfx.whistleClose();
   };
