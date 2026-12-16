@@ -97,9 +97,9 @@ export const enemySpecs=[
   {name:'QR Drone',size:26,hp:1,points:10,speed:27,rate:2.1,spread:1},
   {name:'Bit Spinner',size:26,hp:2,points:20,speed:33,rate:2.6,spread:1},
   {name:'Scanner Fighter',size:28,hp:2,points:30,speed:38,rate:1.25,spread:2},
-  {name:'Data Bomber',size:32,hp:4,points:40,speed:20,rate:1.4,spread:3},
+  {name:'Data Bomber',size:30,hp:3,points:40,speed:24,rate:2.3,spread:2},
   {name:'Glitch Eye',size:28,hp:3,points:50,speed:29,rate:1.55,spread:3},
-  {name:'Core Guardian',size:76,hp:32,points:250,speed:12,rate:1.15,spread:7}
+  {name:'Core Guardian',size:60,hp:18,points:250,speed:16,rate:2.5,spread:3}
 ];
 // Low-resolution, two-tone QR motifs are drawn in reserved areas. Every
 // silhouette has its own readable geometry; no decorative layer overlaps a finder.
@@ -133,14 +133,13 @@ export function enemySprites(){
       finder(1,4,5,6);finder(8,4,5,6);
       r(6,1,2,3,7);r(6,5,2,5,5);r(5,11,4,2,4);r(6,12,2,2,7);
     }else if(k===3){
-      // Armored crab-like bomber with two large data tanks, a low
-      // belly and separated landing pods instead of another square drone.
-      r(4,1,8,12,3);r(1,3,14,10,2);r(0,5,16,6,3);
-      r(0,4,16,7,1);
-      finder(0,4,7,6);finder(9,4,7,6);
-      r(5,2,6,1,5);r(7,0,2,2,7);
-      r(4,12,8,2,1);bits([[4,12],[6,12],[9,12],[11,12],[5,13],[10,13]],5);
-      sym(1,12,3,3,3);sym(2,13,2,3,6);r(7,14,2,2,7);
+      // Armored QR crawler: separate tracks, chassis and scanner turret.
+      sym(0,3,3,11,2);sym(1,4,1,9,5);
+      r(3,2,10,12,3);r(4,3,8,10,1);
+      finder(5,4,7,6);
+      r(6,0,4,3,4);r(7,0,2,2,7);
+      r(5,12,6,2,4);r(7,14,2,2,6);
+      bits([[4,3],[11,3],[4,11],[11,11]],5);
     }else if(k===4){
       // Diamond-shaped Glitch Eye, a single extra-large scanning target.
       r(5,0,4,14,3);r(3,2,8,10,3);r(1,4,12,6,3);r(0,6,14,2,4);
@@ -148,15 +147,12 @@ export function enemySprites(){
       finder(4,4,7,7);
       bits([[6,1],[7,2],[2,5],[1,7],[11,6],[12,8],[6,12],[7,13]],5);
     }else{
-      // Guardian: wide dreadnought, two big upper finder plates and a
-      // lower reactor, each separated by dark channels.
-      r(3,0,13,18,2);r(1,2,17,15,3);r(0,4,19,12,3);r(1,3,17,12,1);
-      sym(0,5,1,9,6);sym(2,16,4,2,4);sym(3,17,2,2,6);
-      finder(1,3,7,7);finder(11,3,7,7);
-      finder(6,11,7,6);
-      r(9,1,1,8,5);r(8,0,3,1,7);
-      bits([[2,11],[3,11],[1,12],[4,13],[2,14],[3,15],[15,11],[16,11],[17,12],[14,13],[16,14],[15,15]],5);
-      r(8,18,3,1,7);
+      // Heavy QR tank: armored tracks and three isolated finder plates.
+      sym(0,3,3,14,2);sym(1,4,1,12,5);
+      r(3,1,13,17,3);r(4,2,11,15,1);
+      finder(4,3,5,7);finder(10,3,5,7);finder(7,10,5,6);
+      r(8,0,3,2,6);r(8,16,3,3,5);
+      bits([[5,9],[7,8],[11,8],[13,9],[5,13],[13,13],[6,15],[12,15]],5);
     }
     return c;
   });
