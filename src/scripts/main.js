@@ -514,7 +514,6 @@ const sections = navLinks.map(a => document.querySelector(a.getAttribute('href')
 const timeline = $('#timeline');
 const tlFill = $('#tlProgress');
 const tlItems = $$('.tl-item');
-const parallax = $$('.section-index, .giant-outline');
 let lastY = scrollY, ticking = false, currentNav = -2;
 
 function moveNavIndicator(i) {
@@ -556,13 +555,6 @@ function onScroll() {
     tlItems.forEach(item => item.classList.toggle('is-passed', item.getBoundingClientRect().top + 30 < mark));
   }
 
-  if (!reducedMotion) {
-    parallax.forEach(el => {
-      const r = el.parentElement.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > innerHeight) return;
-      el.style.setProperty('--py', `${((r.top + r.height / 2 - innerHeight / 2) * -0.06).toFixed(1)}px`);
-    });
-  }
   ticking = false;
 }
 addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
