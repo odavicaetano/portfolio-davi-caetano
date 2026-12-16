@@ -1,17 +1,20 @@
 // Brincadeiras escondidas nos cases (campo `egg` em projects.js), no espírito dos easter eggs do Google.
-//   'formigas'  Meu, Formigueiro: formigas entram, carregam fotos e textos como folhas e depois devolvem tudo.
-//   'apito'     RMS Titanic: o timão gira e o apito a vapor toca (som sintetizado no navegador).
-// Nada aqui muda o conteúdo: são só transformações temporárias, desfeitas no fim de cada brincadeira.
+// O botão fica na barra do case, ao lado do X, e funciona em qualquer ponto da rolagem.
+//   'formigas'  Meu, Formigueiro: formigas do jogo entram pelas bordas, levam o que está na tela
+//               como se fossem folhas e depois trazem tudo de volta.
+//   'apito'     RMS Titanic: o timão gira e toca a gravação do apito usada no museu virtual.
+// Nada aqui altera o conteúdo: só transformações temporárias, desfeitas no fim.
+import { drawAnt } from './ant-art.js';
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rr = (a, b) => a + Math.random() * (b - a);
+const TAU = Math.PI * 2;
+const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 
-// Formiga do indicador de população do jogo Meu, Formigueiro (vista lateral, cabeça para a direita).
-const ANT_BODY = '<g fill="currentColor" stroke="none"><ellipse cx="5.4" cy="13.3" rx="3.7" ry="2.9" transform="rotate(-14 5.4 13.3)"/><circle cx="9.4" cy="12.7" r="1"/><path d="M10.3 12.9c0-1.7 1.3-2.6 2.9-2.4 1.3.1 1.9 1 1.7 2-.2 1-1.4 1.4-2.8 1.3-1-.1-1.8-.3-1.8-.9Z"/><path d="M14.2 11.3c.7-.4 1.4-.5 1.9-.4l.2 1.7c-.6.1-1.4.2-2.1 0Z"/><path d="M8.6 12.4c.5-.3 1.3-.4 1.9-.1v.9c-.6.2-1.4.2-1.9-.1Z"/><ellipse cx="17.5" cy="11.2" rx="2.5" ry="2.15" transform="rotate(-12 17.5 11.2)"/><path d="M19.6 12.2q1.3.1 1.8.8-1 .2-1.9-.3Z"/></g><g fill="#fff" fill-opacity=".3" stroke="none"><ellipse cx="4.4" cy="12" rx="1.6" ry=".7" transform="rotate(-14 4.4 12)"/><ellipse cx="16.9" cy="10.2" rx=".9" ry=".45"/></g>';
-const ANT_LEGS = '<g class="ant-legs" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.45" d="M14.1 13.2 15.9 15.3M12.8 13.6 12.9 15.9M11.4 13.4 9.7 15.4"/><path stroke-width="1" d="M15.9 15.3 17.4 18.5M12.9 15.9 14.1 18.7M9.7 15.4 8 18.4"/><path stroke-width=".7" d="M17.7 9.3 18.6 6.3 21.3 5.4"/></g>';
-export const ANT_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">${ANT_BODY}${ANT_LEGS}</svg>`;
-
-// Timão: aro, cubo, oito raios com punhos.
-export const HELM_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="1.7"/><path d="M12 1.8v4M12 18.2v4M1.8 12h4M18.2 12h4M4.8 4.8l2.8 2.8M16.4 16.4l2.8 2.8M19.2 4.8l-2.8 2.8M7.6 16.4l-2.8 2.8"/><path d="M12 7.3v3M12 13.7v3M7.3 12h3M13.7 12h3" stroke-width="1.2" opacity=".7"/></svg>';
+// Ícone do botão: a formiga do indicador de população do jogo.
+const ANT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" stroke="none"><ellipse cx="5.4" cy="13.3" rx="3.7" ry="2.9" transform="rotate(-14 5.4 13.3)"/><circle cx="9.4" cy="12.7" r="1"/><path d="M10.3 12.9c0-1.7 1.3-2.6 2.9-2.4 1.3.1 1.9 1 1.7 2-.2 1-1.4 1.4-2.8 1.3-1-.1-1.8-.3-1.8-.9Z"/><path d="M14.2 11.3c.7-.4 1.4-.5 1.9-.4l.2 1.7c-.6.1-1.4.2-2.1 0Z"/><path d="M8.6 12.4c.5-.3 1.3-.4 1.9-.1v.9c-.6.2-1.4.2-1.9-.1Z"/><ellipse cx="17.5" cy="11.2" rx="2.5" ry="2.15" transform="rotate(-12 17.5 11.2)"/><path d="M19.6 12.2q1.3.1 1.8.8-1 .2-1.9-.3Z"/></g><g class="ant-legs" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.45" d="M14.1 13.2 15.9 15.3M12.8 13.6 12.9 15.9M11.4 13.4 9.7 15.4"/><path stroke-width="1" d="M15.9 15.3 17.4 18.5M12.9 15.9 14.1 18.7M9.7 15.4 8 18.4"/><path stroke-width=".7" d="M17.7 9.3 18.6 6.3 21.3 5.4"/></g></svg>';
+// Timão: aro, cubo e oito raios com punhos, nas cores do site.
+const HELM_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="1.7"/><path d="M12 1.8v4M12 18.2v4M1.8 12h4M18.2 12h4M4.8 4.8l2.8 2.8M16.4 16.4l2.8 2.8M19.2 4.8l-2.8 2.8M7.6 16.4l-2.8 2.8"/><path d="M12 7.3v3M12 13.7v3M7.3 12h3M13.7 12h3" stroke-width="1.2" opacity=".7"/></svg>';
 
 export const eggButton = egg => egg === 'formigas'
   ? `<button class="case-egg case-egg-ant" type="button" data-egg="formigas" aria-label="Chamar as formigas" title="Chamar as formigas">${ANT_ICON}</button>`
@@ -19,137 +22,220 @@ export const eggButton = egg => egg === 'formigas'
     ? `<button class="case-egg case-egg-helm" type="button" data-egg="apito" aria-label="Tocar o apito do navio" title="Tocar o apito do navio">${HELM_ICON}</button>`
     : '';
 
+/* ---------- Sons do jogo (js/audio.js do Meu, Formigueiro): assovio e passinhos ---------- */
+let ac, white;
+function audio() {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    if (!white) {
+      const len = ac.sampleRate * 2; white = ac.createBuffer(1, len, ac.sampleRate);
+      const d = white.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return ac;
+  } catch { return null; }
+}
+const VOL = .3; // mesmo volume-base do jogo (0,5 × 0,6)
+function tone(freq, dur, type = 'sine', vol = .2, slide = 0, delay = 0) {
+  const c = audio(); if (!c) return;
+  const t0 = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t0 + dur);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol * VOL, t0 + .01); g.gain.exponentialRampToValueAtTime(.0008, t0 + dur);
+  o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + dur + .05);
+}
+function noiseBurst(dur, freq, vol, type = 'bandpass', delay = 0) {
+  const c = audio(); if (!c) return;
+  const t0 = c.currentTime + delay, s = c.createBufferSource(); s.buffer = white;
+  const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = 1.2;
+  const g = c.createGain(); g.gain.setValueAtTime(vol * VOL, t0); g.gain.exponentialRampToValueAtTime(.0008, t0 + dur);
+  s.connect(f); f.connect(g); g.connect(c.destination); s.start(t0, Math.random()); s.stop(t0 + dur + .05);
+}
+const sfx = {
+  // Pequeno assovio, com variação de altura a cada toque ('antWhistle').
+  whistle() { const f = rr(720, 850); tone(f, .15, 'sine', .068, 350); tone(f + 330, .15, 'sine', .040, -180, .10); tone((f + 330) * 2, .10, 'sine', .008, -260, .10); },
+  // Resposta descendente, curta ('antWhistleClose').
+  whistleClose() { const f = rr(970, 1050); tone(f, .14, 'sine', .047, -190); tone(f - 210, .15, 'sine', .032, -280, .075); },
+  // Passinho na terra ('journeyStep'), mais baixo porque são várias formigas.
+  step() { noiseBurst(.065, rr(550, 850), .03, 'lowpass'); noiseBurst(.033, rr(1400, 2200), .015, 'bandpass', .008); tone(rr(170, 230), .064, 'triangle', .01, -65); },
+};
+
 /* ---------- Formigas ---------- */
-let antsBusy = false;
+let colony = null;
 function playAnts(btn) {
-  if (antsBusy) return;
-  const shell = btn.closest('.case-shell');
-  const body = shell?.querySelector('.case-body');
+  if (colony) return;
+  const dlg = btn.closest('dialog'), shell = dlg?.querySelector('.case-shell'), body = shell?.querySelector('.case-body');
   if (!body) return;
-  antsBusy = true;
+  sfx.whistle();
   btn.classList.add('is-active');
 
   const view = shell.getBoundingClientRect();
-  // Peças visíveis na tela: título, textos, listas, imagens e cores.
-  const pieces = [...body.querySelectorAll('h2, .lead, .case-meta, .case-block p, .case-block li, .case-aside li, .case-gallery figure, .case-single, .case-video, .case-palette li, .case-links .btn, .ref-group summary')]
-    .filter(el => { const r = el.getBoundingClientRect(); return r.width > 8 && r.height > 8 && r.bottom > view.top + 40 && r.top < view.bottom - 20; })
-    .slice(0, 14);
-  const stage = document.createElement('div');
-  stage.className = 'ant-stage';
-  stage.setAttribute('aria-hidden', 'true');
-  // Dentro da janela do case: ela fica na camada superior da página, acima de qualquer z-index.
-  (shell.closest('dialog') || document.body).appendChild(stage);
-  // O palco cobre só a área do case: as formigas entram e saem pelas bordas da janela.
-  const base = stage.getBoundingClientRect();
-  Object.assign(stage.style, { left: `${view.left - base.left}px`, top: `${view.top - base.top}px`, width: `${view.width}px`, height: `${view.height}px`, right: 'auto', bottom: 'auto' });
-  const origin = stage.getBoundingClientRect();
-  shell.style.overflow = 'hidden'; // a página fica parada enquanto as formigas trabalham
+  const bar = shell.querySelector('.case-toolbar')?.getBoundingClientRect();
+  const top = bar ? bar.bottom : view.top;
+  // Pedaços visíveis agora: título, textos, listas, imagens, cores, botões.
+  const pieces = [...body.querySelectorAll('h2, .lead, .case-meta, .case-block p, .case-block li, .case-aside li, .case-gallery figure, .case-single, .case-video, .case-palette li, .case-links .btn, .refs-head, .ref-group summary')]
+    .filter(el => { const r = el.getBoundingClientRect(); return r.width > 8 && r.height > 8 && r.bottom > top + 24 && r.top < view.bottom - 24; })
+    .slice(0, 16);
+  if (!pieces.length) { btn.classList.remove('is-active'); return; }
 
-  const finish = () => {
-    stage.remove(); shell.style.overflow = '';
-    pieces.forEach(el => { el.style.transform = ''; el.style.opacity = ''; el.style.transition = ''; });
-    btn.classList.remove('is-active'); antsBusy = false;
-  };
-
-  if (reducedMotion() || !pieces.length || !Element.prototype.animate) {
-    // Sem animação de movimento: as peças só somem e voltam.
+  if (reducedMotion()) {
+    // Sem movimento: os pedaços só somem e voltam.
+    colony = true;
     pieces.forEach(el => { el.style.transition = 'opacity .4s'; el.style.opacity = '0'; });
     setTimeout(() => pieces.forEach(el => { el.style.opacity = ''; }), 1400);
-    setTimeout(finish, 1900);
+    setTimeout(() => { pieces.forEach(el => { el.style.transition = ''; }); btn.classList.remove('is-active'); colony = null; sfx.whistleClose(); }, 1900);
     return;
   }
 
-  const W = origin.width || innerWidth, H = origin.height || innerHeight;
-  const runs = pieces.map((el, i) => {
+  // Palco: uma tela de desenho sobre a área do case, dentro da janela (camada superior da página).
+  const cv = document.createElement('canvas');
+  cv.className = 'ant-stage'; cv.setAttribute('aria-hidden', 'true');
+  dlg.appendChild(cv);
+  const base = cv.getBoundingClientRect();
+  const W = view.width, H = view.height, ox = view.left - base.left, oy = view.top - base.top;
+  Object.assign(cv.style, { left: `${ox}px`, top: `${oy}px`, width: `${W}px`, height: `${H}px` });
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const g = cv.getContext('2d');
+  shell.style.overflow = 'hidden'; // a página fica parada enquanto as formigas trabalham
+
+  const unit = Math.min(W, H);
+  const antScale = Math.max(3, Math.min(4.2, unit / 190)); // ~14 unidades de comprimento por formiga
+  const margin = 26 * antScale;
+  // Ponto fora da tela, na borda mais próxima de (x, y), com um desvio para variar a trilha.
+  const offEdge = (x, y) => {
+    const d = [x, W - x, y - (top - view.top), H - y];
+    const k = d.indexOf(Math.min(...d)), j = rr(-.25, .25);
+    return k === 0 ? { x: -margin, y: y + j * H } : k === 1 ? { x: W + margin, y: y + j * H } : k === 2 ? { x: x + j * W, y: -margin } : { x: x + j * W, y: H + margin };
+  };
+
+  const ants = pieces.map((el, i) => {
     const r = el.getBoundingClientRect();
-    const cx = r.left + r.width / 2 - origin.left, cy = r.top + r.height / 2 - origin.top;
-    // Entrada e saída por bordas diferentes da tela, como numa trilha.
-    const side = (i + (cx > W / 2 ? 1 : 0)) % 2;
-    const from = { x: side ? W + 60 : -60, y: Math.min(H - 30, Math.max(30, cy + (Math.random() - .5) * 220)) };
-    const to = { x: side ? -80 : W + 80, y: Math.min(H - 30, Math.max(30, cy + (Math.random() - .5) * 260)) };
-    const size = Math.max(38, Math.min(56, 34 + r.width / 30));
-    const ant = document.createElement('div');
-    ant.className = 'ant-walker';
-    ant.style.width = ant.style.height = `${size}px`;
-    ant.innerHTML = ANT_ICON;
-    stage.appendChild(ant);
-    const delay = i * 140 + Math.random() * 120;
-    const tIn = 900 + Math.hypot(cx - from.x, cy - from.y) * .9;
-    const tOut = 1100 + Math.hypot(to.x - cx, to.y - cy) * 1.1;
-    const face = (a, b) => (b.x < a.x ? 'scaleX(-1)' : '');
-    const tilt = (a, b) => { const ang = Math.atan2(b.y - a.y, Math.abs(b.x - a.x)) * 180 / Math.PI; return `rotate(${b.x < a.x ? -ang : ang}deg)`; };
-    const at = (p, a, b) => `translate(${p.x - size / 2}px, ${p.y - size / 2}px) ${face(a, b)} ${tilt(a, b)}`;
-    const here = { x: cx, y: cy - r.height * .15 };
-    const total = tIn + 260 + tOut;
-    // A formiga vai até a peça, para um instante, e sai carregando.
-    const antAnim = ant.animate([
-      { transform: at(from, from, here), offset: 0 },
-      { transform: at(here, from, here), offset: tIn / total },
-      { transform: at(here, here, to), offset: (tIn + 260) / total },
-      { transform: at(to, here, to), offset: 1 },
-    ], { duration: total, delay, easing: 'linear', fill: 'both' });
-    // A peça encolhe até virar uma "folha" sobre a formiga e vai junto.
-    const scale = Math.min(.6, 120 / Math.max(r.width, r.height));
-    const lift = size * .5;
-    const pieceAnim = el.animate([
-      { transform: 'none', offset: 0 },
-      { transform: 'none', offset: tIn / total },
-      { transform: `translate(${here.x - cx}px, ${here.y - cy - lift}px) scale(${scale}) rotate(-8deg)`, offset: (tIn + 260) / total },
-      { transform: `translate(${to.x - cx}px, ${to.y - cy - lift}px) scale(${scale}) rotate(6deg)`, offset: 1 },
-    ], { duration: total, delay, easing: 'linear', fill: 'both' });
-    return { antAnim, pieceAnim, ant };
+    const cx = r.left - view.left + r.width / 2, cy = r.top - view.top + r.height / 2;
+    const s = antScale * rr(.9, 1.08);
+    // A peça encolhe até virar uma "folha" do tamanho de duas formigas.
+    const carryScale = Math.min(.6, (40 * s) / Math.max(r.width, r.height * 1.6));
+    const start = offEdge(cx, cy), exit = offEdge(cx + rr(-60, 60), cy + rr(-60, 60));
+    return {
+      el, cx, cy, w: r.width, h: r.height, s, carryScale,
+      x: start.x, y: start.y, hd: Math.atan2(cy - start.y, cx - start.x), v: 0, vmax: rr(230, 290) * (antScale / 3.2),
+      gait: rr(0, TAU), wob: rr(0, TAU), wobF: rr(1.6, 2.6),
+      delay: i * .09 + rr(0, .1), phase: 'in', wait: 0, lift: 0, exit, sway: rr(0, TAU),
+    };
   });
 
-  const longest = Math.max(...runs.map(r => r.antAnim.effect.getComputedTiming().endTime));
-  // Depois de um respiro com a página vazia, as formigas devolvem tudo pelo mesmo caminho.
-  setTimeout(() => {
-    runs.forEach(({ antAnim, pieceAnim, ant }) => {
-      antAnim.updatePlaybackRate(1.6); pieceAnim.updatePlaybackRate(1.6);
-      antAnim.reverse(); pieceAnim.reverse();
-      ant.classList.add('is-returning');
-    });
-    Promise.all(runs.map(r => r.pieceAnim.finished.catch(() => {}))).then(() => {
-      runs.forEach(r => { r.pieceAnim.cancel(); r.antAnim.cancel(); });
-      finish();
-    });
-  }, longest + 900);
+  // Ponto onde a formiga segura a peça: à frente da cabeça, com a peça erguida sobre o corpo.
+  const holdPoint = a => ({
+    x: a.x + Math.cos(a.hd) * 5.5 * a.s,
+    y: a.y + Math.sin(a.hd) * 5.5 * a.s - (a.h * a.carryScale) / 2 - 2.5 * a.s,
+  });
+  const placePiece = (a, k, t) => {
+    // k: 0 = peça no lugar; 1 = peça erguida pela formiga
+    if (k <= 0) { a.el.style.transform = ''; return; }
+    const hp = holdPoint(a), sc = 1 + (a.carryScale - 1) * k;
+    const sway = Math.sin(t * 3 + a.sway) * .06 * k;
+    a.el.style.transform = `translate(${(hp.x - a.cx) * k}px, ${(hp.y - a.cy) * k}px) rotate(${sway}rad) scale(${sc})`;
+  };
+  pieces.forEach(el => { el.style.transition = 'none'; el.style.willChange = 'transform'; });
+
+  // Caminhada orgânica: vira aos poucos para o alvo, com uma ondulação própria, acelera e freia.
+  const walk = (a, tx, ty, dt, t) => {
+    const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
+    const want = Math.atan2(dy, dx) + Math.sin(t * a.wobF + a.wob) * Math.min(.45, d / 400);
+    // perto do alvo vira mais rápido, para não ficar rodando em volta dele
+    a.hd += angDiff(a.hd, want) * Math.min(1, dt * (d < 90 ? 14 : 4.2));
+    const target = Math.min(a.vmax, 40 + d * 3);
+    a.v += (target - a.v) * Math.min(1, dt * 4);
+    const step = Math.min(d, a.v * dt);
+    a.x += Math.cos(a.hd) * step; a.y += Math.sin(a.hd) * step;
+    a.gait += step / (a.s * 2.4);
+  };
+  const near = (a, x, y) => Math.hypot(x - a.x, y - a.y) < 10;
+  const outside = (a, m) => a.x < -m || a.x > W + m || a.y < -m || a.y > H + m;
+  const grip = a => ({ x: a.cx - Math.cos(a.hd) * 5.5 * a.s, y: a.cy + a.h * .15 });
+
+  let last = performance.now(), t = 0, stepClock = 0, returning = false, pause = 0;
+  const frame = now => {
+    const dt = Math.min(.08, (now - last) / 1000); last = now; t += dt;
+    let moving = 0, done = 0;
+    for (const a of ants) {
+      if (a.delay > 0) { a.delay -= dt; continue; }
+      if (a.phase === 'in' || a.phase === 'back') { // vai até a peça (ou volta com ela)
+        const p = grip(a); walk(a, p.x, p.y, dt, t); moving++;
+        if (near(a, p.x, p.y)) { a.phase = a.phase === 'in' ? 'grab' : 'drop'; a.wait = .32; a.v = 0; }
+      } else if (a.phase === 'grab') { // para, toca com as antenas e ergue a peça
+        a.wait -= dt; a.lift = Math.min(1, a.lift + dt / .3); a.gait += dt * 15.5;
+        if (a.wait <= 0 && a.lift >= 1) a.phase = 'out';
+      } else if (a.phase === 'out') { // sai da tela carregando
+        walk(a, a.exit.x, a.exit.y, dt, t); moving++;
+        if (near(a, a.exit.x, a.exit.y) || outside(a, margin * .7)) a.phase = 'away';
+      } else if (a.phase === 'drop') { // devolve a peça no lugar
+        a.wait -= dt; a.lift = Math.max(0, a.lift - dt / .28); a.gait += dt * 15.5;
+        if (a.wait <= 0 && a.lift <= 0) { a.phase = 'leave'; a.exit = offEdge(a.x, a.y); }
+      } else if (a.phase === 'leave') {
+        walk(a, a.exit.x, a.exit.y, dt, t); moving++;
+        if (near(a, a.exit.x, a.exit.y) || outside(a, margin * .7)) a.phase = 'gone';
+      } else done++;
+      placePiece(a, a.lift * a.lift * (3 - 2 * a.lift), t);
+    }
+
+    // Todas fora da tela com as peças: um respiro e elas voltam, cada uma do ponto onde saiu.
+    if (!returning && done === ants.length) {
+      pause += dt;
+      if (pause > .7) {
+        returning = true; sfx.whistle();
+        ants.forEach((a, i) => { a.phase = 'back'; a.delay = i * .06 + rr(0, .08); a.hd = Math.atan2(a.cy - a.y, a.cx - a.x); a.v = 0; });
+      }
+    } else if (returning && done === ants.length) {
+      return finish();
+    }
+
+    // Passinhos na terra enquanto alguma anda.
+    stepClock -= dt;
+    if (moving && stepClock <= 0) { sfx.step(); stepClock = rr(.11, .17) * (moving > 4 ? 1 : 1.5); }
+
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    for (const a of ants) {
+      if (a.delay > 0 || a.phase === 'away' || a.phase === 'gone') continue;
+      // sombra sob as patas, girando com a formiga (o desenho espelha quando ela anda para a esquerda)
+      const flip = Math.cos(a.hd) < 0 ? -1 : 1, nx = -Math.sin(a.hd) * flip, ny = Math.cos(a.hd) * flip;
+      g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(a.x + nx * 2.6 * a.s, a.y + ny * 2.6 * a.s, 6.5 * a.s, 1.6 * a.s, a.hd, 0, TAU); g.fill();
+      const walking = a.phase === 'in' || a.phase === 'out' || a.phase === 'back' || a.phase === 'leave';
+      drawAnt(g, a.x, a.y, a.hd, a.s, a.gait, walking, null, 'worker', t, { tap: a.phase === 'grab' || a.phase === 'drop' });
+    }
+    colony.raf = requestAnimationFrame(frame);
+  };
+  const finish = () => {
+    if (!colony) return;
+    cancelAnimationFrame(colony.raf);
+    cv.remove(); shell.style.overflow = '';
+    pieces.forEach(el => { el.style.transform = ''; el.style.transition = ''; el.style.willChange = ''; });
+    btn.classList.remove('is-active'); colony = null;
+    sfx.whistleClose();
+  };
+  colony = { raf: requestAnimationFrame(frame), finish };
+  // Se o case for fechado no meio, tudo volta ao lugar na hora.
+  dlg.addEventListener('close', () => colony?.finish?.(), { once: true });
 }
 
-/* ---------- Apito do navio ---------- */
-let audio;
-function playWhistle(btn) {
+/* ---------- Apito do navio: a gravação do museu virtual ---------- */
+let hornBuffer = null, hornLoading = null, hornPlaying = null;
+function loadHorn() {
+  const c = audio(); if (!c) return Promise.resolve(null);
+  hornLoading = hornLoading || fetch('assets/audio/apito-titanic.mp3')
+    .then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no)))
+    .then(buf => (hornBuffer = buf)).catch(() => null);
+  return hornLoading;
+}
+async function playWhistle(btn) {
   btn.classList.remove('is-blowing'); void btn.offsetWidth; btn.classList.add('is-blowing');
-  clearTimeout(btn._t); btn._t = setTimeout(() => btn.classList.remove('is-blowing'), 3200);
-  try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-    if (audio.state === 'suspended') audio.resume();
-    const t = audio.currentTime + .02, dur = 2.6;
-    const out = audio.createGain();
-    out.gain.setValueAtTime(0, t);
-    out.gain.linearRampToValueAtTime(.32, t + .22);   // o vapor abre a válvula
-    out.gain.setValueAtTime(.32, t + dur - .5);
-    out.gain.exponentialRampToValueAtTime(.0001, t + dur + .45); // e fecha
-    const tone = audio.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 1500; tone.Q.value = .7;
-    tone.connect(out); out.connect(audio.destination);
-    // Apito de três câmaras: três notas graves soando juntas, com um leve tremor.
-    const lfo = audio.createOscillator(), lfoGain = audio.createGain();
-    lfo.frequency.value = 5.2; lfoGain.gain.value = 1.4; lfo.connect(lfoGain);
-    [[138.6, .5], [174.6, .42], [207.7, .34]].forEach(([f, v]) => {
-      const o = audio.createOscillator(), g = audio.createGain();
-      o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .94, t); o.frequency.linearRampToValueAtTime(f, t + .3);
-      lfoGain.connect(o.frequency); g.gain.value = v * .5;
-      o.connect(g); g.connect(tone); o.start(t); o.stop(t + dur + .5);
-    });
-    // Chiado do vapor.
-    const len = Math.floor(audio.sampleRate * (dur + .5));
-    const buf = audio.createBuffer(1, len, audio.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    const noise = audio.createBufferSource(); noise.buffer = buf;
-    const hiss = audio.createBiquadFilter(); hiss.type = 'bandpass'; hiss.frequency.value = 2400; hiss.Q.value = .8;
-    const hg = audio.createGain(); hg.gain.value = .05;
-    noise.connect(hiss); hiss.connect(hg); hg.connect(out);
-    noise.start(t); lfo.start(t); lfo.stop(t + dur + .5);
-  } catch { /* sem áudio, fica só o giro do timão */ }
+  clearTimeout(btn._t); btn._t = setTimeout(() => btn.classList.remove('is-blowing'), 3800);
+  const c = audio(); if (!c) return;
+  const buf = hornBuffer || await loadHorn(); if (!buf) return;
+  try { hornPlaying?.stop(); } catch { /* já terminou */ }
+  const src = c.createBufferSource(), gain = c.createGain();
+  src.buffer = buf; gain.gain.value = .8; src.connect(gain); gain.connect(c.destination); src.start();
+  hornPlaying = src;
 }
 
 export function bindEasterEggs(root) {
@@ -159,4 +245,6 @@ export function bindEasterEggs(root) {
     if (b.dataset.egg === 'formigas') playAnts(b);
     else if (b.dataset.egg === 'apito') playWhistle(b);
   });
+  // O apito começa a carregar quando o mouse chega perto do timão, para tocar sem atraso.
+  root.addEventListener('pointerover', e => { if (e.target.closest?.('[data-egg="apito"]') && !hornBuffer) loadHorn(); });
 }

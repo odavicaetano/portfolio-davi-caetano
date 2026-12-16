@@ -370,6 +370,9 @@ export const projects = [
           {
             "text": "Amostras de violino e violoncelo: FluidR3_GM, de Frank Wen, pela coleção MIDI.js Soundfonts. Licenças MIT e CC BY 3.0.",
             "href": "https://gleitz.github.io/midi-js-soundfonts/"
+          },
+          {
+            "text": "Apito do navio, também tocado pelo timão neste case: gravação fornecida pelo autor do museu; origem e licença não verificadas."
           }
         ]
       },

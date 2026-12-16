@@ -232,7 +232,6 @@ document.addEventListener('click', e => {
 /* ---------- Case (rota #/projeto/<id>) ---------- */
 const caseDlg = $('#caseDialog');
 const caseContent = $('#caseContent');
-bindEasterEggs(caseContent);
 const sectionTitles = { contexto: 'Apresentação', conceito: 'Conceito', desafio: 'Desafio', papel: 'Meu papel', processo: 'Processo', entregas: 'Entregas', resultados: 'Resultados' };
 let lastFocus = null;
 
@@ -263,8 +262,7 @@ function caseHtml(p) {
   // O case abre direto no conteúdo; a capa fica na galeria, aberta no visualizador.
   return `
     <div class="case-body">
-      <header class="case-head${p.egg ? ' has-egg' : ''}">
-        ${eggButton(p.egg)}
+      <header class="case-head">
         <p class="card-kicker">${esc(p.kicker)}</p>
         <h2 id="caseTitle">${esc(p.title)}</h2>
         <p class="case-meta"><span class="case-status case-status-${p.status}">${statusLabel[p.status]}</span>${p.period ? `<span>${esc(p.period)}</span>` : ''}</p>
@@ -305,6 +303,7 @@ function openCase(id) {
   const p = projects.find(x => x.id === id && !x.anchor);
   if (!p) return false;
   caseContent.innerHTML = caseHtml(p);
+  $('#caseEgg').innerHTML = eggButton(p.egg); // brincadeira do projeto, ao lado do X
   watchCaseVideos();
   caseDlg.classList.remove('is-closing');
   if (!caseDlg.open) { lastFocus = document.activeElement; caseDlg.showModal(); }
@@ -332,6 +331,7 @@ caseDlg.addEventListener('close', () => {
   (lastFocus && document.contains(lastFocus) ? lastFocus : grid.querySelector('[data-case]'))?.focus({ preventScroll: true });
 });
 $('#caseClose').addEventListener('click', closeCase);
+bindEasterEggs(caseDlg);
 caseDlg.addEventListener('click', e => { if (e.target.closest('[data-close-case]')) closeCase(); });
 // O vídeo do case roda sozinho, mudo e em repetição, como um GIF, só enquanto está visível.
 // Com "reduzir movimento" ativado, fica parado com os controles à mostra. Ao fechar o case, para.
