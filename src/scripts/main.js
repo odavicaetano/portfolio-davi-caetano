@@ -269,7 +269,7 @@ function caseHtml(p) {
         <h2 id="caseTitle">${esc(p.title)}</h2>
         <p class="case-meta"><span class="case-status case-status-${p.status}">${statusLabel[p.status]}</span>${p.period ? `<span>${esc(p.period)}</span>` : ''}</p>
         <p class="lead">${esc(p.summary)}</p>
-        ${p.links.length ? `<div class="case-links">${p.links.map(caseLinkHtml).join('')}${p.links.some(l => l.kind === 'behance') ? '<button class="btn btn-ghost" type="button" data-close-case><span>Voltar ao portfólio</span></button>' : ''}</div>` : ''}
+        ${p.links.length ? `<div class="case-links">${p.links.map(caseLinkHtml).join('')}</div>` : ''}
       </header>
       <div class="case-cols"><div>${blocks}</div>${aside ? `<aside class="case-aside">${aside}</aside>` : ''}</div>
       ${p.video ? `<figure class="case-video"><div class="case-block"><h3>Animação</h3></div><video poster="${esc(p.video.poster)}" muted loop playsinline preload="metadata" aria-label="${esc(p.video.caption)}"${reducedMotion ? ' controls' : ' data-autoplay'}>${p.video.light ? `<source src="${esc(p.video.light)}" type="video/mp4">` : ''}<source src="${esc(p.video.src)}" type="video/mp4"></video><figcaption>${esc(p.video.caption)}</figcaption></figure>` : ''}
@@ -420,7 +420,6 @@ caseDlg.addEventListener('close', () => {
 $('#caseClose').addEventListener('click', closeCase);
 bindEasterEggs(caseDlg);
 bindPianoGallery();
-caseDlg.addEventListener('click', e => { if (e.target.closest('[data-close-case]')) closeCase(); });
 // O vídeo do case roda sozinho, mudo e em repetição, como um GIF, só enquanto está visível.
 // Com "reduzir movimento" ativado, fica parado com os controles à mostra. Ao fechar o case, para.
 const videoIO = 'IntersectionObserver' in window ? new IntersectionObserver(entries => entries.forEach(e => {
