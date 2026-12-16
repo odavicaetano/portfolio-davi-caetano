@@ -250,8 +250,8 @@ p+p{margin-top:1em}
 @media (max-width:900px){.build-one{grid-template-columns:1fr}.products>*,.mosaic>*{grid-column:1/-1!important}.mosaic figure{grid-row:span 3!important}}
 
 /* inspirações e referências: menu recolhido, discreto, na seção do repertório */
-.insp{margin-top:clamp(36px,4vw,64px);border-top:1px solid rgba(239,228,207,.18)}
-.insp summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px;padding:20px 0;font:500 11.5px/1.3 var(--sans);letter-spacing:.18em;text-transform:uppercase;opacity:.6;transition:opacity .3s}
+.insp{margin-top:clamp(36px,4vw,64px);border-top:1px solid rgba(239,228,207,.24);border-bottom:1px solid rgba(239,228,207,.12)}
+.insp summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px;padding:22px 0;font:500 12.5px/1.3 var(--sans);letter-spacing:.18em;text-transform:uppercase;opacity:.85;transition:opacity .3s}
 .insp summary::-webkit-details-marker{display:none}
 .insp summary:hover,.insp summary:focus-visible,.insp[open] summary{opacity:1}
 .insp summary:focus-visible{outline:1px solid currentColor;outline-offset:6px}
@@ -271,6 +271,15 @@ p+p{margin-top:1em}
 .insp .nota{font:italic 300 16px/1.5 var(--serif);opacity:.7;padding:10px 0 20px;max-width:60ch}
 .static .insp{display:none}
 @media (prefers-reduced-motion:reduce){.insp[open] ol,.insp[open] .nota{animation:none}.insp summary .chev{transition:none}}
+
+/* construção: a arte escurece e as guias aparecem em traço visível, com rótulos numerados */
+.bstage svg .veu{fill:rgba(8,28,38,.58);stroke:none;stroke-dasharray:none;opacity:0;transition:opacity .8s}
+.bstage.all svg .veu,.bstage[data-s] svg .veu{opacity:1}
+.bstage svg line,.bstage svg path,.bstage svg circle{stroke:#F6EBD8;stroke-width:2.6;vector-effect:none;stroke-dasharray:10 9}
+.bstage svg circle.pt{fill:#F2D48E;stroke:none;stroke-dasharray:none}
+.bstage svg text{fill:#F6EBD8;font:500 22px var(--sans);letter-spacing:.16em}
+.bstage svg text.nn{font:italic 300 26px var(--serif);letter-spacing:0;fill:#F2D48E}
+.bstage.all svg .g1,.bstage.all svg .g3,.bstage.all svg .g4{opacity:1}
 </style>
 <style>html{-webkit-tap-highlight-color:transparent}</style>
 </head>
@@ -368,9 +377,10 @@ p+p{margin-top:1em}
       </div>
       <div class="bstage all reveal d1" id="buildStage">
         <svg viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true">
-          <g class="g1"><line x1="0" y1="300" x2="1920" y2="300"/><line x1="965" y1="0" x2="965" y2="1080"/><text x="24" y="244">HORIZONTE</text><text x="980" y="40">EIXO DO SOL</text></g>
-          <g class="g3"><path d="M0 330 Q180 300 350 0"/><path d="M1920 330 Q1700 280 1470 0"/><line x1="0" y1="962" x2="1920" y2="962"/><text x="24" y="906">RODAPÉ DE AZULEJOS</text></g>
-          <g class="g4"><circle cx="960" cy="539" r="240"/><text x="1215" y="486">SELO</text></g>
+          <rect class="veu" width="1920" height="1080"/>
+          <g class="g1"><line x1="0" y1="300" x2="1920" y2="300"/><line x1="965" y1="0" x2="965" y2="1080"/><circle class="pt" cx="965" cy="300" r="7"/><text class="nn" x="40" y="282">01</text><text x="86" y="280">HORIZONTE</text><text class="nn" x="990" y="62">02</text><text x="1036" y="60">EIXO DO SOL</text></g>
+          <g class="g3"><path d="M0 330 Q180 300 350 0"/><path d="M1920 330 Q1700 280 1470 0"/><line x1="0" y1="962" x2="1920" y2="962"/><text class="nn" x="380" y="62">03</text><text x="426" y="60">MOLDURA DE FLORES</text><text class="nn" x="40" y="944">05</text><text x="86" y="942">RODAPÉ DE AZULEJOS</text></g>
+          <g class="g4"><circle cx="960" cy="539" r="240"/><circle class="pt" cx="965" cy="539" r="7"/><text class="nn" x="1240" y="470">04</text><text x="1286" y="468">SELO</text></g>
         </svg>
       </div>
     </div>
