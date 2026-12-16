@@ -1548,3 +1548,11 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 @media (max-width: 760px) {
   #helena-3d .helena-divider > .giant-outline { font-size: clamp(6rem, 21vw, 10rem); }
 }
+
+/* Indicadores acompanham a expansão elástica durante a cascata REURB. */
+@media (prefers-reduced-motion: no-preference) {
+  :root.rb-morph :is(.nav-indicator, .filter-pill) {
+    transition-duration: 1.4s, 1.4s, 1.4s;
+    transition-timing-function: cubic-bezier(.32,.06,.28,1);
+  }
+}
