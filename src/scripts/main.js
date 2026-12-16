@@ -287,16 +287,13 @@ const luminance = hex => {
 function paletteWheelHtml(list) {
   const n = list.length, pad = x => String(x).padStart(2, '0');
   return `<div class="case-palette"><div class="case-block"><h3>Paleta cromática</h3></div>
-    <div class="pal-wheel" tabindex="0" role="group" aria-roledescription="roda de cores" aria-label="Paleta cromática, ${n} cores. Arraste ou use as setas para girar.">
+    <div class="pal-wheel" tabindex="0" role="group" aria-roledescription="roda de cores" aria-label="Paleta cromática, ${n} cores. Arraste para girar.">
       <ul class="pal-ring">${list.map(([name, hex], i) => `<li class="${luminance(hex) < .06 ? 'is-dark' : ''}" style="--c:${esc(hex)}" data-i="${i}" data-hex="${esc(hex.toUpperCase())}" data-name="${esc(name)}"><span class="pal-num">${pad(i + 1)}/${pad(n)}</span><b>${esc(name)}</b><code>${esc(hex.toUpperCase())}</code></li>`).join('')}</ul>
-      <button type="button" class="gal-arrow gal-prev pal-btn" data-pal="-1" aria-label="Cor anterior">${chevron(-1)}</button>
-      <button type="button" class="gal-arrow gal-next pal-btn" data-pal="1" aria-label="Próxima cor">${chevron(1)}</button>
-    </div>
-    <p class="pal-now" aria-live="polite"></p></div>`;
+    </div></div>`;
 }
 function setupPaletteWheel(root) {
   const wheel = $('.pal-wheel', root); if (!wheel) return;
-  const ring = $('.pal-ring', wheel), items = [...ring.children], n = items.length, step = 360 / n, now = $('.pal-now', root);
+  const ring = $('.pal-ring', wheel), items = [...ring.children], n = items.length, step = 360 / n;
   let rot = 0, vel = 0, drag = null, raf = 0, target = 0, idle = !reducedMotion, moved = false, front = -1, last = performance.now();
   const layout = () => {
     // Raio pela largura do case: o anel vai quase de um canto a outro; a perspectiva acompanha o raio.
@@ -316,7 +313,6 @@ function setupPaletteWheel(root) {
     });
     if (best !== front) {
       items[front]?.classList.remove('is-front'); front = best; items[front].classList.add('is-front');
-      now.innerHTML = `<b>${esc(items[front].dataset.name)}</b><code>${esc(items[front].dataset.hex)}</code>`;
     }
   };
   const tick = t => {
@@ -333,7 +329,6 @@ function setupPaletteWheel(root) {
   const stopIdle = () => { idle = false; };
   const turnTo = k => { stopIdle(); vel = 0; target = (Math.round(rot / step) + k) * step; go(); };
   wheel.addEventListener('pointerdown', e => {
-    if (e.target.closest('.pal-btn')) return;
     stopIdle(); vel = 0; moved = false; drag = { x: e.clientX, r: rot, t: performance.now(), lx: e.clientX };
     wheel.setPointerCapture?.(e.pointerId); wheel.classList.add('is-dragging');
   });
@@ -356,7 +351,6 @@ function setupPaletteWheel(root) {
     go();
   };
   wheel.addEventListener('pointerup', end); wheel.addEventListener('pointercancel', end);
-  wheel.addEventListener('click', e => { const b = e.target.closest('.pal-btn'); if (b) turnTo(+b.dataset.pal); });
   wheel.addEventListener('keydown', e => {
     if (e.key === 'ArrowRight') { e.preventDefault(); turnTo(1); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); turnTo(-1); }
@@ -430,28 +424,18 @@ caseDlg.addEventListener('click', e => { if (e.target.closest('[data-close-case]
 const videoIO = 'IntersectionObserver' in window ? new IntersectionObserver(entries => entries.forEach(e => {
   if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause();
 }), { root: $('.case-shell'), threshold: .25 }) : null;
-/* Galerias do case em uma fileira que desliza de lado. O degradê aparece só na ponta onde ainda há
-   fotos; com mouse, setas redondas nas pontas. As legendas ficam para o visualizador. */
-const chevron = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d < 0 ? 'm15 6-6 6 6 6' : 'm9 6 6 6-6 6'}"/></svg>`;
+/* Galerias do case em uma fileira que desliza de lado. O degradê suave aparece só na ponta onde
+   ainda há fotos e indica a continuidade. As legendas ficam para o visualizador. */
 function setupGalleryRows(root) {
   $$('.case-gallery', root).forEach(g => {
     const row = document.createElement('div');
     row.className = 'gal-row';
     g.replaceWith(row); row.append(g);
-    const btns = [-1, 1].map(d => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = `gal-arrow gal-${d < 0 ? 'prev' : 'next'}`;
-      b.setAttribute('aria-label', d < 0 ? 'Fotos anteriores' : 'Próximas fotos');
-      b.innerHTML = chevron(d);
-      b.addEventListener('click', () => g.scrollBy({ left: d * g.clientWidth * .8, behavior: reducedMotion ? 'auto' : 'smooth' }));
-      row.append(b); return b;
-    });
     const update = () => {
       const max = g.scrollWidth - g.clientWidth - 2;
       const atStart = g.scrollLeft <= 2, atEnd = g.scrollLeft >= max;
       row.classList.toggle('has-left', !atStart);
       row.classList.toggle('has-right', !atEnd && max > 0);
-      btns[0].classList.toggle('is-off', atStart); btns[1].classList.toggle('is-off', atEnd || max <= 0);
     };
     g.addEventListener('scroll', update, { passive: true });
     new ResizeObserver(update).observe(g);

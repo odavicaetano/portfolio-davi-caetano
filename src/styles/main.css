@@ -1005,19 +1005,6 @@ html { -webkit-tap-highlight-color: transparent; }
 .case-gallery::-webkit-scrollbar { display: none; }
 .case-gallery figure { flex: 0 0 clamp(220px, 31%, 300px); scroll-snap-align: start; }
 .case-gallery figcaption, .case-single figcaption { display: none; }
-.gal-arrow {
-  position: absolute; top: 50%; z-index: 2; width: 44px; height: 44px; margin-top: -22px; display: grid; place-items: center; padding: 0;
-  border-radius: 50%; border: 1px solid var(--border); background: rgba(21, 38, 44, .88); color: var(--text); cursor: pointer;
-  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, .7); backdrop-filter: blur(6px);
-  transition: border-color .25s, color .25s, transform .3s var(--ease-out), box-shadow .3s;
-}
-.gal-arrow svg { width: 18px; height: 18px; }
-.gal-prev { left: .5rem; } .gal-next { right: .5rem; }
-.gal-arrow:hover { border-color: rgba(117, 198, 187, .55); color: var(--neon); box-shadow: 0 0 0 5px rgba(117, 198, 187, .1), 0 8px 24px -10px rgba(0, 0, 0, .7); }
-.gal-arrow:active { transform: scale(.92); }
-.gal-arrow { opacity: 1; transition: opacity .5s var(--ease-out), border-color .25s, color .25s, transform .3s var(--ease-out), box-shadow .3s; }
-.gal-arrow.is-off { opacity: 0; pointer-events: none; }
-@media (hover: none) { .gal-arrow { display: none; } }
 @media (max-width: 760px) {
   .case-gallery, .teaching-case-group .case-gallery { gap: .7rem; }
   .case-gallery figure { flex-basis: 72%; }
@@ -1027,7 +1014,7 @@ html { -webkit-tap-highlight-color: transparent; }
    Anel horizontal de cores que gira; o nome e o código ficam dentro da cor, em "multiplicar". */
 .pal-wheel {
   --w: 116px; --h: 200px; --r: 380px;
-  position: relative; height: calc(var(--h) + 96px); margin-top: .2rem; perspective: 1100px; perspective-origin: 50% 30%;
+  position: relative; height: calc(var(--h) + 64px); margin-top: .2rem; perspective: 1100px; perspective-origin: 50% 30%;
   overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border-radius: var(--radius-sm);
   --soft: linear-gradient(90deg, rgba(0, 0, 0, .55) 0, rgba(0, 0, 0, .7) 3%, rgba(0, 0, 0, .86) 7%, rgba(0, 0, 0, .96) 11%, #000 15%, #000 85%, rgba(0, 0, 0, .96) 89%, rgba(0, 0, 0, .86) 93%, rgba(0, 0, 0, .7) 97%, rgba(0, 0, 0, .55) 100%);
   -webkit-mask-image: var(--soft); mask-image: var(--soft);
@@ -1051,12 +1038,8 @@ html { -webkit-tap-highlight-color: transparent; }
 .pal-num { font: 500 .62rem/1 var(--font-mono); letter-spacing: .1em; }
 .case-palette .pal-ring b { font: 700 .84rem/1.15 var(--font-display); letter-spacing: -.01em; margin-top: auto; overflow-wrap: anywhere; }
 .case-palette .pal-ring code { font: 700 .92rem/1 var(--font-mono); letter-spacing: 0; opacity: 1; }
-.pal-btn { top: calc(30px + var(--h) / 2); }
-.pal-now { display: flex; justify-content: center; align-items: baseline; gap: .8rem; margin: .4rem 0 0; min-height: 1.6em; font-size: .9rem; color: var(--text); }
-.pal-now b { font-weight: 600; }
-.pal-now code { font: 500 .8rem/1 var(--font-mono); color: var(--muted); letter-spacing: .04em; }
 @media (max-width: 760px) {
-  .pal-wheel { --w: 84px; --h: 146px; height: calc(var(--h) + 74px); }
+  .pal-wheel { --w: 84px; --h: 146px; height: calc(var(--h) + 56px); }
   .case-palette .pal-ring > li { padding: .55rem .5rem; border-radius: 10px; }
   .case-palette .pal-ring b { font-size: .66rem; }
   .case-palette .pal-ring code { font-size: .7rem; }
