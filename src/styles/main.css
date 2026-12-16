@@ -396,6 +396,11 @@ p:last-child { margin-bottom: 0; }
 .process li:not(:last-child)::after { content: ''; position: absolute; left: .73rem; top: 1.8rem; bottom: -.35rem; width: 1px; background: var(--border); pointer-events: none; }
 .process .mono { font-size: .7rem; color: var(--neon); letter-spacing: .06em; }
 .statue-info .btn { align-self: flex-start; }
+/* Alinha a coluna de conteúdo ao topo e à base do visualizador, apenas lado a lado. */
+@media (min-width: 1025px) {
+  #helena-3d .statue-layout { align-items: stretch; }
+  #helena-3d .statue-info { position: static; justify-content: space-between; gap: .4rem; }
+}
 
 /* ---------- Projetos ---------- */
 .filters-wrap { margin-bottom: var(--gap-l); }
