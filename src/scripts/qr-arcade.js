@@ -14,7 +14,7 @@ function returnTheme(){
   el.classList.add('qr-arcade-return');
   void el.offsetWidth;
   el.classList.remove('qr-arcade-theme');
-  themeTimer=setTimeout(()=>el.classList.remove('qr-arcade-return'),quiet?0:5080);
+  themeTimer=setTimeout(()=>el.classList.remove('qr-arcade-return'),quiet?0:20080);
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a);
 const asset=name=>new URL('../../assets/'+name,import.meta.url);
@@ -72,7 +72,19 @@ export function startQRArcade(button){
   }
   function boom(big=false){
     if(!ac||closed||muted||ac.state!=='running'||!noise)return;
-    const t=ac.currentTime,s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();s.buffer=noise;f.type='lowpass';f.frequency.setValueAtTime(big?1700:2600,t);f.frequency.exponentialRampToValueAtTime(90,t+.18);g.gain.setValueAtTime(big?.16:.07,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+.22);
+    const t=ac.currentTime,dur=big?.32:.22;
+    // Explosão de arcade: estalo granulado, ruído descendente e impacto grave.
+    const s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();
+    s.buffer=noise;f.type='lowpass';f.Q.value=1.15;
+    f.frequency.setValueAtTime(big?3100:4100,t);
+    f.frequency.exponentialRampToValueAtTime(big?100:160,t+dur);
+    g.gain.setValueAtTime(.001,t);
+    g.gain.linearRampToValueAtTime(big?.24:.125,t+.007);
+    g.gain.exponentialRampToValueAtTime(big?.065:.035,t+.045);
+    g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+    s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+dur+.015);
+    beep(big?145:215,big?42:70,big?.29:.17,big?.085:.045,'triangle');
+    beep(big?560:740,95,.055,.035,'square');
   }
   function milestone(){[523,659,784,1047].forEach((f,i)=>beep(f,f,.13,.10,'triangle',i*.075))}
   let musicGain=null,musicSource=null;
@@ -95,6 +107,18 @@ export function startQRArcade(button){
     const atlas=document.createElement('canvas');atlas.width=48*8;atlas.height=56;const g=atlas.getContext('2d');g.imageSmoothingEnabled=false;
     const crops=[[0,265,310,295],[315,265,310,350],[630,265,310,370],[940,275,314,310],[0,710,310,315],[315,660,310,385],[630,730,310,300],[940,690,314,380]];
     crops.forEach(([x,y,w,h],i)=>{const scale=Math.min(44/w,54/h),dw=Math.round(w*scale),dh=Math.round(h*scale);g.drawImage(im,x,y,w,h,i*48+Math.round((48-dw)/2),Math.round((56-dh)/2),dw,dh)});
+    // Converte o atlas uma única vez: todos os estados preservam a silhueta
+    // e os detalhes originais, usando apenas preto e verdes do QR Studio.
+    const pixels=g.getImageData(0,0,atlas.width,atlas.height),data=pixels.data;
+    const palette=[[3,12,9],[6,27,19],[8,56,36],[0,111,67],[0,166,99],[0,208,132],[87,240,164],[188,255,214]];
+    for(let i=0;i<data.length;i+=4){
+      if(!data[i+3])continue;
+      const r=data[i],gg=data[i+1],b=data[i+2];
+      const light=.2126*r+.7152*gg+.0722*b;
+      const level=Math.min(palette.length-1,Math.round(light/255*(palette.length-1)));
+      const c=palette[level];data[i]=c[0];data[i+1]=c[1];data[i+2]=c[2];
+    }
+    g.putImageData(pixels,0,0);
     sprite=atlas;
   });
   function resize(){
@@ -171,7 +195,7 @@ export function startQRArcade(button){
     if(state!=='over'&&!(invul>0&&!quiet&&Math.floor(invul*8)%2)){
       const idx=player.vx<-25?3:player.vx>25?4:Math.floor(elapsed*9)%3;
       if(sprite)ctx.drawImage(sprite,idx*48,0,48,56,Math.round(player.x-20),Math.round(player.y-23),40,46);
-      else{rect(player.x-3,player.y-13,6,24,'#91f6a1');rect(player.x-13,player.y-3,26,12,'#50d57a');rect(player.x-3,player.y-7,6,8,'#d9ffca');rect(player.x-8,player.y+9,4,7,'#79ff92');rect(player.x+4,player.y+9,4,7,'#79ff92')}
+      else{rect(player.x-3,player.y-13,6,24,'#00d084');rect(player.x-13,player.y-3,26,12,'#008b55');rect(player.x-3,player.y-7,6,8,'#bcffd6');rect(player.x-8,player.y+9,4,7,'#57f0a4');rect(player.x+4,player.y+9,4,7,'#57f0a4')}
     }
     for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;rect(p.x,p.y,p.size,p.size,p.color)}
   }
