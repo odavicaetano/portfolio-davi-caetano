@@ -158,7 +158,7 @@ export function startQRArcade(button){
     if(invul>0||state!=='playing')return;
     if(masterTime>0)return;
     if(shield>0){beep(880,440,.08,.025,'triangle');return;} if(powers.length>1)powers.pop();weapon=powers.at(-1)||'normal';lives--;invul=2;updateHUD();boom(true);burst(player.x,player.y,'#d9ffbd',quiet?5:22);
-    if(lives<=0){state='over';overAt=0;title.textContent='GAME OVER';desc.textContent='Pontuação final: '+score+' · '+kills+' alvos';startButton.textContent='JOGAR NOVAMENTE';message.hidden=false;beep(330,85,.6,.1,'triangle')}
+    if(lives<=0){state='over';overAt=0;title.textContent='GAME OVER';desc.textContent='Total: '+score+' · '+kills+' alvos';startButton.textContent='JOGAR NOVAMENTE';message.hidden=false;beep(330,85,.6,.1,'triangle')}
   }
   function maybeDrop(e){
     if(drops.length>=3||state!=='playing')return;
