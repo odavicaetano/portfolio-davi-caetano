@@ -1,5 +1,5 @@
 // QR Studio: Pixel Invasion. Independent, temporary arcade layer.
-import {playerSprite, enemySprites, enemySpecs} from './qr-arcade-art.js?v=pixel-20261216';
+import {playerSprite, enemySprites, enemySpecs, heartIcon, speakerIcon, powerSpecs, dropSprites} from './qr-arcade-art.js?v=powerups-20261216';
 let active=null;
 export function prepareQRArcade(){
   if(document.getElementById('qr-arcade-font'))return;
@@ -8,9 +8,7 @@ export function prepareQRArcade(){
 }
 let themeTimer=0;
 const root=()=>document.documentElement;
-const speakerIcon=muted=>'<svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 6h3V4h2V2h2v12H6v-2H4v-2H1z"/>'+(muted?'<path d="M10 5h2v2h2V5h2v2h-2v2h2v2h-2V9h-2v2h-2V9h2V7h-2z"/>':'<path d="M10 5h2v2h1v2h-1v2h-2V9h1V7h-1zm4-3h2v3h-2zm0 9h2v3h-2zm1-6h1v6h-1z"/>')+'</svg>';
 const closeIcon='<svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 3h2v2h2v2h2V5h2V3h2v2h-2v2H9v2h2v2h2v2h-2v-2H9V9H7v2H5v2H3v-2h2V9h2V7H5V5H3z"/></svg>';
-const heartIcon='<svg viewBox="0 0 9 8" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 0h2v1h3V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z"/></svg>';
 function activateTheme(){
   clearTimeout(themeTimer);
   root().classList.remove('qr-arcade-return');
@@ -45,12 +43,13 @@ export function startQRArcade(button){
   const listen=(el,event,fn,options={})=>el.addEventListener(event,fn,{...options,signal});
   const overlay=document.createElement('section');
   overlay.className='qr-arcade';overlay.setAttribute('aria-label','QR Studio: Pixel Invasion');overlay.setAttribute('role','region');
-  overlay.innerHTML='<div class="qr-arcade-hud"><span class="qr-arcade-score">PONTOS <b>0000</b></span><span class="qr-arcade-kills">ALVOS <b>0</b></span><span class="qr-arcade-lives" aria-label="3 vidas">♥ ♥ ♥</span></div><button class="qr-arcade-control qr-arcade-sound" type="button" data-qa="mute" aria-label="Silenciar áudio" aria-pressed="false" title="Som"></button><button class="qr-arcade-control qr-arcade-close" type="button" data-qa="exit" aria-label="Sair do jogo" title="Voltar ao case">×</button><canvas aria-label="Área do jogo" tabindex="0"></canvas><div class="qr-arcade-message" role="status"><small>QR STUDIO / SECRET ARCADE</small><strong>PIXEL INVASION</strong><p></p><button type="button" data-qa="start">JOGAR</button></div><div class="qr-arcade-hint"></div>';
+  overlay.innerHTML='<div class="qr-arcade-hud"><span class="qr-arcade-score">PONTOS <b>0000</b></span><span class="qr-arcade-kills">ALVOS <b>0</b></span><span class="qr-arcade-lives" aria-label="3 vidas">♥ ♥ ♥</span></div><button class="qr-arcade-control qr-arcade-sound" type="button" data-qa="mute" aria-label="Silenciar áudio" aria-pressed="false" title="Som"></button><button class="qr-arcade-control qr-arcade-close" type="button" data-qa="exit" aria-label="Sair do jogo" title="Voltar ao case">×</button><canvas aria-label="Área do jogo" tabindex="0"></canvas><div class="qr-arcade-message" role="status"><small>QR STUDIO / SECRET ARCADE</small><strong>PIXEL INVASION</strong><p></p><button type="button" data-qa="start">JOGAR</button></div><div class="qr-arcade-power" hidden><span></span><i></i></div><div class="qr-arcade-hint"></div>';
   overlay.querySelector('[data-qa="mute"]').innerHTML=speakerIcon(false);
   overlay.querySelector('[data-qa="exit"]').innerHTML=closeIcon;
   const canvas=overlay.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true});
   if(!ctx)return;
   const message=overlay.querySelector('.qr-arcade-message'),title=message.querySelector('strong'),desc=message.querySelector('p'),startButton=message.querySelector('button'),hud=overlay.querySelector('.qr-arcade-hud'),scoreEl=overlay.querySelector('.qr-arcade-score b'),killsEl=overlay.querySelector('.qr-arcade-kills b'),livesEl=overlay.querySelector('.qr-arcade-lives'),hint=overlay.querySelector('.qr-arcade-hint');
+  const powerHUD=overlay.querySelector('.qr-arcade-power'),powerLabel=powerHUD.querySelector('span'),powerBar=powerHUD.querySelector('i');
   desc.textContent=mobile?'Arraste a nave para desviar. Disparo automático.':'Setas ou WASD para mover. Espaço para atirar. Esc para sair.';
   hint.textContent=mobile?'ARRASTE PARA PILOTAR':'WASD / SETAS · ESPAÇO';
   dialog.append(overlay);
@@ -105,9 +104,10 @@ export function startQRArcade(button){
   });
   let W=240,H=360,frame=0,last=0,state='ready',elapsed=0,spawn=0,shot=0,nextBoss=300,score=0,kills=0,lives=3,invul=0,level=1,overAt=0;
   let player={x:120,y:300,vx:0,bank:0},keys=new Set(),pointer=null,engineClock=0,lastEnemySound=-10;
-  const enemies=[],bullets=[],hostile=[],particles=[],stars=Array.from({length:mobile?32:58},()=>({x:Math.random(),y:Math.random(),v:rand(.035,.16),size:Math.random()<.15?2:1}));
+  let weapon='normal',weaponTime=0,lastDrop=-10;
+  const enemies=[],bullets=[],hostile=[],particles=[],drops=[],stars=Array.from({length:mobile?32:58},()=>({x:Math.random(),y:Math.random(),v:rand(.035,.16),size:Math.random()<.15?2:1}));
   // Mesma nave desde o primeiro quadro; corpo, inclinação e propulsor separados.
-  const sprite=playerSprite(), enemyArt=enemySprites();
+  const sprite=playerSprite(), enemyArt=enemySprites(), dropArt=dropSprites();
   function resize(){
     const r=overlay.getBoundingClientRect(),oldW=W,oldH=H;
     W=mobile?220:Math.min(480,Math.max(260,Math.round(r.width/2.1)));
@@ -115,14 +115,14 @@ export function startQRArcade(button){
     if(H>520){W=Math.max(120,Math.round(W*520/H));H=520}
     canvas.width=W;canvas.height=H;ctx.imageSmoothingEnabled=false;
     player.x=clamp(player.x/oldW*W,16,W-16);player.y=clamp(player.y/oldH*H,45,H-18);
-    enemies.length=bullets.length=hostile.length=particles.length=0;
+    enemies.length=bullets.length=hostile.length=particles.length=drops.length=0;
   }
   function updateHUD(){
-    scoreEl.textContent=String(score).padStart(4,'0');killsEl.textContent=kills;livesEl.innerHTML=Array.from({length:3},(_,i)=>'<span class="'+(i<lives?'':'is-lost')+'">'+heartIcon+'</span>').join('');livesEl.setAttribute('aria-label',lives+' vidas');
+    scoreEl.textContent=String(score).padStart(4,'0');killsEl.textContent=kills;livesEl.innerHTML=Array.from({length:3},(_,i)=>'<span class="'+(i<lives?'':'is-lost')+'">'+heartIcon(i>=lives)+'</span>').join('');livesEl.setAttribute('aria-label',lives+' vidas');
   }
   function reset(){
-    score=kills=elapsed=spawn=shot=0;nextBoss=300;lastEnemySound=-10;lives=3;level=1;invul=1;player.x=W/2;player.y=H-30;player.vx=0;player.bank=0;
-    enemies.length=bullets.length=hostile.length=particles.length=0;keys.clear();pointer=null;state='playing';message.hidden=true;updateHUD();canvas.focus({preventScroll:true});
+    score=kills=elapsed=spawn=shot=0;nextBoss=300;lastEnemySound=-10;lastDrop=-10;weapon='normal';weaponTime=0;powerHUD.hidden=true;lives=3;level=1;invul=1;player.x=W/2;player.y=H-30;player.vx=0;player.bank=0;
+    enemies.length=bullets.length=hostile.length=particles.length=drops.length=0;keys.clear();pointer=null;state='playing';message.hidden=true;updateHUD();canvas.focus({preventScroll:true});
     beep(330,660,.22,.09,'triangle');
   }
   function burst(x,y,color,n=10){
@@ -136,14 +136,53 @@ export function startQRArcade(button){
     lives--;invul=1.5;updateHUD();boom(true);burst(player.x,player.y,'#d9ffbd',quiet?5:22);
     if(lives<=0){state='over';overAt=0;title.textContent='GAME OVER';desc.textContent='Pontuação final: '+score+' · '+kills+' alvos';startButton.textContent='JOGAR NOVAMENTE';message.hidden=false;beep(330,85,.6,.1,'triangle')}
   }
+  function maybeDrop(e){
+    if(drops.length>=3||state!=='playing')return;
+    const roll=Math.random(),heartChance=e.kind===5?.12:e.kind>=3?.06:e.kind>=1?.04:.03;
+    const powerChance=e.kind===5?1:e.kind>=3?.10:e.kind>=1?.07:.05;
+    let type;
+    if(lives<3&&roll<heartChance)type='heart';
+    else if(e.kind===5||(elapsed-lastDrop>3&&roll<(lives<3?heartChance:0)+powerChance)){
+      const p=Math.random();type=p<.45?'P':p<.75?'F':'R';
+    }
+    if(type){drops.push({type,x:e.x,y:e.y,age:0,phase:Math.random()*6.28});lastDrop=elapsed;}
+  }
+  function collectDrop(d){
+    if(d.type==='heart'){
+      lives=Math.min(3,lives+1);updateHUD();
+      [523,659,784].forEach((f,i)=>beep(f,f,.16,.085,'triangle',i*.075));
+      burst(d.x,d.y,'#00d084',quiet?4:12);
+    }else{
+      weapon=d.type;weaponTime=powerSpecs[weapon].duration;
+      powerLabel.textContent=weapon+' · '+powerSpecs[weapon].name;
+      powerHUD.style.setProperty('--power-color',powerSpecs[weapon].color);
+      powerBar.style.transform='scaleX(1)';powerHUD.hidden=false;shot=Math.min(shot,.06);
+      const notes=weapon==='P'?[392,523,659,784]:weapon==='F'?[660,880,1320]:[440,660,440,880,1100];
+      notes.forEach((f,i)=>beep(f,f,.105,.065,weapon==='F'?'triangle':'square',i*.065));
+      burst(d.x,d.y,powerSpecs[weapon].color,quiet?4:14);
+    }
+  }
   function fire(){
-    if(bullets.length>28)return;
-    bullets.push({x:player.x,y:player.y-14});beep(880,260,.085,.035,'square');
+    if(bullets.length>(mobile?54:78))return;
+    const add=(offset,vx,vy,damage=1,converge=0)=>bullets.push({x:player.x+offset,y:player.y-14,vx,vy,damage,converge,age:0,mode:weapon});
+    if(weapon==='P'){
+      add(-5,-55,-195);add(0,0,-205);add(5,55,-195);
+      beep(640,250,.09,.036,'square');beep(1050,430,.07,.017,'triangle');
+    }else if(weapon==='F'){
+      add(-12,45,-230,1,.27);add(0,0,-230,1);add(12,-45,-230,1,.27);
+      beep(1350,580,.105,.042,'triangle');
+    }else if(weapon==='R'){
+      add(-3,0,-265);add(3,0,-265);
+      beep(1080,700,.045,.026,'square');
+    }else{
+      add(0,0,-195);beep(880,260,.085,.035,'square');
+    }
   }
   function tick(dt){
     if(state==='over'){overAt+=dt;if(overAt>5)close();return}
     if(state!=='playing')return;
     elapsed+=dt;level=1+Math.floor(score/100);invul=Math.max(0,invul-dt);
+    if(weaponTime>0){weaponTime=Math.max(0,weaponTime-dt);powerBar.style.transform='scaleX('+(weaponTime/powerSpecs[weapon].duration).toFixed(3)+')';if(!weaponTime){weapon='normal';powerHUD.hidden=true;}}
     const dx=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0);
     const dy=(keys.has('ArrowDown')||keys.has('KeyS')?1:0)-(keys.has('ArrowUp')||keys.has('KeyW')?1:0);
     const oldX=player.x;
@@ -151,7 +190,7 @@ export function startQRArcade(button){
     else{player.x+=dx*105*dt;player.y+=dy*105*dt}
     player.x=clamp(player.x,15,W-15);player.y=clamp(player.y,46,H-19);player.vx=(player.x-oldX)/Math.max(.001,dt);
     player.bank+=(clamp(player.vx/105,-1,1)*.22-player.bank)*(1-Math.exp(-dt*14));
-    shot-=dt;if((mobile||pointer||keys.has('Space'))&&shot<=0){fire();shot=.16}
+    shot-=dt;if((mobile||pointer||keys.has('Space'))&&shot<=0){fire();shot=powerSpecs[weapon]?.interval??.16}
     spawn-=dt;
     if(spawn<=0&&enemies.length<(mobile?13:24)){
       const bossPresent=enemies.some(e=>e.kind===5);
@@ -187,11 +226,16 @@ export function startQRArcade(button){
       }
     }
     for(let i=bullets.length-1;i>=0;i--){
-      const b=bullets[i];b.y-=195*dt;let hit=false;
-      for(let j=enemies.length-1;j>=0;j--){const e=enemies[j];if(Math.abs(b.x-e.x)<enemySpecs[e.kind].size*.42&&Math.abs(b.y-e.y)<enemySpecs[e.kind].size*.42){e.hp--;e.hit=.12;hit=true;if(e.hp<=0){enemies.splice(j,1);burst(e.x,e.y,'#8effa2',quiet?4:e.kind===5?32:15);boom(e.kind>=3);addScore(enemySpecs[e.kind].points)}else beep(180,90,.06,.03);break}}
-      if(hit||b.y<0)bullets.splice(i,1);
+      const b=bullets[i];b.age+=dt;if(b.converge&&b.age>=b.converge)b.vx=0;b.x+=b.vx*dt;b.y+=b.vy*dt;let hit=false;
+      for(let j=enemies.length-1;j>=0;j--){const e=enemies[j];if(Math.abs(b.x-e.x)<enemySpecs[e.kind].size*.42&&Math.abs(b.y-e.y)<enemySpecs[e.kind].size*.42){e.hp-=b.damage;e.hit=.12;hit=true;if(e.hp<=0){enemies.splice(j,1);burst(e.x,e.y,'#8effa2',quiet?4:e.kind===5?32:15);boom(e.kind>=3);addScore(enemySpecs[e.kind].points);maybeDrop(e)}else beep(180,90,.06,.03);break}}
+      if(hit||b.y<0||b.x< -8||b.x>W+8)bullets.splice(i,1);
     }
     for(let i=hostile.length-1;i>=0;i--){const b=hostile[i];b.y+=b.vy*dt;b.x+=b.vx*dt;if(Math.abs(b.x-player.x)<10&&Math.abs(b.y-player.y)<12){hostile.splice(i,1);lose()}else if(b.y>H+5||b.x< -8||b.x>W+8)hostile.splice(i,1)}
+    for(let i=drops.length-1;i>=0;i--){
+      const d=drops[i];d.age+=dt;d.y+=32*dt;d.x=clamp(d.x+Math.sin(d.age*3+d.phase)*9*dt,9,W-9);
+      if(Math.abs(d.x-player.x)<19&&Math.abs(d.y-player.y)<21){drops.splice(i,1);collectDrop(d)}
+      else if(d.y>H+14)drops.splice(i,1);
+    }
   }
   function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
   function enemy(e){
@@ -220,7 +264,17 @@ export function startQRArcade(button){
     ctx.clearRect(0,0,W,H);
     for(const s of stars){if(!quiet)s.y=(s.y+s.v*dt)%1;rect(s.x*W,s.y*H,s.size,s.size,s.size===2?'#86fbd0':'#32a979')}
     for(const e of enemies)enemy(e);
-    for(const b of bullets)rect(b.x-1,b.y,2,7,'#baff8e');
+    for(const b of bullets){
+      if(b.mode==='F'){rect(b.x-1,b.y,3,9,'#9dffe1');rect(b.x,b.y,1,5,'#e3fff3')}
+      else if(b.mode==='R')rect(b.x-1,b.y,2,5,'#baff7b');
+      else if(b.mode==='P')rect(b.x-1,b.y,2,7,'#7dffac');
+      else rect(b.x-1,b.y,2,7,'#baff8e');
+    }
+    for(const d of drops){
+      const im=dropArt[d.type],w=d.type==='heart'?16:20;
+      const y=d.y+(quiet?0:Math.sin(d.age*5)*1.5);
+      ctx.drawImage(im,Math.round(d.x-w/2),Math.round(y-8),w,16);
+    }
     for(const b of hostile)rect(b.x-1,b.y,3,5,'#efba63');
     if(state!=='over'&&!(invul>0&&!quiet&&Math.floor(invul*8)%2)){
       drawPlayer();
