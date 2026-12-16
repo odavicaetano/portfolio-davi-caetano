@@ -259,7 +259,7 @@ function caseHtml(p) {
       ? (([id, c]) => `<div class="case-gallery-wrap"><div class="case-block"><h3>Imagem</h3></div><figure class="case-single"><button class="img-button" data-gallery="${p.id}" data-start="${id}" aria-label="Ampliar imagem: ${esc(c)}">${responsiveImage(m(p.id, id), c, { sizes: '(max-width: 1040px) 100vw, 900px' })}</button><figcaption>${esc(c)}</figcaption></figure></div>`)(p.gallery[0])
       : p.gallery.length
         ? `<div class="case-gallery-wrap"><div class="case-block"><h3>Galeria</h3></div><div class="case-gallery">${p.gallery.map(([id, c], i) => `
-      <figure><button class="img-button" data-gallery="${p.id}" data-start="${id}" aria-label="Ampliar imagem ${i + 1}: ${esc(c)}">${thumbImage(m(p.id, id), c)}</button><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div></div>`
+      <figure><button class="img-button" data-gallery="${p.id}" data-start="${id}" aria-label="Ampliar imagem ${i + 1}: ${esc(c)}">${p.id === 'minas-em-fragmentos' && id === 'repertorio' ? `<img src="${m(p.id, id).full}" alt="${esc(c)}" width="${m(p.id, id).w}" height="${m(p.id, id).h}" loading="lazy" decoding="async" style="object-position:0% 50%">` : thumbImage(m(p.id, id), c)}</button><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div></div>`
         : '';
   // O case abre direto no conteúdo; a capa fica na galeria, aberta no visualizador.
   return `
