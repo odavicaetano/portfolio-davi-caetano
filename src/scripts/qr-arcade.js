@@ -1,6 +1,11 @@
 // QR Studio: Pixel Invasion. Independent, temporary arcade layer.
 import {playerSprite, enemySprites, enemySpecs} from './qr-arcade-art.js?v=pixel-20261216';
 let active=null;
+export function prepareQRArcade(){
+  if(document.getElementById('qr-arcade-font'))return;
+  const link=document.createElement('link');link.id='qr-arcade-font';link.rel='stylesheet';link.href='https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap';document.head.append(link);
+  link.addEventListener('load',()=>document.fonts?.load('600 16px "Pixelify Sans"').catch(()=>{}),{once:true});
+}
 let themeTimer=0;
 const root=()=>document.documentElement;
 const speakerIcon=muted=>'<svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 6h3V4h2V2h2v12H6v-2H4v-2H1z"/>'+(muted?'<path d="M10 5h2v2h2V5h2v2h-2v2h2v2h-2V9h-2v2h-2V9h2V7h-2z"/>':'<path d="M10 5h2v2h1v2h-1v2h-2V9h1V7h-1zm4-3h2v3h-2zm0 9h2v3h-2zm1-6h1v6h-1z"/>')+'</svg>';
@@ -30,6 +35,7 @@ function musicURL(){
 }
 export function stopQRArcade(){active?.close(true)}
 export function startQRArcade(button){
+  prepareQRArcade();
   if(active){active.close();return}
   const dialog=button.closest('dialog'),shell=dialog?.querySelector('.case-shell');
   if(!dialog?.open||!shell)return;
@@ -98,7 +104,7 @@ export function startQRArcade(button){
     }catch{}
   });
   let W=240,H=360,frame=0,last=0,state='ready',elapsed=0,spawn=0,shot=0,nextBoss=300,score=0,kills=0,lives=3,invul=0,level=1,overAt=0;
-  let player={x:120,y:300,vx:0,bank:0},keys=new Set(),pointer=null;
+  let player={x:120,y:300,vx:0,bank:0},keys=new Set(),pointer=null,engineClock=0,lastEnemySound=-10;
   const enemies=[],bullets=[],hostile=[],particles=[],stars=Array.from({length:mobile?32:58},()=>({x:Math.random(),y:Math.random(),v:rand(.035,.16),size:Math.random()<.15?2:1}));
   // Mesma nave desde o primeiro quadro; corpo, inclinação e propulsor separados.
   const sprite=playerSprite(), enemyArt=enemySprites();
@@ -115,7 +121,7 @@ export function startQRArcade(button){
     scoreEl.textContent=String(score).padStart(4,'0');killsEl.textContent=kills;livesEl.innerHTML=Array.from({length:3},(_,i)=>'<span class="'+(i<lives?'':'is-lost')+'">'+heartIcon+'</span>').join('');livesEl.setAttribute('aria-label',lives+' vidas');
   }
   function reset(){
-    score=kills=elapsed=spawn=shot=0;nextBoss=300;lives=3;level=1;invul=1;player.x=W/2;player.y=H-30;player.vx=0;player.bank=0;
+    score=kills=elapsed=spawn=shot=0;nextBoss=300;lastEnemySound=-10;lives=3;level=1;invul=1;player.x=W/2;player.y=H-30;player.vx=0;player.bank=0;
     enemies.length=bullets.length=hostile.length=particles.length=0;keys.clear();pointer=null;state='playing';message.hidden=true;updateHUD();canvas.focus({preventScroll:true});
     beep(330,660,.22,.09,'triangle');
   }
@@ -176,7 +182,8 @@ export function startQRArcade(button){
         for(let n=0;n<count&&hostile.length<(mobile?32:56);n++){
           hostile.push({x:e.x+(n-(count-1)/2)*3,y:e.y+radius*.65,vx:aimX+(n-(count-1)/2)*23,vy:72+Math.min(level,10)*4+(e.kind===2?17:0)});
         }
-        e.fire=spec.rate*Math.max(.48,1-level*.055)*rand(.85,1.18);beep(235,110,.07,.013,'triangle');
+        e.fire=spec.rate*Math.max(.48,1-level*.055)*rand(.85,1.18);
+        if(elapsed-lastEnemySound>.10){beep(235,110,.07,.013,'triangle');lastEnemySound=elapsed;}
       }
     }
     for(let i=bullets.length-1;i>=0;i--){
@@ -200,7 +207,7 @@ export function startQRArcade(button){
     ctx.save();ctx.translate(Math.round(player.x),Math.round(player.y));
     ctx.rotate(player.bank);
     // Propulsores são pixels independentes, sem alterar corpo ou silhueta.
-    const flame=quiet?5:4+Math.floor(elapsed*15)%4*2;
+    const flame=quiet?5:4+Math.floor(engineClock*15)%4*2;
     for(const x of [-8,5]){
       rect(x,15,4,flame,'#008b55');rect(x+1,15,2,Math.max(2,flame-2),'#57f0a4');
       rect(x+1,15,2,3,'#bcffd6');
@@ -209,6 +216,7 @@ export function startQRArcade(button){
     ctx.restore();
   }
   function draw(dt){
+    engineClock+=dt;
     ctx.clearRect(0,0,W,H);
     for(const s of stars){if(!quiet)s.y=(s.y+s.v*dt)%1;rect(s.x*W,s.y*H,s.size,s.size,s.size===2?'#86fbd0':'#32a979')}
     for(const e of enemies)enemy(e);
