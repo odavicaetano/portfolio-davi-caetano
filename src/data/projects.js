@@ -146,6 +146,7 @@ export const projects = [
   },
   {
     id: 'minas-em-fragmentos',
+    egg: 'minas-palette',
     side: 'image-right', // mesma disposição e proporção do card do REURB
     title: 'Minas em Fragmentos',
     kicker: 'Cohab Minas · Wallpaper institucional',
