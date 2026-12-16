@@ -121,18 +121,9 @@ function buildHouse(btn, colors) {
   // Moldura do lote.
   const frame = dot('house-fx-frame', { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderColor: colors[0] });
   gone(frame)(frame.animate([{ transform: 'scale(1)', opacity: .9 }, { transform: 'scale(2.3)', opacity: 0 }], { duration: 760, delay: 240, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' }));
-  // Tijolos.
-  for (let i = 0; i < 18; i++) {
-    // O botão fica no alto do case: os tijolos se espalham para os lados e para baixo, em leque.
-    const a = Math.PI * rr(-.2, 1.2), d = rr(28, 74), size = rr(5, 9);
-    const el = dot('house-fx-brick', { left: `${cx}px`, top: `${cy}px`, width: `${size}px`, height: `${size * rr(.6, 1)}px`, background: colors[i % colors.length] });
-    const tx = Math.cos(a) * d, ty = Math.sin(a) * d;
-    gone(el)(el.animate([
-      { transform: 'translate(-50%,-50%) scale(.4) rotate(0deg)', opacity: 0 },
-      { transform: `translate(calc(-50% + ${(tx * .55).toFixed(1)}px), calc(-50% + ${(ty * .55).toFixed(1)}px)) scale(1) rotate(${rr(-90, 90).toFixed(0)}deg)`, opacity: 1, offset: .35 },
-      { transform: `translate(calc(-50% + ${tx.toFixed(1)}px), calc(-50% + ${(ty + 26).toFixed(1)}px)) scale(.8) rotate(${rr(-200, 200).toFixed(0)}deg)`, opacity: 0 },
-    ], { duration: rr(700, 950), delay: 260 + rr(0, 90), easing: 'cubic-bezier(.25,.6,.4,1)', fill: 'backwards' }));
-  }
+  // Confetes de tijolos: saem da casinha e atravessam toda a altura visível.
+  // O canvas fica no top layer para não ser recortado pelas bordas do case.
+  houseConfetti(btn, cx, cy, colors);
   // Fumaça da chaminé.
   const ch = part('.house-chimney')?.getBoundingClientRect();
   if (ch) for (let i = 0; i < 3; i++) {
@@ -143,6 +134,72 @@ function buildHouse(btn, colors) {
       { transform: `translate(calc(-50% + ${(12 + i * 4)}px), calc(-50% - ${22 + i * 4}px)) scale(1.6)`, opacity: 0 },
     ], { duration: 1000, delay: 800 + i * 200, easing: 'ease-out', fill: 'backwards' }));
   }
+}
+
+function houseConfetti(btn, cx, cy, colors) {
+  const cv = document.createElement('canvas');
+  cv.className = 'house-confetti-stage';
+  cv.setAttribute('aria-hidden', 'true');
+  Object.assign(cv.style, {
+    position: 'fixed', inset: '0', width: '100vw', height: '100dvh',
+    maxWidth: 'none', maxHeight: 'none', margin: '0', padding: '0',
+    border: '0', borderRadius: '0', background: 'transparent',
+    pointerEvents: 'none', zIndex: '2147483000'
+  });
+  const host = btn.closest('dialog') || document.body;
+  if (typeof cv.showPopover === 'function') {
+    cv.setAttribute('popover', 'manual');
+    host.append(cv);
+    try { cv.showPopover(); } catch { cv.removeAttribute('popover'); }
+  } else host.append(cv);
+
+  const ctx = cv.getContext('2d');
+  if (!ctx) { cv.remove(); return; }
+  const width = innerWidth, height = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = Math.round(width * dpr); cv.height = Math.round(height * dpr);
+  ctx.scale(dpr, dpr);
+  const count = width < 700 ? 70 : 110;
+  const pieces = Array.from({ length: count }, (_, i) => {
+    const target = rr(width * .035, width * .965);
+    return {
+      color: colors[i % colors.length], w: rr(4, 9), h: rr(5, 13),
+      delay: rr(.02, .68), life: rr(2.8, 4.4),
+      target, spread: rr(22, 85), side: target < cx ? -1 : 1,
+      lift: rr(15, 85), wave: rr(7, 24), phase: rr(0, TAU),
+      angle: rr(-Math.PI, Math.PI), spin: rr(-8, 8), flutter: rr(6, 11)
+    };
+  });
+  const start = performance.now();
+  function tick(now) {
+    if (!cv.isConnected) return;
+    ctx.clearRect(0, 0, width, height);
+    const elapsed = (now - start) / 1000;
+    let alive = false;
+    for (const p of pieces) {
+      const t = (elapsed - p.delay) / p.life;
+      if (t >= 1) continue;
+      alive = true;
+      if (t < 0) continue;
+      // Impulso inicial, seguido de uma queda com gravidade leve e balanço de papel.
+      const spread = 1 - (1 - t) ** 2.6;
+      const impulse = Math.sin(Math.PI * Math.min(1, t / .22));
+      const x = Math.max(4, Math.min(width - 4,
+        cx + (p.target - cx) * spread + p.side * p.spread * impulse
+        + Math.sin(t * 13 + p.phase) * p.wave * Math.sin(Math.PI * t)));
+      const y = cy + (height + 25 - cy) * t ** 1.12 - p.lift * impulse;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(p.angle + p.spin * t);
+      ctx.scale(.35 + .65 * Math.abs(Math.cos(elapsed * p.flutter + p.phase)), 1);
+      ctx.globalAlpha = Math.min(1, t * 25);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    if (alive) requestAnimationFrame(tick);
+    else cv.remove();
+  }
+  requestAnimationFrame(tick);
 }
 
 /* ---------- REURB: o portfólio se reconstrói com a identidade do livreto ----------
