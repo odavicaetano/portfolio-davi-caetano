@@ -753,7 +753,7 @@ const afterLoad = fn => {
 };
 if (webglOk()) {
   afterLoad(() => whenVisible(hero3D, () => import('./viewer-glasses.js?v=reurb-20261216c').then(mod => mod.init(hero3D)).catch(showFallback), '0px'));
-  whenVisible(statue, () => import('./viewer-statue.js?v=reurb-20261216c').then(mod => mod.init(statue)).catch(() => {
+  whenVisible(statue, () => import('./viewer-statue.js?v=reurb-pontos-brancos-20261216').then(mod => mod.init(statue)).catch(() => {
     $('#statueLoaderText').textContent = 'Não foi possível carregar o modelo 3D neste navegador.';
   }));
 } else {
