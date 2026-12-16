@@ -40,7 +40,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap"></noscript>
-  <link rel="stylesheet" href="src/styles/main.css?v=petroleo-20261216">
+  <link rel="stylesheet" href="src/styles/main.css?v=petroleo-luz-20261216">
   <script type="module" src="src/scripts/main.js"></script>
 </head>
 <body>
@@ -83,7 +83,7 @@
   <main id="conteudo">
     <!-- INÍCIO -->
     <section class="hero" id="inicio" aria-labelledby="heroTitle">
-      <div class="hero-bg" aria-hidden="true"><div class="hero-light"></div></div>
+      <div class="hero-bg" aria-hidden="true"><div class="hero-grid"></div><div class="aurora aurora-a"></div><div class="aurora aurora-b"></div><div class="hero-light"></div><div class="spotlight"></div></div>
 
       <div class="container hero-layout">
         <div class="hero-head">
@@ -98,6 +98,8 @@
             <div class="orbit orbit-1" aria-hidden="true"></div>
             <div class="orbit orbit-2" aria-hidden="true"></div>
             <div class="orbit orbit-3" aria-hidden="true"><span class="orbit-node"></span></div>
+            <div class="hero-object-glow" aria-hidden="true"></div>
+            <div class="hero-object-sheen" aria-hidden="true"></div>
             <div class="hero-glasses">
               <div id="hero3DContainer" class="viewer-canvas">
                 <img class="viewer-fallback" src="assets/images/oculos/oculos-quadro-inicial.webp" alt="Óculos de Davi Caetano em renderização tridimensional" width="1120" height="700" fetchpriority="high">
@@ -304,6 +306,7 @@
 
     <!-- CONTATO -->
     <section class="section contact" id="contato" aria-labelledby="contactTitle">
+      <div class="contact-bg" aria-hidden="true"><div class="contact-ring"></div><div class="contact-ring r2"></div><div class="contact-ring r3"></div></div>
       <div class="container contact-inner">
         <p class="eyebrow" data-reveal><span class="eyebrow-num">04</span> <span class="eyebrow-line"></span> Contato</p>
         <h2 id="contactTitle" class="display display-sm" data-reveal="lines">Vamos <span class="shine">conversar?</span></h2>

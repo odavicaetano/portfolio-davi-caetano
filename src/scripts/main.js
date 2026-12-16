@@ -474,6 +474,14 @@ function revealCards() {
 
 /* ---------- Microinterações de ponteiro ---------- */
 if (finePointer && !reducedMotion) {
+  // Luz do hero acompanha o ponteiro.
+  const hero = $('.hero');
+  hero.addEventListener('pointermove', e => {
+    const r = hero.getBoundingClientRect();
+    hero.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    hero.style.setProperty('--my', `${e.clientY - r.top}px`);
+  });
+
   // Rótulo circular que segue o cursor sobre as capas.
   const label = $('#cursorLabel');
   let lx = -200, ly = -200, tx = -200, ty = -200, raf = null;
@@ -491,6 +499,8 @@ if (finePointer && !reducedMotion) {
     label.classList.toggle('is-on', !!target);
     if (!raf) raf = requestAnimationFrame(follow);
   }, { passive: true });
+  // Ao rolar sem mexer o mouse, o rótulo some (o card pode ter saído de baixo do cursor).
+  addEventListener('scroll', () => label.classList.remove('is-on'), { passive: true });
 
 }
 
