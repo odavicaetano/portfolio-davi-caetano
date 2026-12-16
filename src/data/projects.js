@@ -139,7 +139,7 @@ export const projects = [
     ],
     links: [
       { label: 'Ver no Behance', href: behance.reurb, kind: 'behance' },
-      { label: 'Ver apresentação web', href: 'https://cohabminas.github.io/O-futuro-tem-endere-o-certo/', kind: 'live' },
+      { label: 'Ver apresentação web', href: 'apresentacoes/o-futuro-tem-endereco-certo/', kind: 'live', internal: true }, // cópia hospedada aqui, com contatos de exemplo
     ],
     sources: ['Behance, publicado em 21/11/2026', 'Versão web aberta em 22/11/2026'],
   },

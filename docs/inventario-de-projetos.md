@@ -83,3 +83,8 @@ Levantamento feito em 22 e 23/11/2026 para a versão 2.0 do portfólio. Registra
 |---|---|
 | `oculos/oculos.glb` | `45-oculos/oculos.obj` + `glasses.png` (anexos), convertidos sem alterar a geometria. |
 | `helena-antipoff/helena-antipoff.glb` | `Helena Antipoff.obj` (anexo, 250 mil vértices, 500 mil triângulos), simplificado para 180 mil triângulos com meshoptimizer e comprimido. O OBJ original deve ser guardado como fonte (não vai para o site por ter 34 MB). |
+
+## Apresentações hospedadas no portfólio
+
+- `apresentacoes/minas-em-fragmentos/`: apresentação web do wallpaper.
+- `apresentacoes/o-futuro-tem-endereco-certo/`: apresentação web do REURB, copiada da versão publicada em cohabminas.github.io (13/11/2026). Fotos extraídas do HTML para `assets/img/` (WebP), favicon do portfólio e contatos substituídos por dados de exemplo (nome, telefone e e-mail).
