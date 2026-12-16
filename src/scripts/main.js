@@ -381,7 +381,10 @@ function referencesHtml(groups) {
   // Primeiro toque abre o menu com os grupos; cada grupo abre a sua lista.
   return `<details class="case-refs">
       <summary class="refs-head"><span class="refs-title">Referências e créditos</span><span class="ref-count">${total} ${total === 1 ? 'fonte' : 'fontes'}</span><span class="ref-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></summary>
-      <div class="refs-groups">${list.map(g => `<details class="ref-group"><summary><span class="ref-title">${esc(g.group)}</span><span class="ref-count">${g.items.length} ${g.items.length === 1 ? 'item' : 'itens'}</span><span class="ref-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="ref-body"><ol>${g.items.map(item).join('')}</ol>${g.note ? `<p class="ref-note">${esc(g.note)}</p>` : ''}</div></details>`).join('')}</div>
+      <div class="refs-groups">${list.length === 1
+        // Um grupo só: os itens aparecem direto, sem um submenu que repetiria o título de cima.
+        ? `<div class="ref-body ref-single"><ol>${list[0].items.map(item).join('')}</ol>${list[0].note ? `<p class="ref-note">${esc(list[0].note)}</p>` : ''}</div>`
+        : list.map(g => `<details class="ref-group"><summary><span class="ref-title">${esc(g.group)}</span><span class="ref-count">${g.items.length} ${g.items.length === 1 ? 'item' : 'itens'}</span><span class="ref-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="ref-body"><ol>${g.items.map(item).join('')}</ol>${g.note ? `<p class="ref-note">${esc(g.note)}</p>` : ''}</div></details>`).join('')}</div>
     </details>`;
 }
 
