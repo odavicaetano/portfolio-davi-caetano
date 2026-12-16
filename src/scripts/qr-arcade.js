@@ -240,7 +240,7 @@ export function startQRArcade(button){
   }
   function winFinal(){finishMusic();shield=shieldReserve=shieldFade=masterTime=masterFade=0;player.x=W/2;player.y=H-35;message.classList.add('qr-victory');finalBoss=null;enemies.length=hostile.length=bullets.length=drops.length=0;won=true;state='ready';secretArmed=false;pointer=null;dragId=null;dragOffset=null;keys.clear();menuTarget=null;title.textContent='PARABÉNS!';desc.textContent='VOCÊ CONCLUIU O DESAFIO!';startButton.innerHTML='<span class="qr-trophy-sprite" aria-hidden="true"></span>';startButton.setAttribute('aria-label','Troféu');message.hidden=false;milestone();boom(true);}
   function tick(dt){
-    if(state==='intro'){introTime+=dt;const t=clamp((introTime-1.8)/2.6,0,1);player.x=W/2;player.y=H-30+75*(1-t)*(1-t)*(1-t);if(introTime>=4.5)overlay.classList.add('qr-cinematic-menus');if(introTime>=6.5){state='ready';player.y=H-30;startButton.disabled=false;}return;}
+    if(state==='intro'){introTime+=dt;const t=clamp((introTime-1.8)/2.6,0,1);player.x=W/2;player.y=H-30+75*(1-t*t*(3-2*t));if(introTime>=4.5)overlay.classList.add('qr-cinematic-menus');if(introTime>=6.5){state='ready';player.y=H-30;startButton.disabled=false;}return;}
     if(state==='ending'){endingTime+=dt;if(endingTime>4.5)close();return;}
     if(state==='over'){overAt+=dt;if(overAt>5)close();return}
     if(state!=='playing'&&state!=='ready')return;
@@ -424,5 +424,5 @@ export function startQRArcade(button){
     const finish=()=>{if(closed)return;closed=true;try{overlay.hidePopover?.()}catch{}overlay.remove();dialog.classList.remove('qr-arcade-active');returnTheme();shell.inert=oldInert;shell.scrollTop=scroll;button.setAttribute('aria-pressed','false');try{musicSource?.stop()}catch{}ac?.close().catch(()=>{});if(objectURL)URL.revokeObjectURL(objectURL);active=null;if(dialog.open&&button.isConnected)(previousFocus?.isConnected?previousFocus:button).focus({preventScroll:true})};
     if(immediate||quiet)finish();else setTimeout(finish,450);
   }
-  active={close};resize();player.x=W/2;player.y=H+45;state='intro';startButton.disabled=true;overlay.classList.add('qr-cinematic');updateHUD();startButton.focus({preventScroll:true});frame=requestAnimationFrame(loop);
+  active={close};resize();player.x=W/2;player.y=H+45;state='intro';startButton.disabled=true;overlay.classList.add('qr-cinematic');updateHUD();frame=requestAnimationFrame(loop);
 }
