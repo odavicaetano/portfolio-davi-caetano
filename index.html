@@ -40,7 +40,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap"></noscript>
-  <link rel="stylesheet" href="src/styles/main.css?v=petroleo-luz-20261216">
+  <link rel="stylesheet" href="src/styles/main.css?v=petroleo-classico-20261216">
   <script type="module" src="src/scripts/main.js"></script>
 </head>
 <body>
@@ -66,6 +66,7 @@
         </ul>
         <span class="nav-indicator" id="navIndicator" aria-hidden="true"></span>
       </nav>
+      <a class="btn btn-ghost header-cta" href="#contato"><span class="status-dot" aria-hidden="true"></span>Vamos conversar?</a>
       <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="mobileMenu" aria-label="Abrir menu">
         <span></span><span></span><span></span>
       </button>
@@ -77,17 +78,23 @@
         <li><a href="#trajetoria"><span class="num">03</span> Experiência</a></li>
         <li><a href="#contato"><span class="num">04</span> Contato</a></li>
       </ul>
+      <a class="btn btn-primary mobile-cta" href="#contato">Vamos conversar?</a>
     </nav>
   </header>
 
   <main id="conteudo">
     <!-- INÍCIO -->
     <section class="hero" id="inicio" aria-labelledby="heroTitle">
-      <div class="hero-bg" aria-hidden="true"><div class="hero-grid"></div><div class="aurora aurora-a"></div><div class="aurora aurora-b"></div><div class="hero-light"></div><div class="spotlight"></div></div>
+      <div class="hero-bg" aria-hidden="true">
+        <div class="hero-grid-lines"></div>
+        <div class="aurora aurora-a"></div>
+        <div class="aurora aurora-b"></div>
+        <div class="spotlight"></div>
+      </div>
 
       <div class="container hero-layout">
         <div class="hero-head">
-          <p class="hero-meta hero-in" style="--d:0"><span>Portfólio digital</span><span>Belo Horizonte, MG</span></p>
+          <p class="badge hero-in" style="--d:0"><span class="dot" aria-hidden="true"></span> Portfólio digital <span class="sep" aria-hidden="true">/</span> Belo Horizonte, MG</p>
 
           <h1 id="heroTitle" class="display" aria-label="Davi Caetano">
             <span class="line" aria-hidden="true"><span class="line-inner" style="--d:1">DAVI</span></span>
@@ -105,6 +112,7 @@
                 <img class="viewer-fallback" src="assets/images/oculos/oculos-quadro-inicial.webp" alt="Óculos de Davi Caetano em renderização tridimensional" width="1120" height="700" fetchpriority="high">
               </div>
             </div>
+            <span class="object-label label-tr mono" aria-hidden="true">360°</span>
           </figure>
         </div>
 
@@ -121,42 +129,66 @@
           <p class="lead hero-in" style="--d:4">Designer gráfico na Assessoria de Comunicação Social da Cohab Minas. Faço materiais editoriais e institucionais e, em projetos próprios, ferramentas web e experiências em 3D.</p>
 
           <div class="hero-actions hero-in" style="--d:5">
-            <a class="btn btn-primary" href="#projetos"><span>Ver projetos</span> <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+            <a class="btn btn-primary magnetic" href="#projetos"><span>Ver projetos</span> <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
             <a class="btn btn-ghost" href="#sobre">Sobre mim</a>
           </div>
         </div>
 
         <aside class="hero-aside hero-in" style="--d:5" aria-label="Destaques">
-          <p class="object-caption"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12h8m-8 0 3-3m-3 3 3 3m5-3-3-3m3 3-3 3"/></svg>Arraste os óculos para girar</p>
+          <div class="object-caption">
+            <span class="object-label mono"><span class="vision-dot" aria-hidden="true"></span>Laboratório criativo</span>
+            <span class="mono hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12h8m-8 0 3-3m-3 3 3 3m5-3-3-3m3 3-3 3"/></svg>Arraste os óculos para girar</span>
+          </div>
           <a class="now-card" href="#trajetoria">
+            <span class="now-dot" aria-hidden="true"></span>
             <span class="now-copy"><span class="mono">Atualmente</span><strong>Design gráfico na ASCOM · Cohab Minas</strong></span>
             <span class="arrow" aria-hidden="true">↓</span>
           </a>
         </aside>
       </div>
+
+      <div class="container hero-foot hero-in" style="--d:6">
+        <ul class="pillars" aria-label="Áreas">
+          <li><span class="pill-dot a"></span>Design gráfico e editorial</li>
+          <li><span class="pill-dot b"></span>Comunicação institucional</li>
+          <li><span class="pill-dot c"></span>Web, 3D e interativos</li>
+        </ul>
+        <a class="scroll-cue" href="#sobre" aria-label="Rolar para Sobre mim"><span class="scroll-cue-track"><span></span></span><span class="mono">Role</span></a>
+      </div>
     </section>
+
+    <!-- FAIXA DE DISCIPLINAS -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>Identidade visual</span><i>✦</i><span>Design editorial</span><i>✦</i><span>Comunicação institucional</span><i>✦</i><span>Apresentações</span><i>✦</i><span>Experiências 3D</span><i>✦</i><span>Ferramentas web</span><i>✦</i><span>Audiovisual</span><i>✦</i><span>Educação</span><i>✦</i>
+        <span>Identidade visual</span><i>✦</i><span>Design editorial</span><i>✦</i><span>Comunicação institucional</span><i>✦</i><span>Apresentações</span><i>✦</i><span>Experiências 3D</span><i>✦</i><span>Ferramentas web</span><i>✦</i><span>Audiovisual</span><i>✦</i><span>Educação</span><i>✦</i>
+      </div>
+    </div>
 
     <!-- SOBRE MIM -->
     <section class="section" id="sobre" aria-labelledby="sobreTitle">
+      <span class="section-index" aria-hidden="true">01</span>
       <div class="container about-layout">
         <div class="about-copy">
-          <p class="eyebrow" data-reveal><span class="eyebrow-num">01</span> <span class="eyebrow-line"></span> Sobre mim</p>
+          <p class="eyebrow" data-reveal>01 <span class="eyebrow-line"></span> Sobre mim</p>
           <h2 class="h2" id="sobreTitle" data-reveal="lines">Prazer, <em>Davi.</em></h2>
           <p class="lead" data-reveal>Sou designer gráfico, com experiência em comunicação institucional, projetos editoriais, conteúdo digital e experiências interativas.</p>
           <p data-reveal>Comecei como freelancer em 2016 e passei pela indústria, pela informática e pela educação. Hoje desenvolvo os materiais da Assessoria de Comunicação Social da Cohab Minas.</p>
           <p data-reveal>Gosto de entender o problema antes de desenhar a peça: organizar a informação e encontrar a forma mais clara de comunicá-la.</p>
 
           <dl class="stats" data-reveal="stagger">
-            <div><dt>No design desde</dt><dd>2016</dd></div>
-            <div><dt>Projetos neste portfólio</dt><dd><span id="projectCount">9</span></dd></div>
-            <div><dt>Palestras sobre criatividade e IA</dt><dd>2</dd></div>
+            <div><dt>No design desde</dt><dd><span class="count-up" data-to="2016" data-from="2000">2016</span></dd></div>
+            <div><dt>Projetos neste portfólio</dt><dd><span class="count-up" id="projectCount" data-to="9">9</span></dd></div>
+            <div><dt>Palestras sobre criatividade e IA</dt><dd><span class="count-up" data-to="2">2</span></dd></div>
           </dl>
+
+          <div class="about-actions" data-reveal><a class="btn btn-primary magnetic" href="#projetos"><span>Conheça meus trabalhos</span></a><a class="btn btn-ghost" href="#trajetoria">Minha experiência</a></div>
         </div>
-        <aside class="about-feature" aria-label="Aulas e palestras" data-reveal>
-          <a class="about-teaching" href="#/projeto/docencia" data-case="docencia">
-            <div class="about-teaching-image" id="teachingPreview"></div>
+        <aside class="about-feature" aria-label="Aulas e palestras em destaque" data-reveal>
+          <a class="about-teaching card" href="#/projeto/docencia" data-case="docencia" aria-label="Conhecer minhas aulas e palestras">
+            <div class="about-teaching-image" id="teachingPreview"><span class="teaching-sticker mono" aria-hidden="true">Ao vivo no palco</span></div>
             <div class="about-teaching-copy">
-              <span class="mono">Além do design</span>
+              <span class="mono small muted">ALÉM DO DESIGN</span>
               <h3>Aulas e palestras</h3>
               <p>Professor da turma do Técnico em Multimídia (PRONATEC) e palestras sobre criatividade e inteligência artificial para estudantes.</p>
               <span class="about-teaching-link">Ver case <span class="arrow" aria-hidden="true">→</span></span>
@@ -168,10 +200,11 @@
 
     <!-- HELENA ANTIPOFF 3D -->
     <section class="section section-alt" id="helena-3d" aria-labelledby="helenaTitle">
+      <span class="giant-outline" aria-hidden="true">3D</span>
       <div class="container">
         <div class="section-head">
           <div>
-            <p class="eyebrow" data-reveal><span class="eyebrow-num">Modelo 3D</span> <span class="eyebrow-line"></span> Fundação Helena Antipoff</p>
+            <p class="eyebrow accent-neon" data-reveal>Em destaque <span class="eyebrow-line"></span> Experiência interativa</p>
             <h2 id="helenaTitle" class="h2" data-reveal="lines">Helena Antipoff em <em>3D</em></h2>
             <p class="mono muted small head-meta" data-reveal>Preservação digital · Projeto colaborativo</p>
           </div>
@@ -181,7 +214,7 @@
         <div class="statue-layout">
           <div class="statue-viewer" data-reveal="scale">
             <div class="viewer-toolbar">
-              <span class="mono small muted">Modo de visualização</span>
+              <span class="mono small muted"><span class="live" aria-hidden="true"></span>Explore a escultura</span>
               <div class="mode-group" role="group" aria-label="Modo de visualização">
                 <button class="chip is-active" data-mode="solid" aria-pressed="true">Sólido</button>
                 <button class="chip" data-mode="wireframe" aria-pressed="false">Malha</button>
@@ -192,6 +225,7 @@
               </div>
             </div>
             <div id="statue3DContainer" class="viewer-canvas statue-canvas" role="img" aria-label="Modelo 3D da estátua de Helena Antipoff. Arraste para girar, use a roda do mouse ou o gesto de pinça para aproximar.">
+              <span class="corner c-tl" aria-hidden="true"></span><span class="corner c-tr" aria-hidden="true"></span><span class="corner c-bl" aria-hidden="true"></span><span class="corner c-br" aria-hidden="true"></span>
               <div class="loader" id="statueLoader" aria-live="polite">
                 <div class="loader-bar"><span id="statueProgress"></span></div>
                 <span class="mono small" id="statueLoaderText">O modelo carrega quando esta seção aparecer.</span>
@@ -210,7 +244,7 @@
               <li><span class="mono" aria-hidden="true">03</span><span>Refinamento no Blender</span></li>
               <li><span class="mono" aria-hidden="true">04</span><span>Modelo no navegador</span></li>
             </ol>
-            <a class="btn btn-ghost" href="#/projeto/helena-3d" data-case="helena-3d" data-reveal><span>Ver case</span> <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+            <a class="btn btn-primary magnetic" href="#/projeto/helena-3d" data-case="helena-3d" data-reveal><span>Ver case</span> <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
           </div>
         </div>
       </div>
@@ -218,10 +252,11 @@
 
     <!-- PROJETOS -->
     <section class="section" id="projetos" aria-labelledby="projTitle">
+      <span class="section-index" aria-hidden="true">02</span>
       <div class="container">
         <div class="section-head">
           <div>
-            <p class="eyebrow" data-reveal><span class="eyebrow-num">02</span> <span class="eyebrow-line"></span> Trabalhos</p>
+            <p class="eyebrow" data-reveal>02 <span class="eyebrow-line"></span> Trabalhos</p>
             <h2 id="projTitle" class="h2" data-reveal="lines">Projetos <em>selecionados</em></h2>
           </div>
         </div>
@@ -236,10 +271,11 @@
 
     <!-- TRAJETÓRIA -->
     <section class="section section-alt" id="trajetoria" aria-labelledby="trajTitle">
+      <span class="section-index" aria-hidden="true">03</span>
       <div class="container">
         <div class="section-head">
           <div>
-            <p class="eyebrow" data-reveal><span class="eyebrow-num">03</span> <span class="eyebrow-line"></span> Experiência</p>
+            <p class="eyebrow" data-reveal>03 <span class="eyebrow-line"></span> Experiência</p>
             <h2 id="trajTitle" class="h2" data-reveal="lines">Por onde <em>passei</em></h2>
           </div>
         </div>
@@ -248,7 +284,7 @@
           <ol class="timeline" id="timeline" aria-label="Experiência profissional">
             <li class="tl-progress" aria-hidden="true"><span id="tlProgress"></span></li>
             <li class="tl-item" data-reveal>
-              <p class="tl-date mono">Abr. 2026 a hoje <span class="tl-now">Atual</span></p>
+              <p class="tl-date mono"><span class="tl-now">Atual</span> Abr. 2026 a hoje</p>
               <h3 class="h3">Cohab Minas</h3>
               <p class="tl-role mono">Design Gráfico · ASCOM, Assessoria de Comunicação Social</p>
               <p>Materiais editoriais e institucionais, apresentações, campanhas internas e ferramentas para a comunicação da companhia, como o projeto REURB.</p>
@@ -280,16 +316,16 @@
           </ol>
 
           <div class="traj-side">
-            <div class="side-card" data-reveal>
-              <h3 class="h3">Formação</h3>
+            <div class="card pad side-card" data-reveal>
+              <h3 class="h3"><span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg></span>Formação</h3>
               <ul class="plain-list">
                 <li><strong>Tecnologia em Design Gráfico</strong><span class="muted">UNOPAR · 2024 a 2025</span></li>
                 <li><strong>Técnico em Informática</strong><span class="muted">Fundação Helena Antipoff · 2023 a 2024</span></li>
                 <li><strong>FIC Organizador de Eventos</strong><span class="muted">PRONATEC · concluído</span></li>
               </ul>
             </div>
-            <div class="side-card" data-reveal>
-              <h3 class="h3">Ferramentas</h3>
+            <div class="card pad side-card" data-reveal>
+              <h3 class="h3"><span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/></svg></span>Áreas e ferramentas</h3>
               <p class="tool-group mono">Design</p>
               <ul class="tool-cloud">
                 <li>Photoshop</li><li>Illustrator</li><li>InDesign</li><li>PowerPoint</li><li>Affinity</li><li>Premiere Pro</li><li>CapCut</li>
@@ -306,13 +342,13 @@
 
     <!-- CONTATO -->
     <section class="section contact" id="contato" aria-labelledby="contactTitle">
-      <div class="contact-bg" aria-hidden="true"><div class="contact-ring"></div><div class="contact-ring r2"></div><div class="contact-ring r3"></div></div>
+      <div class="contact-bg" aria-hidden="true"><div class="contact-ring r1"></div><div class="contact-ring r2"></div><div class="contact-ring r3"></div></div>
       <div class="container contact-inner">
-        <p class="eyebrow" data-reveal><span class="eyebrow-num">04</span> <span class="eyebrow-line"></span> Contato</p>
+        <p class="eyebrow" data-reveal>04 <span class="eyebrow-line"></span> Contato</p>
         <h2 id="contactTitle" class="display display-sm" data-reveal="lines">Vamos <span class="shine">conversar?</span></h2>
         <p class="lead" data-reveal>Tem um projeto ou uma oportunidade? Escreva para mim.</p>
         <div class="contact-actions" data-reveal>
-          <button class="btn btn-mail" id="copyEmail" data-email="davi27.caetano@gmail.com" aria-describedby="copyHint">
+          <button class="btn btn-mail magnetic" id="copyEmail" data-email="davi27.caetano@gmail.com" aria-describedby="copyHint">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 6l9 7 9-7"/></svg>
             <span>davi27.caetano@gmail.com</span>
             <span class="copy-chip mono" id="copyHint" aria-hidden="true">Copiar</span>
