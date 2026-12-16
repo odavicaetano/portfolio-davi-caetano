@@ -185,34 +185,68 @@ function playAnts(btn) {
   if (!body) return;
   sfx.whistle();
   btn.classList.add('is-active');
+  // Conclui a entrada do case antes de medir as posições; sem saltos durante o transporte.
+  for (const el of [dlg, ...body.children]) for (const a of el.getAnimations?.() || []) {
+    if (a.animationName === 'case-in' || a.animationName === 'rise-in') { try { a.finish(); } catch {} }
+  }
 
   // Todo o conteúdo do case vai embora, no tamanho original, inclusive o que está abaixo da tela.
   const els = [...body.querySelectorAll('.case-head .card-kicker, h2, .lead, .case-meta, .case-block h3, .case-block p, .case-block li, .case-aside li, .case-gallery-wrap > .case-block, .case-gallery figure, .case-single, .case-video, .case-palette h3, .case-palette li, .case-links .btn, .case-refs')]
     .filter(el => { const r = el.getBoundingClientRect(); return r.width > 8 && r.height > 8; })
     .filter((el, _, all) => !all.some(o => o !== el && o.contains(el)))
-    .slice(0, 40);
+    .filter(el => {
+      const gallery = el.closest('.case-gallery');
+      if (!gallery) return true;
+      const a = el.getBoundingClientRect(), b = gallery.getBoundingClientRect();
+      // Não transportar cartões que estão fora da janela horizontal do carrossel.
+      return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1;
+    });
   if (!els.length) { btn.classList.remove('is-active'); return; }
 
   if (reducedMotion()) {
     // Sem movimento: os pedaços só somem e voltam.
-    colony = { finish() {} };
+    const saved = els.map(el => ({ el, style: el.getAttribute('style') }));
+    const finish = () => {
+      clearTimeout(showTimer); clearTimeout(endTimer);
+      for (const { el, style } of saved) { if (style === null) el.removeAttribute('style'); else el.setAttribute('style', style); }
+      btn.classList.remove('is-active'); if (colony?.finish === finish) colony = null;
+      dlg.removeEventListener('close', finish);
+    };
     els.forEach(el => { el.style.transition = 'opacity .4s'; el.style.opacity = '0'; });
-    setTimeout(() => els.forEach(el => { el.style.opacity = ''; }), 1400);
-    setTimeout(() => { els.forEach(el => { el.style.transition = ''; }); btn.classList.remove('is-active'); colony = null; sfx.whistleClose(); }, 1900);
+    const showTimer = setTimeout(() => els.forEach(el => { el.style.opacity = ''; }), 1400);
+    const endTimer = setTimeout(() => { finish(); sfx.whistleClose(); }, 1900);
+    colony = { finish, fadeOut: finish };
+    dlg.addEventListener('close', finish, { once: true });
     return;
   }
 
   // Palco: uma tela de desenho sobre a área do case, dentro da janela (camada superior da página).
   const view = shell.getBoundingClientRect();
+  const dr = dlg.getBoundingClientRect();
+  const W = view.width, H = view.height;
+  const layer = document.createElement('div');
+  layer.className = 'ant-carry-layer';
+  layer.setAttribute('aria-hidden', 'true');
+  Object.assign(layer.style, { position: 'absolute', left: `${view.left - dr.left - dlg.clientLeft}px`, top: `${view.top - dr.top - dlg.clientTop}px`, width: `${W}px`, height: `${H}px`, overflow: 'hidden', pointerEvents: 'none', zIndex: '14' });
+  // A barra fixa do case fica acima do palco. Nenhum recorte do carrossel afeta as peças.
+  const toolbar = shell.querySelector('.case-toolbar');
+  layer.style.clipPath = `inset(${toolbar?.getBoundingClientRect().height || 0}px 0 0 0)`;
+  dlg.appendChild(layer);
   const cv = document.createElement('canvas');
   cv.className = 'ant-stage'; cv.setAttribute('aria-hidden', 'true');
-  dlg.appendChild(cv);
-  const base = cv.getBoundingClientRect();
-  const W = view.width, H = view.height;
-  Object.assign(cv.style, { left: `${view.left - base.left}px`, top: `${view.top - base.top}px`, width: `${W}px`, height: `${H}px` });
+  Object.assign(cv.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%' });
+  layer.appendChild(cv);
   const dpr = Math.min(2, devicePixelRatio || 1);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   const g = cv.getContext('2d');
+  if (!g) { layer.remove(); btn.classList.remove('is-active'); return; }
+  // Mantém o scroll horizontal estável enquanto as imagens estão sendo levadas.
+  const galleries = [...new Set(els.map(el => el.closest('.case-gallery')).filter(Boolean))].map(el => {
+    const saved = { el, style: el.getAttribute('style'), left: el.scrollLeft };
+    Object.assign(el.style, { overflowX: 'hidden', scrollSnapType: 'none', scrollBehavior: 'auto', pointerEvents: 'none' });
+    el.scrollLeft = saved.left;
+    return saved;
+  });
   // A página continua rolando: posições presas ao conteúdo; a tela desenha com o deslocamento.
   const scroll0 = shell.scrollTop, scrolled = () => shell.scrollTop - scroll0;
 
@@ -236,8 +270,24 @@ function playAnts(btn) {
 
   // Uma peça = um elemento da página + a formiga que segura por baixo.
   const pieces = els.map(el => {
-    const r = el.getBoundingClientRect();
+    const gallery = el.closest('.case-gallery');
+    const box = gallery && el.querySelector('.img-button');
+    const img = box?.querySelector('img');
+    const r = (box || el).getBoundingClientRect();
     const cx = r.left - view.left + r.width / 2, cy = r.top - view.top + r.height / 2;
+    let carry = null;
+    if (gallery && box && img) {
+      // Cópia visual inteira, fora da máscara e do overflow do carrossel.
+      // O elemento real permanece no DOM, reservando exatamente seu espaço.
+      const br = gallery.getBoundingClientRect(), bs = getComputedStyle(box), is = getComputedStyle(img);
+      const copy = document.createElement('div');
+      Object.assign(copy.style, { position: 'absolute', left: `${r.left - view.left}px`, top: `${r.top - view.top}px`, width: `${r.width}px`, height: `${r.height}px`, boxSizing: 'border-box', overflow: 'hidden', borderRadius: bs.borderRadius, border: bs.border, background: bs.backgroundColor, transformOrigin: '50% 100%', visibility: 'hidden', pointerEvents: 'none', willChange: 'transform' });
+      const image = document.createElement('img');
+      image.alt = ''; image.src = img.currentSrc || img.src;
+      Object.assign(image.style, { display: 'block', width: '100%', height: '100%', maxWidth: 'none', objectFit: is.objectFit, objectPosition: is.objectPosition });
+      copy.appendChild(image); layer.insertBefore(copy, cv);
+      carry = { copy, box, clipL: Math.max(0, br.left - r.left), clipR: Math.max(0, r.right - br.right), visibility: el.style.visibility };
+    }
     // Sempre em frente, sem meia-volta: entra pela lateral mais próxima e sai pela oposta,
     // cada uma numa inclinação diferente (sobe ou desce um pouco no caminho).
     const side = cx < W / 2 ? -1 : 1, face = -side; // face: 1 = andando para a direita
@@ -246,7 +296,7 @@ function playAnts(btn) {
     const spread = Math.min(H * .32, 60 + Math.abs(cx - W / 2) * .5);
     const from = edgePoint(side < 0 ? -pad : W + pad, y0, spread);
     const p = {
-      el, cx, cy, w: r.width, h: r.height, side, face, clear,
+      el, carry, savedStyle: el.getAttribute('style'), cx, cy, w: r.width, h: r.height, side, face, clear,
       phase: 'in', delay: rr(0, 1), wait: 0, lift: 0, rot: 0, spread,
     };
     p.target = gripFrom(p, from);
@@ -255,7 +305,7 @@ function playAnts(btn) {
     p.lead = newAnt(from.x, from.y, a0 + rr(-.35, .35)); // começa um pouco torta e corrige em curva
     return p;
   });
-  els.forEach(el => { el.style.animation = 'none'; el.style.transition = 'none'; el.style.willChange = 'transform'; el.style.transformOrigin = '50% 100%'; });
+  pieces.forEach(({ el, carry }) => { if (!carry) { el.style.animation = 'none'; el.style.transition = 'none'; el.style.willChange = 'transform'; el.style.transformOrigin = '50% 100%'; } });
 
   // Geometria da peça erguida: gira e se desloca em torno da borda de baixo (onde a formiga segura).
   const head = a => ({ x: a.x + Math.cos(a.hd) * 5.5 * a.s, y: a.y + Math.sin(a.hd) * 5.5 * a.s });
@@ -264,6 +314,21 @@ function playAnts(btn) {
     return { dx: (hp.x - p.cx) * p.lift, dy: (hp.y - 2.5 * p.lead.s - bottom) * p.lift, rot: p.rot * p.lift, ox: p.cx, oy: bottom };
   };
   const placePiece = p => {
+    if (p.carry) {
+      const { copy, visibility, clipL, clipR } = p.carry;
+      if (p.lift <= 0) {
+        copy.style.visibility = 'hidden'; p.el.style.visibility = visibility;
+        return;
+      }
+      // Oculta a origem e desenha uma única peça. Recorte lateral é liberado ao erguer
+      // e restaurado ao pousar; nunca deixa pedaços do original para trás.
+      p.el.style.visibility = 'hidden';
+      copy.style.visibility = p.phase === 'away' || (p.phase === 'back' && p.delay > 0) ? 'hidden' : 'visible';
+      const q = pose(p), edge = 1 - p.lift;
+      copy.style.clipPath = `inset(0 ${clipR * edge}px 0 ${clipL * edge}px)`;
+      copy.style.transform = `translate(${q.dx}px, ${q.dy - scrolled()}px) rotate(${q.rot}rad)`;
+      return;
+    }
     if (p.lift <= 0) { p.el.style.transform = ''; return; }
     const q = pose(p);
     p.el.style.transform = `translate(${q.dx}px, ${q.dy}px) rotate(${q.rot}rad)`;
@@ -271,6 +336,7 @@ function playAnts(btn) {
   // Caminhada orgânica: curva suave até o alvo, acelera e freia.
   const walk = (a, tx, ty, dt, t) => {
     const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
+    if (d < 10) { a.x = tx; a.y = ty; a.v = 0; return 0; }
     // ondulação leve no caminho; perto do alvo ela some e a curva fecha, para chegar sem rodar
     const want = Math.atan2(dy, dx) + Math.sin(t * a.wobF + a.wob) * Math.min(.14, d / 900);
     a.hd += angDiff(a.hd, want) * Math.min(1, dt * (2.2 + 160 / Math.max(20, d)));
@@ -290,7 +356,7 @@ function playAnts(btn) {
     const visible = a => a.y > sc - pad && a.y < sc + H + pad;
     for (const p of pieces) {
       const L = p.lead;
-      if (p.delay > 0) { p.delay -= dt; continue; }
+      if (p.delay > 0) { p.delay -= dt; if (p.carry) placePiece(p); continue; }
       if (p.phase === 'in' || p.phase === 'back') {
         // vai até a borda de baixo da peça (ou volta com ela)
         const gp = p.target;
@@ -354,22 +420,36 @@ function playAnts(btn) {
     }
     colony.raf = requestAnimationFrame(frame);
   };
+  let watchdog, fadeTimer;
   const finish = () => {
-    if (!colony) return;
+    if (colony?.finish !== finish) return;
     cancelAnimationFrame(colony.raf);
-    cv.remove();
-    els.forEach(el => { el.style.transform = ''; el.style.transition = ''; el.style.willChange = ''; el.style.transformOrigin = ''; }); // a animação de entrada fica desligada: religar faria o conteúdo piscar
+    clearTimeout(watchdog); clearTimeout(fadeTimer);
+    layer.remove();
+    for (const { el, carry, savedStyle } of pieces) {
+      if (savedStyle === null) el.removeAttribute('style'); else el.setAttribute('style', savedStyle);
+      if (!carry) el.style.animation = 'none'; // evita repetir a entrada ao restaurar
+    }
+    for (const { el, style, left } of galleries) {
+      if (style === null) el.removeAttribute('style'); else el.setAttribute('style', style);
+      el.scrollLeft = left;
+    }
+    dlg.removeEventListener('close', finish);
+    window.removeEventListener('resize', finish);
     btn.classList.remove('is-active'); colony = null;
     if (!fading) sfx.whistleClose();
   };
   // Fechar o case no meio: as formigas somem num fade e tudo volta ao lugar.
   const fadeOut = () => {
     if (fading) return; fading = true;
-    cv.style.transition = 'opacity .3s ease'; cv.style.opacity = '0';
-    setTimeout(finish, 320);
+    layer.style.transition = 'opacity .3s ease'; layer.style.opacity = '0';
+    fadeTimer = setTimeout(finish, 320);
   };
   colony = { raf: requestAnimationFrame(frame), finish, fadeOut };
-  dlg.addEventListener('close', () => colony?.finish?.(), { once: true });
+  // Proteção contra uma animação interrompida por redimensionamento ou aba suspensa.
+  watchdog = setTimeout(finish, 30000);
+  dlg.addEventListener('close', finish, { once: true });
+  window.addEventListener('resize', finish, { once: true });
 }
 
 // Chamado quando o case começa a fechar.
