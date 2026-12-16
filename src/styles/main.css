@@ -1300,8 +1300,28 @@ html.reurb-theme .aurora { opacity: .22; }
 html.reurb-theme .project-card:hover { box-shadow: 0 30px 60px -36px color-mix(in srgb, var(--paint-text) 45%, transparent); }
 html.reurb-theme .eyebrow, html.reurb-theme .card-kicker { font-weight: 700; }
 html.reurb-theme .display { font-weight: 900; letter-spacing: -.02em; }
-/* Linha de telhados: o traço do rótulo vira o zigue-zague do projeto. */
-html.reurb-theme .eyebrow-line, html.reurb-theme .case-block h3::before, html.reurb-theme .refs-title::before { width: 1.5rem; height: 8px; opacity: 1; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M0 7 6 1l6 6' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3C/svg%3E") repeat-x left center / 12px 8px; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M0 7 6 1l6 6' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3C/svg%3E") repeat-x left center / 12px 8px; }
+/* Linha de telhados: os mesmos vértices do traço reto sobem aos poucos.
+   A geometria é interpolável nos dois sentidos, sem troca abrupta de máscara. */
+.eyebrow-line, .case-block h3::before, .refs-title::before {
+  clip-path: polygon(0% 0%, 25% 0%, 50% 0%, 75% 0%, 100% 0%, 100% 100%, 75% 100%, 50% 100%, 25% 100%, 0% 100%);
+  transition: clip-path 1.15s cubic-bezier(.35,.06,.25,1),
+    width 1.15s cubic-bezier(.35,.06,.25,1),
+    height 1.15s cubic-bezier(.35,.06,.25,1),
+    opacity 1.15s ease-in-out;
+}
+html.reurb-theme .eyebrow-line, html.reurb-theme .case-block h3::before, html.reurb-theme .refs-title::before {
+  width: 1.5rem; height: 8px; opacity: 1;
+  clip-path: polygon(0% 78%, 25% 3%, 50% 78%, 75% 3%, 100% 78%, 100% 100%, 75% 25%, 50% 100%, 25% 25%, 0% 100%);
+}
+:root.rb-morph .eyebrow-line, :root.rb-morph .case-block h3::before, :root.rb-morph .refs-title::before {
+  transition-delay: calc(var(--md, 0s) * .45);
+}
+@media (prefers-reduced-motion: reduce) {
+  .eyebrow-line, .case-block h3::before, .refs-title::before,
+  :root.rb-morph .eyebrow-line, :root.rb-morph .case-block h3::before, :root.rb-morph .refs-title::before {
+    transition: none;
+  }
+}
 /* Faixa de cor no alto dos cards, como as faixas que abrem as páginas do livreto. */
 .project-card .card-body::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: linear-gradient(90deg, var(--paint-grad1), var(--paint-grad3) 55%, var(--paint-hover)); transform: scaleX(0); transform-origin: left; transition: transform 1s var(--ease-out) calc(var(--md, 0s) + .3s); pointer-events: none; }
 html.reurb-theme .project-card .card-body::before { transform: scaleX(1); }
