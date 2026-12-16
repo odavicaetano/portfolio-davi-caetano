@@ -1,5 +1,5 @@
 // QR Studio: Pixel Invasion. Independent, temporary arcade layer.
-import {playerSprite, enemySprites, enemySpecs, heartIcon, speakerIcon, powerSpecs, dropSprites} from './qr-arcade-art.js?v=qr-secret-20261216';
+import {playerSprite, enemySprites, enemySpecs, heartIcon, speakerIcon, powerSpecs, dropSprites} from './qr-arcade-art.js?v=tank-entry-20261216';
 import {createQRBoss,layoutQRBoss,advanceQRBoss,hitQRBoss,qrBossPorts,QR_BOSS_DARK,QR_BOSS_LIGHT} from './qr-arcade-boss.js?v=qr-secret-20261216';
 let active=null;
 export function prepareQRArcade(){
@@ -106,7 +106,7 @@ export function startQRArcade(button){
   });
   let W=240,H=360,frame=0,last=0,state='ready',elapsed=0,spawn=0,shot=0,nextBoss=260+Math.floor(Math.random()*180),score=0,kills=0,lives=3,invul=0,level=1,overAt=0;
   let player={x:120,y:300,vx:0,bank:0},keys=new Set(),pointer=null,engineClock=0,lastEnemySound=-10;
-  let finalBoss=null,won=false;const trophyIcon='<svg viewBox="0 0 24 24" width="72" height="72" shape-rendering="crispEdges"><path fill="#d39732" d="M2 4h5V2h10v2h5v8h-5v3h-3v4h5v3H5v-3h5v-4H7v-3H2z"/><path fill="#fff0a1" d="M7 3h10v8h-2v3H9v-3H7zM3 5h3v5H3zM18 5h3v5h-3z"/></svg>';let weapon='normal',powers=[],shield=0,shieldReserve=0,shieldFade=0,masterTime=0,masterFade=0,lastMaster=-60,lastDrop=-10,menuTarget=null,secretArmed=false,dragId=null,dragOffset=null;
+  let lastTank=-20;let finalBoss=null,won=false;const trophyIcon='<svg viewBox="0 0 24 24" width="72" height="72" shape-rendering="crispEdges"><path fill="#d39732" d="M2 4h5V2h10v2h5v8h-5v3h-3v4h5v3H5v-3h5v-4H7v-3H2z"/><path fill="#fff0a1" d="M7 3h10v8h-2v3H9v-3H7zM3 5h3v5H3zM18 5h3v5h-3z"/></svg>';let weapon='normal',powers=[],shield=0,shieldReserve=0,shieldFade=0,masterTime=0,masterFade=0,lastMaster=-60,lastDrop=-10,menuTarget=null,secretArmed=false,dragId=null,dragOffset=null;
   const enemies=[],bullets=[],hostile=[],particles=[],explosions=[],drops=[],stars=Array.from({length:mobile?32:58},()=>({x:Math.random(),y:Math.random(),v:rand(.035,.16),size:Math.random()<.15?2:1}));
   // Mesma nave desde o primeiro quadro; corpo, inclinação e propulsor separados.
   const sprite=playerSprite(), enemyArt=enemySprites(), dropArt=dropSprites();
@@ -127,7 +127,7 @@ export function startQRArcade(button){
   }
   function reset(secret=false){
     if(won||state==='over'||state==='ready')startMusic();won=false;finalBoss=null;message.classList.remove('qr-victory');startButton.innerHTML='JOGAR';startButton.setAttribute('aria-label','Jogar');title.textContent='PIXEL INVASION';desc.textContent=mobile?'Arraste a nave para desviar. Disparo automático.':'Setas ou WASD para mover. Espaço para atirar.';secretArmed=false;const oldParticles=secret?particles.slice():[],oldX=player.x,oldY=player.y;
-    score=kills=elapsed=spawn=shot=0;nextBoss=300;lastEnemySound=-10;lastDrop=-10;weapon='normal';powers=[];shield=0;shieldReserve=0;shieldFade=0;masterTime=0;masterFade=0;lastMaster=-60;lives=3;level=1;invul=1;player.x=secret?oldX:W/2;player.y=secret?oldY:H-30;player.vx=0;player.bank=0;
+    score=kills=elapsed=spawn=shot=0;nextBoss=450;lastTank=-20;lastEnemySound=-10;lastDrop=-10;weapon='normal';powers=[];shield=0;shieldReserve=0;shieldFade=0;masterTime=0;masterFade=0;lastMaster=-60;lives=3;level=1;invul=1;player.x=secret?oldX:W/2;player.y=secret?oldY:H-30;player.vx=0;player.bank=0;
     enemies.length=bullets.length=hostile.length=particles.length=explosions.length=drops.length=0;keys.clear();if(!secret){pointer=null;dragId=null;dragOffset=null;}state='playing';message.hidden=true;particles.push(...oldParticles);updateHUD();canvas.focus({preventScroll:true});
     beep(330,660,.22,.09,'triangle');
   }
@@ -248,18 +248,18 @@ export function startQRArcade(button){
       }
     }
     if(!finalBoss&&spawn<=0&&enemies.length<(mobile?13:24)){
-      const bossPresent=enemies.some(e=>e.kind===5);
+      const bossPresent=enemies.some(e=>e.kind===3||e.kind===5);const tankAllowed=!bossPresent&&elapsed-lastTank>=12;
       let kind;
-      if(score>=nextBoss&&!bossPresent&&!enemies.some(e=>e.kind===3&&!e.mini)){kind=5;nextBoss=score+450+Math.floor(Math.random()*250);beep(175,350,.45,.12,'square')}
+      if(score>=nextBoss&&tankAllowed){kind=5;nextBoss=score+650+Math.floor(Math.random()*350);beep(175,350,.45,.12,'square')}
       else {
         const chance=Math.random(),tier=Math.min(1,(elapsed/45+score/400));
         kind=chance<.40-tier*.10?0:chance<.59?1:chance<.83?2:chance<.91?3:4;
-        if(kind===3&&enemies.filter(e=>e.kind===3||e.kind===5).length>=2)kind=2;
+        if(kind===3&&!tankAllowed)kind=2;
       }
-      const mini=kind===3&&(enemies.some(e=>e.kind===3||e.kind===5)||Math.random()<.72);
+      const mini=kind===3&&Math.random()<.80;if(kind===3||kind===5)lastTank=elapsed;
       const spec=mini?{...enemySpecs[kind],size:22,hp:2,points:20,speed:29,rate:2.0,spread:1}:enemySpecs[kind],radius=spec.size/2;
-      enemies.push({x:rand(radius+3,W-radius-3),y:radius+2,base:rand(0,6.28),age:0,kind,mini,spec,hp:spec.hp,v:spec.speed+Math.min(level,10)*1.8,fire:rand(.6,1.7),angle:0,hit:0});
-      spawn=Math.max(.43,1.22-level*.065);
+      enemies.push({x:rand(radius+3,W-radius-3),y:-radius-3,base:rand(0,6.28),age:0,kind,mini,spec,hp:spec.hp,v:spec.speed+Math.min(level,10)*1.8,fire:rand(.6,1.7),angle:0,hit:0});
+      spawn=Math.max(.65,1.35-level*.045);
     }
     for(let i=enemies.length-1;i>=0;i--){
       const e=enemies[i],spec=e.spec,radius=spec.size/2;
@@ -273,7 +273,7 @@ export function startQRArcade(button){
       if(e.y>H+radius){enemies.splice(i,1);continue}
       if(Math.abs(e.x-player.x)<radius+9&&Math.abs(e.y-player.y)<radius+10){if(e.kind!==5)enemies.splice(i,1);lose();continue}
       e.fire-=dt;
-      if(e.fire<=0&&e.y>24&&e.y<player.y-18&&hostile.length<(mobile?32:56)){
+      if(e.fire<=0&&e.y>Math.max(24,radius+4)&&e.y<player.y-18&&hostile.length<(mobile?32:56)){
         const count=spec.spread,aimX=clamp((player.x-e.x)*.32,-45,45);
         for(let n=0;n<count&&hostile.length<(mobile?32:56);n++){
           hostile.push({x:e.x+(n-(count-1)/2)*3,y:e.y+radius*.65,vx:aimX+(n-(count-1)/2)*23,vy:64+Math.min(level,10)*3.5+(e.kind===2?17:0)});
