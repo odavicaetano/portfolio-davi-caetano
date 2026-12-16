@@ -17,8 +17,8 @@ export default {
     },
     "construcao": {
       "full": "assets/images/minas-em-fragmentos/construcao.jpg",
-      "w": 1484,
-      "h": 836,
+      "w": 1920,
+      "h": 1080,
       "thumb": "assets/images/minas-em-fragmentos/construcao-thumb",
       "pos": "center"
     },
