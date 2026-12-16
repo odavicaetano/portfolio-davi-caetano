@@ -65,7 +65,8 @@ a { color: inherit; }
 button { font: inherit; color: inherit; }
 svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 ::selection { background: var(--accent); color: #fff; }
-:focus-visible { outline: 2px solid var(--neon); outline-offset: 3px; border-radius: 6px; }
+/* O contorno de foco acompanha o arredondamento de cada elemento (botões redondos continuam redondos). */
+:focus-visible { outline: 2px solid var(--neon); outline-offset: 3px; }
 [hidden] { display: none !important; }
 p { margin: 0 0 1em; }
 p:last-child { margin-bottom: 0; }
@@ -936,4 +937,16 @@ dialog { color: var(--text); }
 }
 @media (prefers-reduced-motion: reduce) {
   .case-dialog[open] .case-egg, .case-egg-helm.is-blowing svg, .case-egg-ant:hover .ant-legs { animation: none; }
+}
+
+/* ---------- Toque no celular ----------
+   O Android desenha um retângulo azul sobre o que é tocado, ignorando o arredondamento.
+   Ele fica desligado em todo o site; cada controle dá o próprio retorno, com o formato dele. */
+html { -webkit-tap-highlight-color: transparent; }
+.icon-btn:active, .case-egg:active { transform: scale(.92); background-color: rgba(255, 255, 255, .08); }
+.case-close:active { transform: scale(.92) rotate(90deg); }
+.ref-group summary:active, .refs-head:active { background: rgba(255, 255, 255, .045); }
+@media (hover: none) {
+  /* Sem mouse, o "hover" fica preso depois do toque: nada gira nem cresce sozinho. */
+  .icon-btn:hover, .case-close:hover, .case-egg:hover { transform: none; }
 }
