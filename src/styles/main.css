@@ -936,14 +936,34 @@ dialog { color: var(--text); }
 /* Um brilho único ao abrir o case, para a pessoa notar que tem algo ali. */
 .case-dialog[open] .case-egg { animation: egg-hint 1.6s var(--ease-out) .9s 1 both; }
 @keyframes egg-hint { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--paint-glow) 0%, transparent); } 35% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--paint-glow) 18%, transparent); } }
-.case-egg-ant svg { width: 30px; height: 30px; }
+/* A cortadeira reage ao toque: prepara o passo, avança na direção da cabeça
+   e desacelera no centro. As pernas alternam sem deformar o vetor original. */
+.case-egg-ant svg { width: 30px; height: 30px; transform-origin: 50% 50%; }
 .ant-leg { transform-box: view-box; }
-.case-egg-ant:hover .ant-leg, .case-egg-ant.is-active .ant-leg { animation: ant-leg .34s ease-in-out infinite; }
-.case-egg-ant:hover .ant-leg-b, .case-egg-ant.is-active .ant-leg-b { animation-delay: -.17s; }
-.case-egg-ant:hover .ant-art, .case-egg-ant.is-active .ant-art { animation: ant-bob .17s ease-in-out infinite alternate; }
-@keyframes ant-leg { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
-@keyframes ant-bob { to { transform: translateY(-.35px); } }
-.case-egg-ant.is-active { color: var(--neon); border-color: color-mix(in srgb, var(--paint-glow) 50%, transparent); pointer-events: none; }
+.ant-art { transform-box: view-box; transform-origin: 50% 50%; }
+@media (hover: hover) and (pointer: fine) {
+  .case-egg-ant:hover:not(.is-active) .ant-leg { animation: ant-leg .48s ease-in-out infinite; }
+  .case-egg-ant:hover:not(.is-active) .ant-leg-b { animation-delay: -.24s; }
+}
+.case-egg-ant.is-active svg { animation: ant-call .86s cubic-bezier(.2,.65,.3,1) both; }
+.case-egg-ant.is-active .ant-leg { animation: ant-leg .44s ease-in-out infinite; }
+.case-egg-ant.is-active .ant-leg-b { animation-delay: -.22s; }
+.case-egg-ant.is-active .ant-art { animation: ant-bob .44s ease-in-out infinite; }
+@keyframes ant-leg { 0%, 100% { transform: rotate(-11deg); } 50% { transform: rotate(12deg); } }
+@keyframes ant-bob { 0%, 50%, 100% { transform: translateY(0); } 25%, 75% { transform: translateY(-.45px); } }
+@keyframes ant-call {
+  0% { transform: translateX(0) rotate(0); }
+  17% { transform: translateX(1.3px) rotate(3deg); }
+  48% { transform: translateX(-4px) rotate(-4deg); }
+  76% { transform: translateX(-1px) rotate(1deg); }
+  100% { transform: translateX(0) rotate(0); }
+}
+.case-dialog[open] .case-egg-ant.is-active { color: var(--neon); border-color: color-mix(in srgb, var(--paint-glow) 50%, transparent); pointer-events: none; animation: ant-call-glow .86s ease-out both; }
+@keyframes ant-call-glow {
+  0% { box-shadow: 0 0 0 0 transparent; }
+  40% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--paint-glow) 15%, transparent); }
+  100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--paint-glow) 8%, transparent); }
+}
 .case-egg-helm.is-blowing svg { animation: helm-spin 1.6s var(--ease-out); }
 .case-egg-helm.is-blowing { color: var(--neon); border-color: color-mix(in srgb, var(--paint-glow) 50%, transparent); box-shadow: 0 0 0 8px color-mix(in srgb, var(--paint-glow) 7%, transparent), 0 0 26px color-mix(in srgb, var(--paint-glow) 25%, transparent); }
 @keyframes helm-spin { 0% { transform: rotate(0); } 70% { transform: rotate(400deg); } 100% { transform: rotate(360deg); } }
@@ -952,9 +972,10 @@ dialog { color: var(--text); }
 @media (max-width: 760px) {
   .case-egg { width: 40px; height: 40px; }
   .case-egg svg { width: 22px; height: 22px; }
+  .case-egg-ant svg { width: 26px; height: 26px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .case-dialog[open] .case-egg, .case-egg-helm.is-blowing svg, .case-egg-ant .ant-leg, .case-egg-ant .ant-art { animation: none !important; }
+  .case-dialog[open] .case-egg, .case-egg-helm.is-blowing svg, .case-egg-ant .ant-leg, .case-egg-ant .ant-art, .case-egg-ant.is-active svg { animation: none !important; }
 }
 
 /* ---------- Toque no celular ----------
