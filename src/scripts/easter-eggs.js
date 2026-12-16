@@ -404,7 +404,7 @@ function playTypography(groups, surface) {
     stage.setAttribute('popover','manual');
     try { stage.showPopover(); } catch { stage.remove(); return {end:0,cleanup:()=>{}}; }
   }
-  const fragment = document.createDocumentFragment(), jobs = [], colorTracks = new Map();
+  const fragment = document.createDocumentFragment(), jobs = [], colorTracks = new Map(), graphicTracks = new Map();
   // Cada cópia permanece na sua posição medida: a antiga na linha antiga,
   // a nova na linha nova. Nunca se interpolam palavras entre linhas distintas.
   for (const g of groups) {
@@ -449,6 +449,12 @@ function playTypography(groups, surface) {
   let end=0;
   for(let k=0;k<jobs.length;k++){
     const {g,u,old,next,at,outEnd}=jobs[k];
+    const graphicLabel=g.parent.closest('.eyebrow, .case-block h3, .refs-title, .refs-head');
+    if(graphicLabel && (!graphicLabel.matches('.eyebrow') || graphicLabel.querySelector('.eyebrow-line'))){
+      let entries=graphicTracks.get(g);
+      if(!entries){entries=[];graphicTracks.set(g,entries);}
+      entries.push({u,old,next});
+    }
     [old,next].forEach((el,j)=>{
       const r=j===0?u.from:u.to;
       el.style.left=(r.left+offsets[k][j].x)+'px';
@@ -476,15 +482,40 @@ function playTypography(groups, surface) {
     g.node.before(marker); marker.append(g.node);
     hidden.push({marker,node:g.node});
   }
+  // Os rótulos ao lado do grafismo mantêm sua largura em fluxo normal. A cópia
+  // tipográfica acompanha o deslocamento real da linha durante toda a transição.
+  // Mede somente esses rótulos, não todos os textos do case.
+  const graphicMotion=[];
+  for(const [g,entries] of graphicTracks){
+    const first=entries[0].u;
+    const initial=waveRect(g.node,first.start,first.end,true);
+    if(initial)graphicMotion.push({g,entries,initial,x:null,y:null});
+  }
   let done=false,timer,colorFrame=0;
   function syncInk() {
     // Lê a cor efetivamente interpolada pelo CSS, não a cor congelada no
     // instante da troca de classe. A última imagem coincide com o texto real.
     const colors = [...colorTracks].map(([el,track])=>[track,getComputedStyle(el).color]);
+    const positions=graphicMotion.map(m=>{
+      const u=m.entries[0].u;
+      const r=waveRect(m.g.node,u.start,u.end,true);
+      return r?{m,x:r.left-m.initial.left,y:r.top-m.initial.top,nx:r.left-u.to.left,ny:r.top-u.to.top}:null;
+    });
     for (const [track,color] of colors) {
       if (color !== track.color) {
         track.layer.style.color=color;
         track.color=color;
+      }
+    }
+    for(const pos of positions){
+      if(!pos)continue;
+      const {m,x,y,nx,ny}=pos;
+      const key=[x,y,nx,ny].map(v=>v.toFixed(2)).join(',');
+      if(key===m.key)continue;
+      m.key=key;
+      for(const {old,next} of m.entries){
+        old.style.translate=`${x}px ${y}px`;
+        next.style.translate=`${nx}px ${ny}px`;
       }
     }
   }
@@ -510,7 +541,7 @@ function playTypography(groups, surface) {
   window.addEventListener('resize',cleanup,{once:true});
   surface?.addEventListener('close',cleanup,{once:true});
   // Aguarda também o assentamento das caixas antes de devolver a tinta real.
-  end=Math.max(end,1650);
+  end=Math.max(end,1650,graphicMotion.length?2100:0);
   followInk();
   timer=setTimeout(cleanup,end+35);
   return {end,cleanup};
