@@ -5,7 +5,8 @@
 //               original, para fora da tela. Depois traz tudo de volta.
 //   'apito'     RMS Titanic: o timão gira e toca a gravação do apito usada no museu virtual.
 // Nada aqui altera o conteúdo: só transformações temporárias, desfeitas no fim.
-import { startQRArcade, stopQRArcade } from './qr-arcade.js?v=monocromatico-20s-20261216';
+import { startQRArcade, stopQRArcade, prepareQRArcade } from './qr-arcade.js?v=pixel-refinado-20261216';
+import { shipIcon } from './qr-arcade-art.js?v=pixel-20261216';
 import { drawAnt } from './ant-art.js';
 import portraitMidi from '../data/portrait-midi.js';
 import { ANT_ICON, walkAnt } from './ant-icon.js?v=reurb-20261216';
@@ -715,7 +716,7 @@ export const eggButton = egg => (egg === 'reurb' && loadReurbFonts(), egg === 'r
   : egg === 'formigas'
   ? `<button class="case-egg case-egg-ant" type="button" data-egg="formigas" aria-label="Chamar as formigas" title="Chamar as formigas">${ANT_ICON}</button>`
   : egg === 'qr-arcade'
-    ? `<button class="case-egg case-egg-ship" type="button" data-egg="qr-arcade" aria-pressed="false" aria-label="Jogar Pixel Invasion" title="Jogar Pixel Invasion"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M10 2h4v3h2v5h3v3h3v6h-5v-2h-2v4h-6v-4H7v2H2v-6h3v-3h3V5h2z"/><path d="M11 6h2v6h-2zM4 14h3v2H4zm13 0h3v2h-3z" fill="var(--paint-bg)"/><path d="M9 22h2v2H9zm4 0h2v2h-2z" fill="#40d977"/></svg></button>`
+    ? (prepareQRArcade(), `<button class="case-egg case-egg-ship" type="button" data-egg="qr-arcade" aria-pressed="false" aria-label="Jogar Pixel Invasion" title="Jogar Pixel Invasion">${shipIcon}</button>`)
   : egg === 'apito'
     ? `<button class="case-egg case-egg-helm" type="button" data-egg="apito" aria-label="Tocar o apito do navio" title="Tocar o apito do navio">${HELM_ICON}</button>`
     : '';
