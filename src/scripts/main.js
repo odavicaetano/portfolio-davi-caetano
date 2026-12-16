@@ -1,7 +1,7 @@
 import { projects, categories, statusLabel } from '../data/projects.js?v=reurb-20261216c';
 import media from '../data/media.js?v=partitura-20261216';
 import { openLightbox } from './lightbox.js';
-import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=reurb-tipografia-multilinha-20261216';
+import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=reurb-tipografia-integrada-20261216';
 
 import { initReurbSkyline } from './reurb-skyline.js?v=casas-20261216';
 
