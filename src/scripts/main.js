@@ -413,7 +413,7 @@ function closeCase() {
   closing = true;
   stopEasterEggs(); // formigas no meio do caminho somem num fade
   caseDlg.classList.add('is-closing');
-  setTimeout(() => { caseDlg.close(); caseDlg.classList.remove('is-closing'); closing = false; }, 360);
+  setTimeout(() => { caseDlg.close(); caseDlg.classList.remove('is-closing'); closing = false; }, 580);
 }
 caseDlg.addEventListener('cancel', e => { e.preventDefault(); closeCase(); });
 caseDlg.addEventListener('close', () => {

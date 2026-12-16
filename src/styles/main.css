@@ -596,10 +596,11 @@ dialog { color: var(--text); }
 .case-dialog::backdrop { background: rgba(5, 13, 16, .8); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .case-dialog[open] { animation: case-in .7s var(--ease-out); }
 .case-dialog[open]::backdrop { animation: backdrop-in .5s ease; }
-.case-dialog.is-closing { animation: case-out .38s var(--ease-in-out) forwards; }
-.case-dialog.is-closing::backdrop { animation: backdrop-out .38s ease forwards; }
+.case-dialog.is-closing { animation: case-out .6s cubic-bezier(.33, 0, .2, 1) forwards; }
+.case-dialog.is-closing::backdrop { animation: backdrop-out .6s cubic-bezier(.33, 0, .2, 1) forwards; }
 @keyframes case-in { from { opacity: 0; transform: translateY(40px) scale(.97); } }
-@keyframes case-out { to { opacity: 0; transform: translateY(24px) scale(.98); } }
+/* Fechar: o case desce pouco, encolhe de leve e some devagar, junto com o fundo */
+@keyframes case-out { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(14px) scale(.985); } }
 @keyframes backdrop-in { from { opacity: 0; } }
 @keyframes backdrop-out { to { opacity: 0; } }
 .case-shell { position: relative; max-height: calc(100dvh - 1.5rem); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
