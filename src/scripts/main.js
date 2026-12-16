@@ -1,6 +1,7 @@
 import { projects, categories, statusLabel } from '../data/projects.js';
 import media from '../data/media.js';
 import { openLightbox } from './lightbox.js';
+import { eggButton, bindEasterEggs } from './easter-eggs.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -231,6 +232,7 @@ document.addEventListener('click', e => {
 /* ---------- Case (rota #/projeto/<id>) ---------- */
 const caseDlg = $('#caseDialog');
 const caseContent = $('#caseContent');
+bindEasterEggs(caseContent);
 const sectionTitles = { contexto: 'Apresentação', conceito: 'Conceito', desafio: 'Desafio', papel: 'Meu papel', processo: 'Processo', entregas: 'Entregas', resultados: 'Resultados' };
 let lastFocus = null;
 
@@ -261,7 +263,8 @@ function caseHtml(p) {
   // O case abre direto no conteúdo; a capa fica na galeria, aberta no visualizador.
   return `
     <div class="case-body">
-      <header class="case-head">
+      <header class="case-head${p.egg ? ' has-egg' : ''}">
+        ${eggButton(p.egg)}
         <p class="card-kicker">${esc(p.kicker)}</p>
         <h2 id="caseTitle">${esc(p.title)}</h2>
         <p class="case-meta"><span class="case-status case-status-${p.status}">${statusLabel[p.status]}</span>${p.period ? `<span>${esc(p.period)}</span>` : ''}</p>

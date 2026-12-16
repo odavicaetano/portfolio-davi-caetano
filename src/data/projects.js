@@ -21,6 +21,7 @@
 //   links       [{label, href, kind: 'live' | 'code' | 'source' | 'behance'}]
 //               'behance' aparece no card; href vazio mostra o botão como "em breve".
 //               internal: true abre na mesma aba (páginas hospedadas neste portfólio)
+//   egg         'formigas' | 'apito': botão redondo de brincadeira no case (opcional)
 //   video       {src, light?, poster, caption} animação do case, roda sozinha e muda em repetição (opcional)
 //   palette     [[nome, hex], ...] paleta exibida no case (opcional)
 //   sources     de onde vem cada informação (para conferência)
@@ -236,6 +237,7 @@ export const projects = [
   },
   {
     id: 'titanic',
+    egg: 'apito', // brincadeira escondida no case (src/scripts/easter-eggs.js)
     title: 'RMS Titanic 1912: museu virtual 3D',
     kicker: 'Projeto autoral · Experiência 3D',
     categories: ['3d', 'digital'],
@@ -400,6 +402,7 @@ export const projects = [
   },
   {
     id: 'formigueiro',
+    egg: 'formigas', // brincadeira escondida no case (src/scripts/easter-eggs.js)
     title: 'Meu, Formigueiro: uma colônia de saúvas no navegador',
     kicker: 'Projeto autoral · Jogo web',
     categories: ['3d', 'digital'],
