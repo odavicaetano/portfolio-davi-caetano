@@ -3,6 +3,10 @@ import media from '../data/media.js?v=partitura-20261216';
 import { openLightbox } from './lightbox.js';
 import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=notas-20261216';
 
+import { initReurbSkyline } from './reurb-skyline.js?v=20261216';
+
+initReurbSkyline();
+
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -753,7 +757,7 @@ const afterLoad = fn => {
 };
 if (webglOk()) {
   afterLoad(() => whenVisible(hero3D, () => import('./viewer-glasses.js?v=reurb-20261216c').then(mod => mod.init(hero3D)).catch(showFallback), '0px'));
-  whenVisible(statue, () => import('./viewer-statue.js?v=reurb-pontos-brancos-20261216').then(mod => mod.init(statue)).catch(() => {
+  whenVisible(statue, () => import('./viewer-statue.js?v=reurb-casas-20261216').then(mod => mod.init(statue)).catch(() => {
     $('#statueLoaderText').textContent = 'Não foi possível carregar o modelo 3D neste navegador.';
   }));
 } else {
