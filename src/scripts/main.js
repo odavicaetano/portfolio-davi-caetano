@@ -299,12 +299,14 @@ function setupPaletteWheel(root) {
   const ring = $('.pal-ring', wheel), items = [...ring.children], n = items.length, step = 360 / n, now = $('.pal-now', root);
   let rot = 0, vel = 0, drag = null, raf = 0, target = 0, idle = !reducedMotion, moved = false, front = -1, last = performance.now();
   const layout = () => {
-    const w = items[0].offsetWidth, r = Math.round(w / 2 / Math.tan(Math.PI / n) * 1.14);
-    wheel.style.setProperty('--r', `${r}px`);
+    // Raio pela largura do case: o anel vai quase de um canto a outro; a perspectiva acompanha o raio.
+    const w = items[0].offsetWidth, r = Math.round(Math.max(w / 2 / Math.tan(Math.PI / n) * 1.05, wheel.clientWidth * .6));
+    // Com perspectiva de 2,6 raios, as laterais do anel chegam a ~43% da largura para cada lado.
+    wheel.style.setProperty('--r', `${r}px`); wheel.style.perspective = `${Math.round(r * 2.6)}px`;
     items.forEach((li, i) => { li.style.transform = `rotateY(${i * step}deg) translateZ(${r}px)`; });
   };
   const render = () => {
-    ring.style.transform = `translateZ(calc(var(--r) * -1)) rotateX(-7deg) rotateY(${-rot}deg)`;
+    ring.style.transform = `translateZ(calc(var(--r) * -1)) rotateX(-4.5deg) rotateY(${-rot}deg)`;
     let best = 0, bestA = 999;
     items.forEach((li, i) => {
       const a = ((i * step - rot) % 360 + 540) % 360 - 180, k = (Math.cos(a * Math.PI / 180) + 1) / 2;
@@ -449,7 +451,7 @@ function setupGalleryRows(root) {
       const atStart = g.scrollLeft <= 2, atEnd = g.scrollLeft >= max;
       row.classList.toggle('has-left', !atStart);
       row.classList.toggle('has-right', !atEnd && max > 0);
-      btns[0].hidden = atStart; btns[1].hidden = atEnd || max <= 0;
+      btns[0].classList.toggle('is-off', atStart); btns[1].classList.toggle('is-off', atEnd || max <= 0);
     };
     g.addEventListener('scroll', update, { passive: true });
     new ResizeObserver(update).observe(g);
