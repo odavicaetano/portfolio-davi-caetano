@@ -1,5 +1,5 @@
 // QR Studio: Pixel Invasion. Independent, temporary arcade layer.
-import {playerSprite, enemySprites, enemySpecs, heartIcon, speakerIcon, powerSpecs, dropSprites} from './qr-arcade-art.js?v=combo-finale-20261216';
+import {playerSprite, enemySprites, enemySpecs, heartIcon, speakerIcon, powerSpecs, dropSprites} from './qr-arcade-art.js?v=cinematic-20261216';
 import {createQRBoss,layoutQRBoss,advanceQRBoss,hitQRBoss,qrBossPorts,QR_BOSS_DARK,QR_BOSS_LIGHT} from './qr-arcade-boss.js?v=combo-finale-20261216';
 let active=null;
 export function prepareQRArcade(){
@@ -240,7 +240,7 @@ export function startQRArcade(button){
   }
   function winFinal(){finishMusic();shield=shieldReserve=shieldFade=masterTime=masterFade=0;player.x=W/2;player.y=H-35;message.classList.add('qr-victory');finalBoss=null;enemies.length=hostile.length=bullets.length=drops.length=0;won=true;state='ready';secretArmed=false;pointer=null;dragId=null;dragOffset=null;keys.clear();menuTarget=null;title.textContent='PARABÉNS!';desc.textContent='VOCÊ CONCLUIU O DESAFIO!';startButton.innerHTML=trophyIcon;startButton.setAttribute('aria-label','Troféu');message.hidden=false;milestone();boom(true);}
   function tick(dt){
-    if(state==='intro'){introTime+=dt;const t=clamp((introTime-.65)/1.7,0,1);player.x=W/2;player.y=H-30+(H+45-(H-30))*Math.pow(1-t,3)-Math.sin(t*Math.PI)*38;if(introTime>=2.5){state='ready';player.y=H-30;startButton.disabled=false;}return;}
+    if(state==='intro'){introTime+=dt;const t=clamp((introTime-.65)/1.7,0,1);player.x=W/2;player.y=H-30+(H+45-(H-30))*Math.pow(1-t,3)-Math.sin(t*Math.PI)*38;if(introTime>=2.5){state='ready';player.y=H-30;startButton.disabled=false;overlay.classList.remove('qr-cinematic');}return;}
     if(state==='ending'){endingTime+=dt;if(endingTime>2.5)close();return;}
     if(state==='over'){overAt+=dt;if(overAt>5)close();return}
     if(state!=='playing'&&state!=='ready')return;
@@ -400,7 +400,7 @@ export function startQRArcade(button){
       if(im&&im.width>0&&im.height>0){ctx.save();if(d.type==='master'&&!quiet)ctx.globalAlpha=.45+.55*(.5+.5*Math.sin(elapsed*12));ctx.drawImage(im,Math.round(d.x-w/2),Math.round(y-8),w,16);ctx.restore();}
     }
     for(const b of hostile){if(b.tank){rect(b.x-2,b.y-1,5,3,'#b16aff');rect(b.x-1,b.y-2,3,5,'#b16aff');rect(b.x,b.y,2,2,'#f0d5ff');}else{rect(b.x-1,b.y,3,5,'#ff626e');rect(b.x,b.y,1,3,'#ffd0c7');}}
-    if(state!=='over'&&(masterTime>0||!(invul>0&&!quiet&&Math.floor(invul*8)%2))){
+    if(state!=='over'&&state!=='ending'&&(masterTime>0||!(invul>0&&!quiet&&Math.floor(invul*8)%2))){
       if(shieldReserve){ctx.save();ctx.strokeStyle='#82d9ff';ctx.globalAlpha=.65;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(player.x,player.y,28,0,Math.PI*2);ctx.stroke();ctx.restore();}if(shieldFade>0){ctx.save();ctx.globalAlpha=shieldFade;ctx.fillStyle='rgba(65,173,255,.17)';ctx.beginPath();ctx.arc(player.x,player.y,24,0,Math.PI*2);ctx.fill();if(shield>0){ctx.strokeStyle='#82d9ff';ctx.lineWidth=1.8;ctx.lineCap='round';const half=Math.PI*shield/8;ctx.beginPath();ctx.arc(player.x,player.y,24,-Math.PI/2-half,-Math.PI/2+half);ctx.stroke();}ctx.restore();}if(masterFade>0){ctx.save();ctx.globalAlpha=masterFade;ctx.fillStyle='rgba(255,205,70,.17)';ctx.beginPath();ctx.arc(player.x,player.y,27,0,Math.PI*2);ctx.fill();if(masterTime>0){ctx.strokeStyle='#ffe28a';ctx.lineWidth=2;ctx.lineCap='round';const half=Math.PI*masterTime/6;ctx.beginPath();ctx.arc(player.x,player.y,27,-Math.PI/2-half,-Math.PI/2+half);ctx.stroke();}ctx.restore();}drawPlayer();
     }
     for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;if(state==='ending'){p.vy+=dt*24;ctx.save();ctx.globalAlpha=Math.min(1,p.life);rect(p.x,p.y,p.size,p.size,p.color);ctx.restore();}else rect(p.x,p.y,p.size,p.size,p.color)}
