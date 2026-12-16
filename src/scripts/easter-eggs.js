@@ -73,8 +73,23 @@ function setTheme(next, btn) {
   else { setTimeout(apply, delay); setTimeout(meta, quiet ? 0 : dur * .6); }
 }
 const toggleMinasPalette = btn => setTheme(minasActive() ? '' : 'minas', btn);
+// Campainha enviada para o REURB: toca diretamente no gesto do visitante.
+let reurbDoorbell;
+function ringReurbDoorbell() {
+  try {
+    if (!reurbDoorbell) {
+      reurbDoorbell = new Audio(new URL('../../assets/audio/reurb-doorbell.mp3', import.meta.url).href);
+      reurbDoorbell.preload = 'auto';
+      reurbDoorbell.volume = .8;
+    }
+    reurbDoorbell.pause();
+    reurbDoorbell.currentTime = 0;
+    reurbDoorbell.play().catch(() => {});
+  } catch {}
+}
 const toggleReurb = btn => {
   if (themeBusy) return;
+  ringReurbDoorbell();
   const on = !reurbActive();
   buildHouse(btn, on ? ['#C14423', '#E99B25', '#474170', '#972A27', '#C65B0E', '#EC2F06'] : ['#75C6BB', '#3E8C8F', '#A9DCD4', '#5FAFA5']);
   setTheme(on ? 'reurb' : '', btn);
