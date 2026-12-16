@@ -266,9 +266,10 @@ function buttonLayoutMorph(controls, change) {
 const WAVE_FONT_PROPS = ['fontFamily','fontWeight','fontSize','fontStyle','fontStretch',
   'lineHeight','letterSpacing','wordSpacing','textTransform','fontFeatureSettings',
   'fontVariationSettings','fontKerning','direction'];
-function waveRect(node, start, end) {
+function waveRect(node, start, end, singleLine = false) {
   const range = document.createRange();
   range.setStart(node, start); range.setEnd(node, end);
+  if (singleLine && range.getClientRects().length !== 1) return null;
   const r = range.getBoundingClientRect();
   return r.width && r.height ? r : null;
 }
@@ -289,6 +290,9 @@ function collectTypography(texts, surface) {
   const priority = el => el.matches('h1,h2,h3,h4,h5,h6') ? 2 : el.matches(BUTTON_UNITS) ? 1 : 0;
   for (const [el,t] of [...texts].sort((a,b)=>priority(b[0])-priority(a[0]))) {
     if (surface && !surface.contains(el)) continue;
+    // Links com legenda auxiliar (ex.: Behance) mantêm o texto no próprio botão.
+    // A expansão FLIP continua, mas nenhuma cópia solta pode ultrapassar sua borda.
+    if (el.closest('.case-links') && (el.matches(BUTTON_UNITS) || el.closest(BUTTON_UNITS))) continue;
     const fine = !!priority(el);
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
@@ -313,7 +317,7 @@ function collectTypography(texts, surface) {
           : [m[0]];
         let start = m.index;
         for (const value of parts) {
-          const end = start + value.length, rect = waveRect(node,start,end);
+          const end = start + value.length, rect = waveRect(node,start,end,true);
           if (rect) units.push({value,start,end,from:rect});
           start = end;
         }
@@ -332,7 +336,7 @@ function collectTypography(texts, surface) {
 function captureTypographyDestination(groups) {
   for (const g of groups) {
     g.newStyle = waveStyle(g.parent);
-    for (const unit of g.units) unit.to = waveRect(g.node,unit.start,unit.end);
+    for (const unit of g.units) unit.to = waveRect(g.node,unit.start,unit.end,true);
   }
 }
 function playTypography(groups, surface) {
