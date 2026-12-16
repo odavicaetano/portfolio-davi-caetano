@@ -376,16 +376,16 @@ function playAnts(btn) {
     const cx = r.left - view.left + r.width / 2, cy = r.top - view.top + r.height / 2;
     let carry = null;
     if (gallery && box && img) {
-      // Cópia visual inteira, fora da máscara e do overflow do carrossel.
-      // O elemento real permanece no DOM, reservando exatamente seu espaço.
+      // A imagem inteira é desenhada no MESMO canvas que a sua formiga.
+      // Nenhum elemento DOM transformado concorre com o compositor do carrossel.
       const br = gallery.getBoundingClientRect(), bs = getComputedStyle(box), is = getComputedStyle(img);
-      const copy = document.createElement('div');
-      Object.assign(copy.style, { position: 'absolute', left: `${r.left - view.left}px`, top: `${r.top - view.top}px`, width: `${r.width}px`, height: `${r.height}px`, boxSizing: 'border-box', overflow: 'hidden', borderRadius: bs.borderRadius, border: bs.border, background: bs.backgroundColor, transformOrigin: '50% 100%', visibility: 'hidden', pointerEvents: 'none', willChange: 'transform' });
-      const image = document.createElement('img');
-      image.alt = ''; image.src = img.currentSrc || img.src;
-      Object.assign(image.style, { display: 'block', width: '100%', height: '100%', maxWidth: 'none', objectFit: is.objectFit, objectPosition: is.objectPosition });
-      copy.appendChild(image); layer.insertBefore(copy, cv);
-      carry = { copy, box, clipL: Math.max(0, br.left - r.left), clipR: Math.max(0, r.right - br.right), visibility: el.style.visibility };
+      const image = new Image();
+      image.src = img.currentSrc || img.src;
+      carry = {
+        image, original: img, box, radius: Math.min(r.width / 2, r.height / 2, parseFloat(bs.borderRadius) || 0),
+        fit: is.objectFit, position: is.objectPosition, background: bs.backgroundColor,
+        clipL: Math.max(0, br.left - r.left), clipR: Math.max(0, r.right - br.right), visibility: el.style.visibility
+      };
     }
     // Sempre em frente, sem meia-volta: entra pela lateral mais próxima e sai pela oposta,
     // cada uma numa inclinação diferente (sobe ou desce um pouco no caminho).
@@ -412,25 +412,49 @@ function playAnts(btn) {
     const hp = head(p.lead), bottom = p.cy + p.h / 2;
     return { dx: (hp.x - p.cx) * p.lift, dy: (hp.y - 2.5 * p.lead.s - bottom) * p.lift, rot: p.rot * p.lift, ox: p.cx, oy: bottom };
   };
+  const bitmap = p => {
+    const a = p.carry.image, b = p.carry.original;
+    return a.complete && a.naturalWidth > 0 ? a : b.complete && b.naturalWidth > 0 ? b : null;
+  };
   const placePiece = p => {
     if (p.carry) {
-      const { copy, visibility, clipL, clipR } = p.carry;
-      if (p.lift <= 0) {
-        copy.style.visibility = 'hidden'; p.el.style.visibility = visibility;
-        return;
-      }
-      // Oculta a origem e desenha uma única peça. Recorte lateral é liberado ao erguer
-      // e restaurado ao pousar; nunca deixa pedaços do original para trás.
-      p.el.style.visibility = 'hidden';
-      copy.style.visibility = p.phase === 'away' || (p.phase === 'back' && p.delay > 0) ? 'hidden' : 'visible';
-      const q = pose(p), edge = 1 - p.lift;
-      copy.style.clipPath = `inset(0 ${clipR * edge}px 0 ${clipL * edge}px)`;
-      copy.style.transform = `translate(${q.dx}px, ${q.dy - scrolled()}px) rotate(${q.rot}rad)`;
+      // Enquanto o cartão está sendo transportado, sua posição original fica reservada.
+      // Não há clone DOM: apenas uma imagem opaca é pintada por quadro.
+      p.el.style.visibility = p.lift > 0 && (bitmap(p) || p.phase === 'away') ? 'hidden' : p.carry.visibility;
       return;
     }
     if (p.lift <= 0) { p.el.style.transform = ''; return; }
     const q = pose(p);
     p.el.style.transform = `translate(${q.dx}px, ${q.dy}px) rotate(${q.rot}rad)`;
+  };
+  const drawCarry = p => {
+    const im = bitmap(p);
+    if (!im || p.lift <= 0 || p.phase === 'away' || p.phase === 'gone' || (p.phase === 'back' && p.delay > 0)) return;
+    const { w, h, carry } = p, q = pose(p), x = -w / 2, y = -h;
+    const edge = 1 - p.lift;
+    g.save();
+    g.translate(p.cx + q.dx, p.cy + h / 2 + q.dy);
+    g.rotate(q.rot);
+    // O único recorte extra é o encaixe original na fileira, durante a coleta e a entrega.
+    // Em trânsito, cada cartão é um retângulo completo e se sobrepõe aos demais.
+    if (edge > .001 && (carry.clipL || carry.clipR)) {
+      g.beginPath(); g.rect(x + carry.clipL * edge, y, Math.max(0, w - (carry.clipL + carry.clipR) * edge), h); g.clip();
+    }
+    g.beginPath();
+    if (g.roundRect) g.roundRect(x, y, w, h, carry.radius);
+    else g.rect(x, y, w, h);
+    g.clip();
+    // Preenchimento opaco: uma foto nunca revela outra foto por transparência.
+    g.fillStyle = carry.background && carry.background !== 'rgba(0, 0, 0, 0)' ? carry.background : getComputedStyle(shell).backgroundColor;
+    g.fillRect(x, y, w, h);
+    const iw = im.naturalWidth, ih = im.naturalHeight;
+    const scale = carry.fit === 'contain' ? Math.min(w / iw, h / ih) : Math.max(w / iw, h / ih);
+    const dw = carry.fit === 'fill' ? w : iw * scale, dh = carry.fit === 'fill' ? h : ih * scale;
+    const pos = carry.position.split(/\s+/);
+    const fraction = (v, fallback) => v?.endsWith('%') ? (parseFloat(v) / 100) : v === 'left' || v === 'top' ? 0 : v === 'right' || v === 'bottom' ? 1 : fallback;
+    const ox = (w - dw) * fraction(pos[0], .5), oy = (h - dh) * fraction(pos[1], .5);
+    g.drawImage(im, x + ox, y + oy, dw, dh);
+    g.restore();
   };
   // Caminhada orgânica: curva suave até o alvo, acelera e freia.
   const walk = (a, tx, ty, dt, t) => {
@@ -506,7 +530,12 @@ function playAnts(btn) {
     if (moving && stepClock <= 0 && !fading) { sfx.step(); stepClock = rr(.11, .17) * (moving > 4 ? 1 : 1.5); }
 
     g.setTransform(dpr, 0, 0, dpr, 0, -sc * dpr); g.clearRect(0, sc, W, H);
-    for (const p of pieces) {
+    // Ordem estável: primeiro as formigas dos textos, depois cada par imagem+formiga.
+    // Quando os cartões se cruzam, o par seguinte fica naturalmente por cima do anterior,
+    // tanto na ida como na volta. Não há colisão ou alternância de z-index.
+    const ordered = [...pieces.filter(p => !p.carry), ...pieces.filter(p => p.carry)];
+    for (const p of ordered) {
+      if (p.carry) drawCarry(p);
       const a = p.lead;
       if (p.delay > 0 || p.phase === 'away' || p.phase === 'gone' || !visible(a)) continue;
       const still = p.phase === 'grab' || p.phase === 'drop';
