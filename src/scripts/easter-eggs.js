@@ -5,6 +5,7 @@
 //               original, para fora da tela. Depois traz tudo de volta.
 //   'apito'     RMS Titanic: o timão gira e toca a gravação do apito usada no museu virtual.
 // Nada aqui altera o conteúdo: só transformações temporárias, desfeitas no fim.
+import { startQRArcade, stopQRArcade } from './qr-arcade.js?v=1';
 import { drawAnt } from './ant-art.js';
 import portraitMidi from '../data/portrait-midi.js';
 import { ANT_ICON, walkAnt } from './ant-icon.js?v=reurb-20261216';
@@ -713,6 +714,8 @@ export const eggButton = egg => (egg === 'reurb' && loadReurbFonts(), egg === 'r
   ? `<button class="case-egg case-egg-brush" type="button" data-egg="minas-palette" aria-pressed="${minasActive()}" aria-label="${brushLabel(minasActive())}" title="${brushLabel(minasActive())}">${BRUSH_ICON}</button>`
   : egg === 'formigas'
   ? `<button class="case-egg case-egg-ant" type="button" data-egg="formigas" aria-label="Chamar as formigas" title="Chamar as formigas">${ANT_ICON}</button>`
+  : egg === 'qr-arcade'
+    ? `<button class="case-egg case-egg-ship" type="button" data-egg="qr-arcade" aria-pressed="false" aria-label="Jogar Pixel Invasion" title="Jogar Pixel Invasion"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M10 2h4v3h2v5h3v3h3v6h-5v-2h-2v4h-6v-4H7v2H2v-6h3v-3h3V5h2z"/><path d="M11 6h2v6h-2zM4 14h3v2H4zm13 0h3v2h-3z" fill="var(--paint-bg)"/><path d="M9 22h2v2H9zm4 0h2v2h-2z" fill="#40d977"/></svg></button>`
   : egg === 'apito'
     ? `<button class="case-egg case-egg-helm" type="button" data-egg="apito" aria-label="Tocar o apito do navio" title="Tocar o apito do navio">${HELM_ICON}</button>`
     : '';
@@ -1060,7 +1063,7 @@ function playAnts(btn) {
 }
 
 // Chamado quando o case começa a fechar.
-export function stopEasterEggs() { colony?.fadeOut?.(); }
+export function stopEasterEggs() { colony?.fadeOut?.(); stopQRArcade(); }
 
 /* ---------- Apito do navio: a gravação do museu virtual ---------- */
 let hornBuffer = null, hornLoading = null, hornPlaying = null;
@@ -1090,6 +1093,7 @@ export function bindEasterEggs(root) {
     else if (b.dataset.egg === 'apito') playWhistle(b);
     else if (b.dataset.egg === 'minas-palette') toggleMinasPalette(b);
     else if (b.dataset.egg === 'reurb') toggleReurb(b);
+    else if (b.dataset.egg === 'qr-arcade') startQRArcade(b);
   });
   // O apito começa a carregar quando o mouse chega perto do timão, para tocar sem atraso.
   root.addEventListener('pointerover', e => { if (e.target.closest?.('[data-egg="apito"]') && !hornBuffer) loadHorn(); });
