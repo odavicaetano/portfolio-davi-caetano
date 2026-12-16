@@ -1,52 +1,21 @@
 // QR Studio: Pixel Invasion. Independent, temporary arcade layer.
 let active=null;
-let themeTimer=0,resetControl=null;
+let themeTimer=0;
 const root=()=>document.documentElement;
-const paintKeys=['bg','bg2','surface','surface2','surface3','border','text','text2','muted','accent','accent2','hover','glow','ok','warn','light','fade1','fade2','index','canvas','filter','line','video','scrim','modal','grad1','grad2','grad3','grad4','onfill'].map(k=>'--paint-'+k);
 const speakerIcon=muted=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/>'+(muted?'<path d="m16 9 5 6m0-6-5 6"/>':'<path d="M16 9a4 4 0 0 1 0 6m2.5-8.5a8 8 0 0 1 0 11"/>')+'</svg>';
-function removeReset(){
-  resetControl?.remove();resetControl=null;
-}
 function activateTheme(){
-  clearTimeout(themeTimer);removeReset();
-  root().classList.remove('qr-arcade-return','qr-arcade-reset');
+  clearTimeout(themeTimer);
+  root().classList.remove('qr-arcade-return');
   root().classList.add('qr-arcade-theme');
 }
-function returnTheme(dialog,manual=false){
+function returnTheme(){
   clearTimeout(themeTimer);
   const el=root(),quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const duration=quiet?0:manual?750:5000;
-  if(manual && el.classList.contains('qr-arcade-return')){
-    // Começa da cor realmente visível, mesmo se o retorno automático já começou.
-    const computed=getComputedStyle(el),values=paintKeys.map(k=>computed.getPropertyValue(k));
-    el.classList.add('qr-arcade-freeze');
-    paintKeys.forEach((k,i)=>el.style.setProperty(k,values[i]));
-    void el.offsetWidth;
-    el.classList.remove('qr-arcade-theme','qr-arcade-return','qr-arcade-freeze');
-    el.classList.add('qr-arcade-reset');
-    void el.offsetWidth;
-    paintKeys.forEach(k=>el.style.removeProperty(k));
-  }else{
-    el.classList.add(manual?'qr-arcade-reset':'qr-arcade-return');
-    void el.offsetWidth;
-    el.classList.remove('qr-arcade-theme');
-  }
-  removeReset();
-  if(!manual&&!quiet&&dialog?.open){
-    const toolbar=dialog.querySelector('.case-toolbar');
-    if(toolbar){
-      const control=document.createElement('button');
-      control.type='button';control.className='icon-btn qr-theme-reset';
-      control.title='Restaurar tema original';control.setAttribute('aria-label',control.title);
-      control.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9M6 6a8 8 0 1 0 12 0"/></svg>';
-      toolbar.insertBefore(control,toolbar.querySelector('.case-close')||null);
-      control.addEventListener('click',()=>returnTheme(dialog,true),{once:true});
-      resetControl=control;
-    }
-  }
-  themeTimer=setTimeout(()=>{el.classList.remove('qr-arcade-return','qr-arcade-reset');removeReset()},duration+80);
+  el.classList.add('qr-arcade-return');
+  void el.offsetWidth;
+  el.classList.remove('qr-arcade-theme');
+  themeTimer=setTimeout(()=>el.classList.remove('qr-arcade-return'),quiet?0:5080);
 }
-
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a);
 const asset=name=>new URL('../../assets/'+name,import.meta.url);
 let musicBlob,shipImage;
@@ -221,7 +190,7 @@ export function startQRArcade(button){
     if(closed)return;if(closing&&!immediate)return;closing=true;cancelAnimationFrame(frame);keys.clear();controller.abort();
     if(master&&ac){try{master.gain.setTargetAtTime(0,ac.currentTime,.09)}catch{}}
     overlay.classList.add('qr-arcade-out');
-    const finish=()=>{if(closed)return;closed=true;try{overlay.hidePopover?.()}catch{}overlay.remove();dialog.classList.remove('qr-arcade-active');returnTheme(dialog);shell.inert=oldInert;shell.scrollTop=scroll;button.setAttribute('aria-pressed','false');try{musicSource?.stop()}catch{}ac?.close().catch(()=>{});if(objectURL)URL.revokeObjectURL(objectURL);active=null;if(dialog.open&&button.isConnected)(previousFocus?.isConnected?previousFocus:button).focus({preventScroll:true})};
+    const finish=()=>{if(closed)return;closed=true;try{overlay.hidePopover?.()}catch{}overlay.remove();dialog.classList.remove('qr-arcade-active');returnTheme();shell.inert=oldInert;shell.scrollTop=scroll;button.setAttribute('aria-pressed','false');try{musicSource?.stop()}catch{}ac?.close().catch(()=>{});if(objectURL)URL.revokeObjectURL(objectURL);active=null;if(dialog.open&&button.isConnected)(previousFocus?.isConnected?previousFocus:button).focus({preventScroll:true})};
     if(immediate||quiet)finish();else setTimeout(finish,450);
   }
   active={close};resize();updateHUD();startButton.focus({preventScroll:true});frame=requestAnimationFrame(loop);
