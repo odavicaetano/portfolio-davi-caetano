@@ -279,13 +279,48 @@ function waveStyle(el) {
   style.color = cs.color;
   return style;
 }
+// O retângulo de um Range pode existir mesmo dentro de um details fechado
+// ou atrás da barra fixa do case. A animação só pode copiar tinta visível.
+function reurbVisibility(surface) {
+  const cache = new WeakMap();
+  const toolbar = surface?.querySelector('.case-toolbar');
+  const toolbarBottom = toolbar?.getBoundingClientRect().bottom || 0;
+  function clip(el) {
+    if (cache.has(el)) return cache.get(el);
+    let r = {left:0,top:0,right:innerWidth,bottom:innerHeight};
+    if (surface && !surface.contains(el)) { cache.set(el,null); return null; }
+    if (toolbar && !toolbar.contains(el) && !el.contains(toolbar)) r.top=Math.max(r.top,toolbarBottom);
+    for(let p=el;p;p=p.parentElement){
+      if(p.hidden || p.hasAttribute('inert') ||
+          (p.matches('dialog') && !p.open)) { r=null; break; }
+      if(p.matches('details:not([open])') && p!==el){
+        const summary=[...p.children].find(c=>c.tagName==='SUMMARY');
+        if(!summary?.contains(el)){r=null;break;}
+      }
+      const st=getComputedStyle(p);
+      if(st.display==='none' || st.visibility!=='visible' || st.contentVisibility==='hidden' || Number(st.opacity)===0){r=null;break;}
+      if(p!==el && (p===surface || /^(auto|scroll|hidden|clip|overlay)$/.test(st.overflowX) || /^(auto|scroll|hidden|clip|overlay)$/.test(st.overflowY))){
+        const q=p.getBoundingClientRect();
+        if(p===surface || /^(auto|scroll|hidden|clip|overlay)$/.test(st.overflowX)){r.left=Math.max(r.left,q.left);r.right=Math.min(r.right,q.right);}
+        if(p===surface || /^(auto|scroll|hidden|clip|overlay)$/.test(st.overflowY)){r.top=Math.max(r.top,q.top);r.bottom=Math.min(r.bottom,q.bottom);}
+      }
+      if(p===surface)break;
+    }
+    cache.set(el,r);return r;
+  }
+  return (el,rect,whole=false)=>{
+    const r=clip(el);
+    if(!r||!rect||rect.width<=0||rect.height<=0||r.right<=r.left||r.bottom<=r.top)return false;
+    return whole
+      ? rect.left>=r.left-.5 && rect.right<=r.right+.5 && rect.top>=r.top-.5 && rect.bottom<=r.bottom+.5
+      : rect.right>r.left && rect.left<r.right && rect.bottom>r.top && rect.top<r.bottom;
+  };
+}
 function collectTypography(texts, surface) {
   const owners = new Set(texts.map(([el]) => el));
   const result = [], seen = new Set();
   let letters = 420, words = 260;
-  const viewport = surface?.getBoundingClientRect();
-  const visible = r => r && inView(r) && (!viewport ||
-    (r.bottom > viewport.top && r.top < viewport.bottom && r.right > viewport.left && r.left < viewport.right));
+  const visible = reurbVisibility(surface);
   const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('pt', {granularity:'grapheme'}) : null;
   const priority = el => el.matches('h1,h2,h3,h4,h5,h6') ? 2 : el.matches(BUTTON_UNITS) ? 1 : 0;
   for (const [el,t] of [...texts].sort((a,b)=>priority(b[0])-priority(a[0]))) {
@@ -303,7 +338,7 @@ function collectTypography(texts, surface) {
       while (owner && !owners.has(owner)) owner = owner.parentElement;
       if (owner !== el) continue;
       const raw = node.textContent;
-      if (!visible(waveRect(node,0,raw.length))) continue;
+      if (!visible(parent,waveRect(node,0,raw.length),true)) continue;
       const cs = getComputedStyle(parent);
       if (cs.visibility !== 'visible' || Number(cs.opacity) === 0 || cs.color === 'transparent' || cs.color === 'rgba(0, 0, 0, 0)') continue;
       const chunks = [...raw.matchAll(/\S+/gu)];
@@ -318,7 +353,7 @@ function collectTypography(texts, surface) {
         let start = m.index;
         for (const value of parts) {
           const end = start + value.length, rect = waveRect(node,start,end,true);
-          if (rect) units.push({value,start,end,from:rect});
+          if (visible(parent,rect,true)) units.push({value,start,end,from:rect});
           start = end;
         }
       }
@@ -333,10 +368,14 @@ function collectTypography(texts, surface) {
   return result.filter(group => [...group.parent.childNodes].every(n =>
     n.nodeType !== 3 || !n.textContent.trim() || seen.has(n)));
 }
-function captureTypographyDestination(groups) {
+function captureTypographyDestination(groups, surface) {
+  const visible = reurbVisibility(surface);
   for (const g of groups) {
     g.newStyle = waveStyle(g.parent);
-    for (const unit of g.units) unit.to = waveRect(g.node,unit.start,unit.end,true);
+    for (const unit of g.units) {
+      const rect=waveRect(g.node,unit.start,unit.end,true);
+      unit.to=visible(g.parent,rect,true)?rect:null;
+    }
   }
 }
 function playTypography(groups, surface) {
@@ -459,11 +498,14 @@ function playTypography(groups, surface) {
     clearTimeout(timer);
     cancelAnimationFrame(colorFrame);
     document.removeEventListener('scroll',cleanup,true);
+    surface?.removeEventListener('toggle',onDetailsToggle,true);
     window.removeEventListener('resize',cleanup);
     surface?.removeEventListener('close',cleanup);
     for(const {marker,node} of hidden) if(marker.parentNode) marker.replaceWith(node);
     stage.remove();
   };
+  const onDetailsToggle=event=>{if(event.target.matches?.('details'))cleanup();};
+  surface?.addEventListener('toggle',onDetailsToggle,true);
   document.addEventListener('scroll',cleanup,true);
   window.addEventListener('resize',cleanup,{once:true});
   surface?.addEventListener('close',cleanup,{once:true});
@@ -484,11 +526,13 @@ async function transfigure(btn, apply) {
   const at = r => .06 + Math.hypot(r.left + r.width / 2 - bx, r.top + r.height / 2 - by) / far * SPREAD + rr(0, .12);
 
   // Só o que está na tela entra na cadeia; o resto já fica pronto (ninguém vê a troca).
-  const all = [...document.body.querySelectorAll('*')].filter(el => !el.closest('svg, canvas, .paint-stage, .ant-stage, .house-confetti-stage, [hidden]'));
+  const surface=btn.closest('dialog[open]');
+  const visible=reurbVisibility(surface);
+  const all = [...(surface || document.body).querySelectorAll('*')].filter(el => !el.closest('svg, canvas, .paint-stage, .ant-stage, .house-confetti-stage, [hidden]'));
   const shapes = [], texts = [], controls = [];
   for (const el of all) {
     const r = el.getBoundingClientRect();
-    if (!inView(r)) continue;
+    if (!visible(el,r)) continue;
     const st = getComputedStyle(el);
     if (st.visibility === 'hidden' || st.display === 'contents') continue;
     const control = el.matches(BUTTON_UNITS);
@@ -497,7 +541,6 @@ async function transfigure(btn, apply) {
     if (st.borderTopLeftRadius !== '0px' || st.borderBottomRightRadius !== '0px' || el.matches('.card, .project-card, .section-alt') || control) shapes.push([el, time, corners(el, st, r)]);
     if (el.matches(TEXT_UNITS) && (!el.parentElement.closest(TEXT_UNITS) || control || el.matches('h1,h2,h3,h4,h5,h6,p,blockquote,figcaption,dt,dd'))) texts.push([el, time, st.fontFamily]);
   }
-  const surface=btn.closest('dialog[open]');
   const typography=collectTypography(texts,surface);
   for (const [el, t] of shapes) el.style.setProperty('--md', `${t.toFixed(2)}s`);
   for (const [el, t] of texts) if (!el.style.getPropertyValue('--md')) el.style.setProperty('--md', `${t.toFixed(2)}s`);
@@ -506,7 +549,7 @@ async function transfigure(btn, apply) {
   buttonLayoutMorph([...controls, ...texts.map(([el]) => el)], () => {
     apply();
     // Mede a geometria final no DOM nativo antes de iniciar os deslocamentos.
-    captureTypographyDestination(typography);
+    captureTypographyDestination(typography,surface);
   });
   const wave=playTypography(typography,surface);
   const waveEnd=wave.end;
