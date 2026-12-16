@@ -117,7 +117,7 @@ export function enemySprites(){
     if(k===0){
       // Square QR drone, three classic corner targets and a data field.
       r(1,0,11,13,3);r(0,1,13,11,3);r(1,1,11,11,1);
-      finder(1,1);finder(7,1);finder(1,7);
+      finder(1,1);finder(7,1);finder(1,7);r(5,0,3,1,7);r(4,12,5,1,4);r(6,12,1,1,7);
       bits([[7,7],[8,7],[10,7],[11,8],[7,9],[9,9],[10,9],[8,11],[10,11],[11,11]],5);
       r(0,4,1,5,5);r(12,4,1,5,5);
     }else if(k===1){
@@ -131,7 +131,7 @@ export function enemySprites(){
       r(5,0,4,13,2);r(4,2,6,11,3);r(3,4,8,7,1);
       sym(0,3,3,8,3);sym(1,4,5,6,1);
       finder(1,4,5,6);finder(8,4,5,6);
-      r(6,1,2,3,7);r(6,5,2,5,5);r(5,11,4,2,4);r(6,12,2,2,7);
+      r(6,1,2,3,7);r(6,5,2,5,5);r(5,11,4,2,4);r(6,12,2,2,7);sym(0,1,2,3,4);sym(0,10,2,3,6);
     }else if(k===3){
       // Armored QR crawler: separate tracks, chassis and scanner turret.
       sym(0,3,3,11,2);sym(1,4,1,9,5);
