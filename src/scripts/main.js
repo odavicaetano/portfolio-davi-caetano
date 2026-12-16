@@ -232,7 +232,7 @@ document.addEventListener('click', e => {
 /* ---------- Case (rota #/projeto/<id>) ---------- */
 const caseDlg = $('#caseDialog');
 const caseContent = $('#caseContent');
-const sectionTitles = { contexto: 'Apresentação', conceito: 'Conceito', desafio: 'Desafio', papel: 'Meu papel', processo: 'Processo', entregas: 'Entregas', recursos: 'O que dá para fazer', resultados: 'Resultados' };
+const sectionTitles = { contexto: 'Apresentação', conceito: 'Conceito', composicao: 'Composição', desafio: 'Desafio', papel: 'Meu papel', processo: 'Processo', entregas: 'Entregas', recursos: 'O que dá para fazer', resultados: 'Resultados' };
 let lastFocus = null;
 
 function teachingGroup(title, items) {

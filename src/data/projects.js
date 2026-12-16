@@ -169,9 +169,9 @@ export const projects = [
     ],
     sections: {
       contexto: 'Wallpaper de Boas Festas criado para as telas da Cohab Minas no fim de 2026. A mesma colagem chegou ao copo de 400 ml e à pulseira da confraternização.',
-      conceito: 'Minas Gerais não se traduz em uma única imagem. A composição reúne fragmentos que dividem o mesmo horizonte: casario colorido, igreja barroca, curvas modernistas, serras, flores, mosaico e azulejos, organizados ao redor de um selo que assume a voz da instituição.',
+      processo: 'O processo criativo partiu da ideia de que Minas Gerais não cabe em uma única imagem. A proposta foi reunir diferentes expressões da cultura, da arquitetura e das paisagens mineiras em uma composição que despertasse sentimentos de pertencimento e identidade. O principal desafio foi equilibrar essa riqueza de referências em uma linguagem visual harmoniosa, contemporânea e conectada à identidade institucional da Cohab Minas.',
+      composicao: 'A composição reúne fragmentos que dividem o mesmo horizonte: casario colorido, igreja barroca, curvas modernistas, serras, flores, mosaico e azulejos, organizados ao redor de um selo que assume a voz da instituição.',
       papel: 'Direção de arte, design gráfico e motion design.',
-      processo: 'O horizonte organiza o terço superior e o sol marca o eixo central. Casario, barroco e modernismo dividem a paisagem sem hierarquia; as flores fecham os cantos, o mosaico e a faixa de azulejos firmam a base, e o selo ocupa o centro, sobre o eixo do sol.',
       entregas: ['Wallpaper institucional 16:9', 'Animação em vista explodida', 'Aplicação em copo de 400 ml e pulseira', 'Apresentação web do projeto'],
     },
     tools: ['Direção de arte', 'Design gráfico', 'Motion design'],
