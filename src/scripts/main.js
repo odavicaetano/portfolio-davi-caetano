@@ -275,7 +275,7 @@ function caseHtml(p) {
       ${p.video ? `<figure class="case-video"><div class="case-block"><h3>Animação</h3></div><video poster="${esc(p.video.poster)}" muted loop playsinline preload="metadata" aria-label="${esc(p.video.caption)}"${reducedMotion ? ' controls' : ' data-autoplay'}>${p.video.light ? `<source src="${esc(p.video.light)}" type="video/mp4">` : ''}<source src="${esc(p.video.src)}" type="video/mp4"></video><figcaption>${esc(p.video.caption)}</figcaption></figure>` : ''}
       ${p.palette ? paletteWheelHtml(p.palette) : ''}
       ${gallery}
-      ${referencesHtml(p.references)}
+      ${referencesHtml(p.references, p.referencesTitle)}
     </div>`;
 }
 
@@ -365,7 +365,7 @@ function setupPaletteWheel(root) {
    Só aparece quando o projeto tem referências documentadas (campo references em projects.js).
    Cada grupo reúne itens de mesma natureza e abre ao clicar (details/summary); item com href vira
    link para a fonte original. */
-function referencesHtml(groups) {
+function referencesHtml(groups, title = 'Referências e créditos') {
   const list = (groups || []).filter(g => g.items?.length);
   if (!list.length) return '';
   const item = it => {
@@ -380,7 +380,7 @@ function referencesHtml(groups) {
   const total = list.reduce((n, g) => n + g.items.length, 0);
   // Primeiro toque abre o menu com os grupos; cada grupo abre a sua lista.
   return `<details class="case-refs">
-      <summary class="refs-head"><span class="refs-title">Referências e créditos</span><span class="ref-count">${total} ${total === 1 ? 'fonte' : 'fontes'}</span><span class="ref-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+      <summary class="refs-head"><span class="refs-title">${esc(title)}</span><span class="ref-count">${total} ${total === 1 ? 'fonte' : 'fontes'}</span><span class="ref-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></summary>
       <div class="refs-groups">${list.length === 1
         // Um grupo só: os itens aparecem direto, sem um submenu que repetiria o título de cima.
         ? `<div class="ref-body ref-single"><ol>${list[0].items.map(item).join('')}</ol>${list[0].note ? `<p class="ref-note">${esc(list[0].note)}</p>` : ''}</div>`

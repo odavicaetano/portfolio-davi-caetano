@@ -15,6 +15,7 @@
 //   gallery     ids das imagens, na ordem do case, com legenda
 //   sections    blocos do case: contexto, desafio, papel, processo, entregas, resultados
 //   tools       ferramentas confirmadas pela fonte citada
+//   referencesTitle título da seção de referências (opcional; padrão "Referências e créditos")
 //   references  seção "Referências e créditos" no fim do case, só com o que está documentado no
 //               repositório ou nos materiais do projeto: [{ group, items: [texto | { text, href?, detail? }], note? }]
 //               Sem referências documentadas, deixe o campo fora: a seção não aparece.
@@ -182,6 +183,7 @@ export const projects = [
       caption: 'Animação em vista explodida: as camadas se separam e reconstroem o wallpaper.',
     },
     palette: [['Creme papel', '#FCE9D6'], ['Amarelo ipê', '#FFC301'], ['Laranja do sol', '#FF7E05'], ['Vermelho mosaico', '#F7200E'], ['Magenta buganvília', '#E10369'], ['Verde serra', '#749E34'], ['Verde-mar', '#0E7A7D'], ['Azul do céu', '#0A61DF'], ['Azul azulejo', '#032D85'], ['Petróleo do selo', '#034761'], ['Marinho silhueta', '#042040'], ['Dourado lettering', '#F7DB94']],
+    referencesTitle: 'Inspirações e referências',
     references: [
       {
         "group": "Inspirações e referências visuais",
