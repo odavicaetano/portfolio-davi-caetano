@@ -1,7 +1,7 @@
 import { projects, categories, statusLabel } from '../data/projects.js?v=reurb-20261216c';
 import media from '../data/media.js?v=reurb-20261216c';
 import { openLightbox } from './lightbox.js';
-import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=reurb-20261216d';
+import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=portrait-20261216';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
