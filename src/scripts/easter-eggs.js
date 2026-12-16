@@ -73,7 +73,62 @@ function setTheme(next, btn) {
   else { setTimeout(apply, delay); setTimeout(meta, quiet ? 0 : dur * .6); }
 }
 const toggleMinasPalette = btn => setTheme(minasActive() ? '' : 'minas', btn);
-const toggleReurb = btn => setTheme(reurbActive() ? '' : 'reurb', btn);
+const toggleReurb = btn => {
+  if (themeBusy) return;
+  const on = !reurbActive();
+  buildHouse(btn, on ? ['#C14423', '#E99B25', '#474170', '#972A27', '#C65B0E', '#EC2F06'] : ['#75C6BB', '#3E8C8F', '#A9DCD4', '#5FAFA5']);
+  setTheme(on ? 'reurb' : '', btn);
+};
+
+// Clique na casinha: a casa se constrói no botão. As paredes são traçadas, o telhado cai e assenta,
+// a porta sobe, a chaminé cresce e solta fumaça; tijolos coloridos (as cores da identidade que vai
+// entrar) saltam do botão e uma moldura quadrada se abre em volta, como um lote sendo marcado.
+function buildHouse(btn, colors) {
+  if (reducedMotion()) return;
+  const svg = btn.querySelector('svg'); if (!svg) return;
+  const part = c => svg.querySelector(c);
+  const ease = 'cubic-bezier(.2,.8,.3,1)', bounce = 'cubic-bezier(.3,1.6,.5,1)';
+  const draw = (el, delay, dur) => {
+    if (!el) return;
+    const len = el.getTotalLength?.() || 30;
+    el.animate([{ strokeDasharray: len, strokeDashoffset: len }, { strokeDasharray: len, strokeDashoffset: 0 }], { duration: dur, delay, easing: ease, fill: 'backwards' });
+  };
+  svg.animate([{ transform: 'scale(1)' }, { transform: 'scale(.82)', offset: .25 }, { transform: 'scale(1.1)', offset: .6 }, { transform: 'scale(1)' }], { duration: 900, easing: 'ease-out' });
+  draw(part('.house-walls'), 0, 460);
+  part('.house-door')?.animate([{ transform: 'translateY(4px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, delay: 380, easing: ease, fill: 'backwards' });
+  part('.house-roof')?.animate([{ transform: 'translateY(-9px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, delay: 260, easing: bounce, fill: 'backwards' });
+  part('.house-chimney')?.animate([{ transform: 'scaleY(0)', transformOrigin: '50% 100%', transformBox: 'fill-box' }, { transform: 'scaleY(1)', transformOrigin: '50% 100%', transformBox: 'fill-box' }], { duration: 300, delay: 600, easing: ease, fill: 'backwards' });
+
+  const host = btn.closest('dialog') || document.body;
+  const r = btn.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const dot = (cls, css) => { const el = document.createElement('span'); el.className = 'house-fx ' + cls; el.setAttribute('aria-hidden', 'true'); Object.assign(el.style, css); host.append(el); return el; };
+  const gone = el => a => a.finished.then(() => el.remove(), () => el.remove());
+  // Moldura do lote.
+  const frame = dot('house-fx-frame', { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderColor: colors[0] });
+  gone(frame)(frame.animate([{ transform: 'scale(1)', opacity: .9 }, { transform: 'scale(2.3)', opacity: 0 }], { duration: 760, delay: 240, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' }));
+  // Tijolos.
+  for (let i = 0; i < 18; i++) {
+    // O botão fica no alto do case: os tijolos se espalham para os lados e para baixo, em leque.
+    const a = Math.PI * rr(-.2, 1.2), d = rr(28, 74), size = rr(5, 9);
+    const el = dot('house-fx-brick', { left: `${cx}px`, top: `${cy}px`, width: `${size}px`, height: `${size * rr(.6, 1)}px`, background: colors[i % colors.length] });
+    const tx = Math.cos(a) * d, ty = Math.sin(a) * d;
+    gone(el)(el.animate([
+      { transform: 'translate(-50%,-50%) scale(.4) rotate(0deg)', opacity: 0 },
+      { transform: `translate(calc(-50% + ${(tx * .55).toFixed(1)}px), calc(-50% + ${(ty * .55).toFixed(1)}px)) scale(1) rotate(${rr(-90, 90).toFixed(0)}deg)`, opacity: 1, offset: .35 },
+      { transform: `translate(calc(-50% + ${tx.toFixed(1)}px), calc(-50% + ${(ty + 26).toFixed(1)}px)) scale(.8) rotate(${rr(-200, 200).toFixed(0)}deg)`, opacity: 0 },
+    ], { duration: rr(700, 950), delay: 260 + rr(0, 90), easing: 'cubic-bezier(.25,.6,.4,1)', fill: 'backwards' }));
+  }
+  // Fumaça da chaminé.
+  const ch = part('.house-chimney')?.getBoundingClientRect();
+  if (ch) for (let i = 0; i < 3; i++) {
+    const el = dot('house-fx-smoke', { left: `${ch.left + ch.width / 2}px`, top: `${ch.top}px`, background: colors[2 % colors.length] });
+    gone(el)(el.animate([
+      { transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 },
+      { transform: `translate(calc(-50% + ${(4 + i * 2)}px), calc(-50% - 8px)) scale(.9)`, opacity: .55, offset: .3 },
+      { transform: `translate(calc(-50% + ${(12 + i * 4)}px), calc(-50% - ${22 + i * 4}px)) scale(1.6)`, opacity: 0 },
+    ], { duration: 1000, delay: 800 + i * 200, easing: 'ease-out', fill: 'backwards' }));
+  }
+}
 
 /* ---------- REURB: o portfólio se reconstrói com a identidade do livreto ----------
    Uma reação em cadeia que parte da casinha: cada bloco de texto troca de tipografia (Fraunces e

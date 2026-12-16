@@ -1295,7 +1295,7 @@ html { -webkit-tap-highlight-color: transparent; }
   transition-timing-function: cubic-bezier(.45, .05, .25, 1);
 }
 /* Cantos retos, como as faixas e os blocos de cor do livreto (as formas decorativas desfocadas ficam). */
-html.reurb-theme :where(body *):not(.aurora, .hero-object-glow, .hero-object-sheen, .spotlight, .grain, .pal-ring > li, .paint-stage, .ant-stage) { border-radius: 2px; }
+html.reurb-theme :where(body *):not(.aurora, .hero-object-glow, .hero-object-sheen, .spotlight, .grain, .pal-ring > li, .paint-stage, .ant-stage, .house-fx-smoke) { border-radius: 2px; }
 html.reurb-theme .aurora { opacity: .22; }
 html.reurb-theme .project-card:hover { box-shadow: 0 30px 60px -36px color-mix(in srgb, var(--paint-text) 45%, transparent); }
 html.reurb-theme .eyebrow, html.reurb-theme .card-kicker { font-weight: 700; }
@@ -1310,12 +1310,9 @@ html.reurb-theme .project-card .card-body::before { transform: scaleX(1); }
 .case-egg-house svg { overflow: visible; }
 .case-egg-house .house-roof, .case-egg-house .house-chimney { transition: transform .6s var(--ease-out); }
 .case-egg-house:hover .house-roof, .case-egg-house:hover .house-chimney { transform: translateY(-1.2px); }
-.case-egg-house.is-painting svg { animation: house-build .8s var(--ease-out); }
-@keyframes house-build { 0% { transform: none; } 35% { transform: scale(.86); } 70% { transform: scale(1.06); } 100% { transform: none; } }
 .case-egg-house[aria-pressed="true"] { color: var(--neon); border-color: color-mix(in srgb, var(--paint-accent) 60%, transparent); box-shadow: 0 0 0 4px var(--accent-soft); }
 @media (prefers-reduced-motion: reduce) {
   :root.rb-morph { transition-duration: .5s; transition-delay: 0s; }
-  .case-egg-house.is-painting svg { animation: none; }
   .hero::after, .contact::after, .project-card .card-body::before { transition: none; }
 }
 
@@ -1517,3 +1514,9 @@ html.reurb-theme .reurb-stamp-original.is-risen {
   html.reurb-theme .reurb-skyline .city-building, html.reurb-theme .reurb-drawing .pp { transform: none; }
   html.reurb-theme .reurb-drawing .dr { stroke-dashoffset: 0; }
 }
+
+/* Clique na casinha do REURB: moldura, tijolos e fumaça (easter-eggs.js, buildHouse). */
+.house-fx { position: fixed; z-index: 7; pointer-events: none; }
+.house-fx-frame { border: 2px solid; border-radius: 2px; }
+.house-fx-brick { border-radius: 1px; }
+.house-fx-smoke { width: 6px; height: 6px; border-radius: 50%; }
