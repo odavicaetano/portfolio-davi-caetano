@@ -163,6 +163,7 @@ export function loadReurbFonts() {
 }
 const FONT_VARS = ['--font-display', '--font-body', '--font-mono'];
 const TEXT_UNITS = 'h1, h2, h3, h4, p, li, dt, dd, figcaption, label, summary, blockquote, .btn, .chip, .tag, .badge, .eyebrow, .brand, .main-nav a, .header-cta, .mono, .lead, .card-kicker, .case-head small, a';
+const BUTTON_UNITS = 'button, [role="button"], .btn, .chip, .header-cta, .main-nav a, .link-action, .icon-btn, .case-egg, .filter-pill, .to-top';
 const CORNERS = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'];
 // Raio usado de fato em cada canto (999px numa pílula de 40px vale 20px; 50% vale meia largura).
 const corners = (el, st, r) => CORNERS.map(k => {
@@ -189,8 +190,10 @@ async function transfigure(btn, apply) {
     if (!inView(r)) continue;
     const st = getComputedStyle(el);
     if (st.visibility === 'hidden' || st.display === 'contents') continue;
-    if (st.borderTopLeftRadius !== '0px' || st.borderBottomRightRadius !== '0px' || el.matches('.card, .project-card, .section-alt')) shapes.push([el, at(r), corners(el, st, r)]);
-    if (el.matches(TEXT_UNITS) && !el.parentElement.closest(TEXT_UNITS)) texts.push([el, at(r), st.fontFamily]);
+    const control = el.matches(BUTTON_UNITS);
+    const time = control ? .06 + Math.hypot(r.left + r.width / 2 - bx, r.top + r.height / 2 - by) / far * SPREAD : at(r);
+    if (st.borderTopLeftRadius !== '0px' || st.borderBottomRightRadius !== '0px' || el.matches('.card, .project-card, .section-alt') || control) shapes.push([el, time, corners(el, st, r)]);
+    if (el.matches(TEXT_UNITS) && (!el.parentElement.closest(TEXT_UNITS) || control)) texts.push([el, time, st.fontFamily]);
   }
   // Os blocos de texto guardam a tipografia antiga até chegar a vez deles: a letra que já usam
   // (herdada ou não) e as variáveis, para o que estiver dentro deles também esperar.
@@ -208,10 +211,23 @@ async function transfigure(btn, apply) {
     const to = corners(el, getComputedStyle(el), el.getBoundingClientRect());
     if (from.every((v, i) => Math.abs(v - to[i]) < .5)) continue;
     const kf = c => Object.fromEntries(CORNERS.map((k, i) => [k, `${c[i].toFixed(1)}px`]));
-    el.animate([kf(from), kf(to)], { duration: 950, delay: t * 1000, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'backwards' });
+    const control = el.matches(BUTTON_UNITS);
+    el.animate([kf(from), kf(to)], { duration: control ? 1100 : 950, delay: t * 1000, easing: control ? 'cubic-bezier(.4,0,.2,1)' : 'cubic-bezier(.65,0,.35,1)', fill: 'backwards' });
   }
 
   for (const [el, t] of texts) {
+    // Os botões mantêm o contorno e a leitura; só o rótulo faz uma transição discreta.
+    if (el.matches(BUTTON_UNITS)) {
+      const labels = [...el.children].filter(child => !child.matches('svg, img, canvas') && child.textContent.trim());
+      const targets = labels.length && ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) ? labels : [el];
+      for (const label of targets) {
+        const opacity = Number(getComputedStyle(label).opacity);
+        label.animate([{ opacity }, { opacity: opacity * .78, offset: .5 }, { opacity }],
+          { duration: 840, delay: t * 1000, easing: 'ease-in-out' });
+      }
+      setTimeout(() => { el.style.removeProperty('font-family'); FONT_VARS.forEach(v => el.style.removeProperty(v)); }, t * 1000 + 420);
+      continue;
+    }
     // Transfiguração: o bloco perde nitidez por um instante, troca de letra e volta a se firmar.
     el.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: .28, filter: 'blur(1.6px)', offset: .45 }, { opacity: 1, filter: 'blur(0)' }],
       { duration: 620, delay: t * 1000, easing: 'cubic-bezier(.45,0,.25,1)' });
