@@ -395,6 +395,7 @@ export const projects = [
 
   {
     id: 'qr-studio',
+    egg: 'qr-arcade',
     title: 'QR Studio',
     kicker: 'Projeto autoral · Ferramenta web',
     categories: ['digital'],
