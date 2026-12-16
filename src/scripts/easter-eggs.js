@@ -365,10 +365,21 @@ function playTypography(groups, surface) {
     stage.setAttribute('popover','manual');
     try { stage.showPopover(); } catch { stage.remove(); return {end:0,cleanup:()=>{}}; }
   }
-  const fragment = document.createDocumentFragment(), jobs = [];
+  const fragment = document.createDocumentFragment(), jobs = [], colorTracks = new Map();
   // Cada cópia permanece na sua posição medida: a antiga na linha antiga,
   // a nova na linha nova. Nunca se interpolam palavras entre linhas distintas.
   for (const g of groups) {
+    // Ambas as fontes usam a mesma tinta viva do elemento original.
+    // Uma única camada de cor por elemento evita atualizar cada letra isoladamente.
+    let track = colorTracks.get(g.parent);
+    if (!track) {
+      const layer = document.createElement('span');
+      layer.style.display = 'contents';
+      layer.style.color = g.oldStyle.color;
+      track = {layer, color:g.oldStyle.color};
+      colorTracks.set(g.parent,track);
+      fragment.append(layer);
+    }
     for (let i=0;i<g.units.length;i++) {
       const u=g.units[i];
       const make=(style,r,old)=>{
@@ -376,7 +387,8 @@ function playTypography(groups, surface) {
         glyph.textContent=u.value; Object.assign(glyph.style,style,{
           left:r.left+'px',top:r.top+'px',opacity:old?'1':'0'
         });
-        fragment.append(glyph);
+        glyph.style.color = 'inherit';
+        track.layer.append(glyph);
         return glyph;
       };
       const old=make(g.oldStyle,u.from,true),next=make(g.newStyle,u.to,false);
@@ -425,10 +437,27 @@ function playTypography(groups, surface) {
     g.node.before(marker); marker.append(g.node);
     hidden.push({marker,node:g.node});
   }
-  let done=false,timer;
+  let done=false,timer,colorFrame=0;
+  function syncInk() {
+    // Lê a cor efetivamente interpolada pelo CSS, não a cor congelada no
+    // instante da troca de classe. A última imagem coincide com o texto real.
+    const colors = [...colorTracks].map(([el,track])=>[track,getComputedStyle(el).color]);
+    for (const [track,color] of colors) {
+      if (color !== track.color) {
+        track.layer.style.color=color;
+        track.color=color;
+      }
+    }
+  }
+  function followInk() {
+    if(done)return;
+    syncInk();
+    colorFrame=requestAnimationFrame(followInk);
+  }
   const cleanup=()=>{
     if(done)return;done=true;
     clearTimeout(timer);
+    cancelAnimationFrame(colorFrame);
     document.removeEventListener('scroll',cleanup,true);
     window.removeEventListener('resize',cleanup);
     surface?.removeEventListener('close',cleanup);
@@ -440,6 +469,7 @@ function playTypography(groups, surface) {
   surface?.addEventListener('close',cleanup,{once:true});
   // Aguarda também o assentamento das caixas antes de devolver a tinta real.
   end=Math.max(end,1650);
+  followInk();
   timer=setTimeout(cleanup,end+35);
   return {end,cleanup};
 }
