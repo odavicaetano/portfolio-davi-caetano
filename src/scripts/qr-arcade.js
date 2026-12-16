@@ -1,5 +1,6 @@
 // QR Studio: Pixel Invasion. Independent, temporary arcade layer.
-import {playerSprite, enemySprites, enemySpecs, heartIcon, speakerIcon, powerSpecs, dropSprites} from './qr-arcade-art.js?v=final-polish-20261216';
+import {playerSprite, enemySprites, enemySpecs, heartIcon, speakerIcon, powerSpecs, dropSprites} from './qr-arcade-art.js?v=qr-secret-20261216';
+import {createQRBoss,layoutQRBoss,advanceQRBoss,hitQRBoss,qrBossPorts,QR_BOSS_DARK,QR_BOSS_LIGHT} from './qr-arcade-boss.js?v=qr-secret-20261216';
 let active=null;
 export function prepareQRArcade(){
   if(document.getElementById('qr-arcade-font'))return;
@@ -46,7 +47,7 @@ export function startQRArcade(button){
   overlay.innerHTML='<div class="qr-arcade-hud"><span class="qr-arcade-score">PONTOS <b>0000</b></span><span class="qr-arcade-kills">ALVOS <b>0</b></span><span class="qr-arcade-lives" aria-label="3 vidas">♥ ♥ ♥</span></div><button class="qr-arcade-control qr-arcade-sound" type="button" data-qa="mute" aria-label="Silenciar áudio" aria-pressed="false" title="Som"></button><button class="qr-arcade-control qr-arcade-close" type="button" data-qa="exit" aria-label="Sair do jogo" title="Voltar ao case">×</button><canvas aria-label="Área do jogo" tabindex="0"></canvas><div class="qr-arcade-message" role="status"><small>QR STUDIO / SECRET ARCADE</small><strong>PIXEL INVASION</strong><p></p><button type="button" data-qa="start">JOGAR</button></div><div class="qr-arcade-hint"></div>';
   overlay.querySelector('[data-qa="mute"]').innerHTML=speakerIcon(false);
   overlay.querySelector('[data-qa="exit"]').innerHTML=closeIcon;
-  const canvas=overlay.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true});overlay.dataset.build='physics-1745';
+  const canvas=overlay.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true});overlay.dataset.build='qr-secret-20261216';
   if(!ctx)return;
   const message=overlay.querySelector('.qr-arcade-message'),title=message.querySelector('strong'),desc=message.querySelector('p'),startButton=message.querySelector('button'),hud=overlay.querySelector('.qr-arcade-hud'),scoreEl=overlay.querySelector('.qr-arcade-score b'),killsEl=overlay.querySelector('.qr-arcade-kills b'),livesEl=overlay.querySelector('.qr-arcade-lives'),hint=overlay.querySelector('.qr-arcade-hint');
   desc.textContent=mobile?'Arraste a nave para desviar. Disparo automático.':'Setas ou WASD para mover. Espaço para atirar. Esc para sair.';
@@ -118,6 +119,7 @@ export function startQRArcade(button){
     if(H>520){W=Math.max(120,Math.round(W*520/H));H=520}
     if(canvas.width===W&&canvas.height===H)return;canvas.width=W;canvas.height=H;ctx.imageSmoothingEnabled=false;
     player.x=clamp(player.x/oldW*W,16,W-16);player.y=clamp(player.y/oldH*H,45,H-18);
+    if(finalBoss)layoutQRBoss(finalBoss,W,H);
     enemies.length=bullets.length=hostile.length=particles.length=explosions.length=drops.length=0;
   }
   function updateHUD(){
@@ -222,14 +224,29 @@ export function startQRArcade(button){
     else{player.x+=dx*105*dt;player.y+=dy*105*dt}
     player.x=clamp(player.x,15,W-15);player.y=clamp(player.y,46,H-19);player.vx=(player.x-oldX)/Math.max(.001,dt);
     player.bank+=(clamp(player.vx/105,-1,1)*.22-player.bank)*(1-Math.exp(-dt*14));
-    shot-=dt;if((state==='ready'?secretArmed:(mobile||pointer||keys.has('Space')))&&shot<=0){fire();shot=masterTime>0?.075:powers.includes('R')?.105:.16}
+    shot-=dt;if((!finalBoss||finalBoss.age>=finalBoss.intro)&&(state==='ready'?secretArmed:(mobile||pointer||keys.has('Space')))&&shot<=0){fire();shot=masterTime>0?.075:powers.includes('R')?.105:.16}
     if(state==='ready'){
       if(!menuTarget){const r=startButton.getBoundingClientRect(),c=canvas.getBoundingClientRect();menuTarget={x:(r.left-c.left)*W/c.width,y:(r.top-c.top)*H/c.height,w:r.width*W/c.width,h:r.height*H/c.height};}
       for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.y+=b.vy*dt;b.x+=b.vx*dt;const m=menuTarget;if(b.x>=m.x&&b.x<=m.x+m.w&&b.y<=m.y+m.h&&b.y-b.vy*dt>=m.y){const r=message.getBoundingClientRect(),c=canvas.getBoundingClientRect();for(let j=0;j<10;j++)burst((r.left-c.left+Math.random()*r.width)*W/c.width,(r.top-c.top+Math.random()*r.height)*H/c.height,'#00d084',4);const br=startButton.getBoundingClientRect(),clone=startButton.cloneNode(true),back=message.cloneNode(true);clone.removeAttribute('data-qa');back.querySelector('button')?.remove();back.removeAttribute('role');back.setAttribute('aria-hidden','true');back.classList.add('qr-arcade-message');back.style.cssText='position:fixed;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;transform:none;margin:0;z-index:8;pointer-events:none';clone.style.cssText='position:fixed;left:'+br.left+'px;top:'+br.top+'px;width:'+br.width+'px;height:'+br.height+'px;z-index:9;pointer-events:none;background:#00d084;color:#05281b;border:2px solid #83ffbd;font:inherit';if(won){clone.style.background='transparent';clone.style.border='0';}overlay.append(back,clone);const fly=(el,dir,rect,spin)=>{if(quiet||!el.animate){el.remove();return}const floor=Math.max(30,innerHeight-rect.bottom-8),frames=[];let x=0,y=0,vx=dir*Math.min(420,innerWidth*.52),vy=-Math.min(520,innerHeight*.65),angle=0,av=spin;const duration=1.85,step=1/60;for(let t=0;t<=duration+step/2;t+=step){frames.push({offset:Math.min(1,t/duration),transform:'translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) rotate('+angle.toFixed(1)+'deg)',opacity:t<1.45?1:Math.max(0,(duration-t)/.4)});x+=vx*step;y+=vy*step;vy+=1450*step;angle+=av*step;if(y>floor){y=floor;vy=-Math.abs(vy)*.43;vx*=.68;av*=.58;}vx*=.996;}frames[frames.length-1].offset=1;el.animate(frames,{duration:duration*1000,easing:'linear',fill:'forwards'}).finished.then(()=>el.remove()).catch(()=>el.remove())};fly(clone,1,br,160);fly(back,-1,r,-75);reset(true);spawn=1.65;boom(true);return;}if(b.y<0)bullets.splice(i,1);}return;
     }
     spawn-=dt;
-    if(elapsed>=Math.max(20,trackDuration-40)&&!finalBoss){enemies.length=hostile.length=0;const n=21,cell=Math.max(3,Math.floor(W*.72/n)),cells=[];for(let y=0;y<n;y++)for(let x=0;x<n;x++){let dark=false,found=false;for(const [fx,fy] of [[0,0],[14,0],[0,14]]){const dx=x-fx,dy=y-fy;if(dx>=0&&dx<7&&dy>=0&&dy<7){found=true;dark=dx===0||dy===0||dx===6||dy===6||(dx>=2&&dx<=4&&dy>=2&&dy<=4);break}}if(!found)dark=Math.random()<.47;if(dark)cells.push({x,y});}finalBoss={n,cell,cells,total:cells.length,holes:new Set(),age:0,hit:0,x:(W-n*cell)/2,y:58,fire:1};beep(110,220,.6,.08,'square');}
-    if(finalBoss){const q=finalBoss;q.age+=dt;q.hit=Math.max(0,q.hit-dt);const damage=1-q.cells.length/q.total,room=Math.max(0,W-q.n*q.cell-8);q.x=4+room*(.5+.5*Math.sin(q.age*(.65+damage*.9)));q.y=54+Math.sin(q.age*1.4)* (5+damage*12);q.fire-=dt;if(q.fire<=0&&hostile.length<24){for(let i=0;i<5;i++)hostile.push({x:q.x+(i+1)*q.n*q.cell/6,y:q.y+q.n*q.cell,vx:(i-2)*15,vy:65});q.fire=1.3;}}
+    if(elapsed>=Math.max(20,trackDuration-40)&&!finalBoss){
+      enemies.length=hostile.length=bullets.length=particles.length=explosions.length=0;
+      finalBoss=createQRBoss(W,H);
+      // Keep the intact QR unobstructed during its brief, silent entrance.
+      for(const d of drops)d.y=Math.max(d.y,finalBoss.y+finalBoss.size+12);
+      player.y=Math.max(player.y,Math.min(H-19,finalBoss.y+finalBoss.size+19));
+      beep(110,220,.6,.08,'square');
+    }
+    if(finalBoss){
+      const q=finalBoss;advanceQRBoss(q,dt,W,H);
+      player.y=Math.max(player.y,Math.min(H-19,q.y+q.size+19));
+      if(q.age<q.intro){bullets.length=0;return;}
+      if(q.fire<=0&&hostile.length<24){
+        for(const port of qrBossPorts(q))if(hostile.length<24)hostile.push({...port,vy:65});
+        q.fire=1.3;
+      }
+    }
     if(!finalBoss&&spawn<=0&&enemies.length<(mobile?13:24)){
       const bossPresent=enemies.some(e=>e.kind===5);
       let kind;
@@ -249,7 +266,7 @@ export function startQRArcade(button){
       const sway=e.kind===1?42:e.kind===2?48:e.kind===4?34:18;
       const aim=e.kind===4?clamp((player.x-e.x)*.4,-25,25):0;
       e.x=clamp(e.x+(Math.sin(e.age*(e.kind===2?3.5:2)+e.base)*sway+aim)*dt,radius,W-radius);
-      if(e.kind===1&&!quiet)e.angle+=dt*.65;
+      if(e.kind===1&&!quiet)e.angle+=dt*2.1;
       if(e.kind===5&&e.y>H*.24)e.y=H*.24;
       if(e.y>H+radius){enemies.splice(i,1);continue}
       if(Math.abs(e.x-player.x)<radius+9&&Math.abs(e.y-player.y)<radius+10){if(e.kind!==5)enemies.splice(i,1);lose();continue}
@@ -265,7 +282,25 @@ export function startQRArcade(button){
     }
     for(let i=bullets.length-1;i>=0;i--){
       const b=bullets[i];b.age+=dt;if(b.converge&&b.age>=b.converge)b.vx=0;b.x+=b.vx*dt;b.y+=b.vy*dt;let hit=false;
-      if(finalBoss){const q=finalBoss,ix=Math.floor((b.x-q.x)/q.cell),lo=Math.min(b.y,b.y-b.vy*dt),hi=Math.max(b.y,b.y-b.vy*dt);let best=-1;for(let j=0;j<q.cells.length;j++){const c=q.cells[j],cy=q.y+c.y*q.cell;if(c.x===ix&&cy<=hi&&cy+q.cell>=lo&&(best<0||c.y>q.cells[best].y))best=j;}if(best>=0){const c=q.cells.splice(best,1)[0];q.hit=.12;q.holes.add(c.y*q.n+c.x);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=c.x+dx,y=c.y+dy;if(x>=0&&y>=0&&x<q.n&&y<q.n&&!q.cells.some(v=>v.x===x&&v.y===y)&&Math.random()<.7){q.holes.add(y*q.n+x);burst(q.x+(x+.5)*q.cell,q.y+(y+.5)*q.cell,'#ffffff',2);}}if(lives<3&&drops.length<3&&!drops.some(d=>d.type==='heart')&&Math.random()<.035)drops.push({type:'heart',x:q.x+(c.x+.5)*q.cell,y:q.y+(c.y+.5)*q.cell,age:0,phase:Math.random()*6.28});burst(q.x+(c.x+.5)*q.cell,q.y+(c.y+.5)*q.cell,'#00d084',4);beep(500,160,.04,.018,'square');hit=true;if(!q.cells.length){for(let k=0;k<20;k++)burst(q.x+Math.random()*q.n*q.cell,q.y+Math.random()*q.n*q.cell,'#ffffff',5);winFinal();return;}}}
+      if(finalBoss){
+        const q=finalBoss,removed=hitQRBoss(q,b.x-b.vx*dt,b.y-b.vy*dt,b.x,b.y);
+        if(removed.length){
+          hit=true;
+          // A bounded shower from the impact, with white and green fragments.
+          const stride=Math.max(1,Math.floor(removed.length/5));
+          for(let k=0;k<removed.length;k+=stride){
+            const c=removed[k];burst(q.x+(c.x+.5)*q.cell,q.y+(c.y+.5)*q.cell,c.kind===2?'#00d084':'#ffffff',quiet?1:3);
+          }
+          if(lives<3&&drops.length<3&&!drops.some(d=>d.type==='heart')&&Math.random()<.045){
+            drops.push({type:'heart',x:q.x+(q.spark.x+.5)*q.cell,y:q.y+(q.spark.y+.5)*q.cell,age:0,phase:Math.random()*6.28});
+          }
+          beep(500,160,.04,.018,'square');
+          if(!q.remaining){
+            for(let k=0;k<20;k++)burst(q.x+Math.random()*q.size,q.y+Math.random()*q.size,'#ffffff',5);
+            winFinal();return;
+          }
+        }
+      }
       for(let j=enemies.length-1;j>=0;j--){const e=enemies[j];if(Math.abs(b.x-e.x)<enemySpecs[e.kind].size*.42&&Math.abs(b.y-e.y)<enemySpecs[e.kind].size*.42){e.hp-=b.damage;e.hit=.12;hit=true;if(e.hp<=0){enemies.splice(j,1);explodeEnemy(e);boom(e.kind>=3);addScore(enemySpecs[e.kind].points);maybeDrop(e)}else beep(260,110,.045,.018,'triangle');break}}
       if(hit||b.y<0||b.x< -8||b.x>W+8)bullets.splice(i,1);
     }
@@ -280,7 +315,7 @@ export function startQRArcade(button){
   function enemy(e){
     const spec=enemySpecs[e.kind],size=spec.size;
     ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y));
-    if(e.angle)ctx.rotate(e.angle);
+    if(e.angle)ctx.rotate(Math.floor(e.angle/(Math.PI/2))*(Math.PI/2));
     if(e.hit>0)ctx.globalAlpha=.65;
     ctx.drawImage(enemyArt[e.kind],-size/2,-size/2,size,size);
     ctx.restore();
@@ -297,12 +332,23 @@ export function startQRArcade(button){
     ctx.drawImage(masterTime>0?goldSprite:sprite,-20,-16,40,32);
     ctx.restore();
   }
+  function drawQRBoss(q){
+      // Square, unfiltered pixels and an intact four-module white margin
+      // ensure the opening pattern can be scanned, not just recognized.
+      for(let y=0;y<q.n;y++)for(let x=0;x<q.n;x++){
+        const tile=q.tiles[y*q.n+x];if(tile)rect(q.x+x*q.cell,q.y+y*q.cell,q.cell,q.cell,tile===2?QR_BOSS_DARK:QR_BOSS_LIGHT);
+      }
+      if(q.hit>0&&q.spark&&!quiet){
+        const x=q.x+(q.spark.x+.5)*q.cell,y=q.y+(q.spark.y+.5)*q.cell;
+        rect(x-5,y-4,2,6,'#8cffd4');rect(x-3,y,6,2,'#ffffff');rect(x+3,y+2,2,6,'#00d084');
+      }
+  }
   function draw(dt){
     engineClock+=dt;
     ctx.clearRect(0,0,W,H);
     for(const s of stars){if(!quiet)s.y=(s.y+s.v*dt)%1;rect(s.x*W,s.y*H,s.size,s.size,s.size===2?'#86fbd0':'#32a979')}
     for(const e of enemies)enemy(e);
-    if(finalBoss){const q=finalBoss;for(let y=0;y<q.n;y++)for(let x=0;x<q.n;x++)if(!q.holes.has(y*q.n+x))rect(q.x+x*q.cell,q.y+y*q.cell,q.cell,q.cell,q.hit>0?'#c8ffdf':'#ffffff');for(const c of q.cells)rect(q.x+c.x*q.cell,q.y+c.y*q.cell,q.cell,q.cell,q.hit>0?'#00a663':'#073b2b');if(q.hit>0&&!quiet){for(let i=0;i<3;i++){const x=q.x+rand(0,q.n*q.cell),y=q.y+rand(0,q.n*q.cell);rect(x,y,2,7,'#baffed');rect(x-3,y+3,8,2,'#baffed');}}}
+    if(finalBoss&&finalBoss.age>=finalBoss.intro)drawQRBoss(finalBoss);
     drawExplosions(dt);
     for(const b of bullets){
       if(b.mode==='M'){rect(b.x-2,b.y,4,12,'#ffc85a');rect(b.x-1,b.y,2,9,'#fff5c4');}
@@ -321,6 +367,7 @@ export function startQRArcade(button){
       if(shieldReserve){ctx.save();ctx.strokeStyle='#82d9ff';ctx.globalAlpha=.65;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(player.x,player.y,28,0,Math.PI*2);ctx.stroke();ctx.restore();}if(shieldFade>0){ctx.save();ctx.globalAlpha=shieldFade;ctx.fillStyle='rgba(65,173,255,.17)';ctx.beginPath();ctx.arc(player.x,player.y,24,0,Math.PI*2);ctx.fill();if(shield>0){ctx.strokeStyle='#82d9ff';ctx.lineWidth=1.8;ctx.lineCap='round';const half=Math.PI*shield/8;ctx.beginPath();ctx.arc(player.x,player.y,24,-Math.PI/2-half,-Math.PI/2+half);ctx.stroke();}ctx.restore();}if(masterFade>0){ctx.save();ctx.globalAlpha=masterFade;ctx.fillStyle='rgba(255,205,70,.17)';ctx.beginPath();ctx.arc(player.x,player.y,27,0,Math.PI*2);ctx.fill();if(masterTime>0){ctx.strokeStyle='#ffe28a';ctx.lineWidth=2;ctx.lineCap='round';const half=Math.PI*masterTime/6;ctx.beginPath();ctx.arc(player.x,player.y,27,-Math.PI/2-half,-Math.PI/2+half);ctx.stroke();}ctx.restore();}drawPlayer();
     }
     for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;rect(p.x,p.y,p.size,p.size,p.color)}
+    if(finalBoss&&finalBoss.age<finalBoss.intro)drawQRBoss(finalBoss);
   }
   let lastFault='',faultCount=0;function loop(t){if(closed||closing)return;const dt=last?Math.max(0,Math.min(.04,(t-last)/1000)):0;last=t;try{if(!document.hidden){tick(dt);draw(dt);faultCount=0;}}catch(error){const detail=String(error?.stack||error);if(detail!==lastFault){lastFault=detail;faultCount=0;console.error('Pixel Invasion frame',error);overlay.dataset.lastError=String(error?.message||error);try{sessionStorage.setItem('qr-arcade-last-error',detail)}catch{}}if(++faultCount>=1){drops.length=0;explosions.length=0;particles.length=0;bullets.length=0;hostile.length=0;enemies.length=0;pointer=null;dragId=null;dragOffset=null;keys.clear();faultCount=0;}}finally{if(!closing&&!closed)frame=requestAnimationFrame(loop)}}
   function aim(e){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(!Number.isFinite(x+y))return;pointer={x:clamp(x+(dragOffset?.x||0),15,W-15),y:clamp(y+(mobile&&state==='playing'?-Math.max(24,Math.min(38,72*H/r.height)):(dragOffset?.y||0)),46,H-19)}}

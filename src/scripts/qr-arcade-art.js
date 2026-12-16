@@ -94,59 +94,69 @@ export function dropSprites(){
   return out;
 }
 export const enemySpecs=[
-  {name:'QR Drone',size:25,hp:1,points:10,speed:27,rate:2.1,spread:1},
-  {name:'Bit Spinner',size:25,hp:2,points:20,speed:33,rate:2.6,spread:1},
-  {name:'Scanner Fighter',size:29,hp:2,points:30,speed:38,rate:1.25,spread:2},
+  {name:'QR Drone',size:26,hp:1,points:10,speed:27,rate:2.1,spread:1},
+  {name:'Bit Spinner',size:26,hp:2,points:20,speed:33,rate:2.6,spread:1},
+  {name:'Scanner Fighter',size:28,hp:2,points:30,speed:38,rate:1.25,spread:2},
   {name:'Data Bomber',size:32,hp:4,points:40,speed:20,rate:1.4,spread:3},
   {name:'Glitch Eye',size:28,hp:3,points:50,speed:29,rate:1.55,spread:3},
   {name:'Core Guardian',size:76,hp:32,points:250,speed:12,rate:1.15,spread:7}
 ];
+// Low-resolution, two-tone QR motifs are drawn in reserved areas. Every
+// silhouette has its own readable geometry; no decorative layer overlaps a finder.
 export function enemySprites(){
-  return enemySpecs.map((spec,k)=>{
-    const c=make(32,32),g=c.getContext('2d');
-    const r=(x,y,w,h,n)=>{g.fillStyle=P[n];g.fillRect(x,y,w,h)};
-    const sym=(x,y,w,h,n)=>{r(x,y,w,h,n);r(32-x-w,y,w,h,n)};
-    const qr=(x,y,n=6)=>{r(x,y,7,7,n);r(x+1,y+1,5,5,0);r(x+2,y+2,3,3,4);r(x+3,y+3,1,1,7)};
+  const widths=[13,13,14,16,14,19];
+  return widths.map((w,k)=>{
+    const c=make(w,w),g=c.getContext('2d');
+    const r=(x,y,width,height,color)=>{g.fillStyle=P[color];g.fillRect(x,y,width,height)};
+    const sym=(x,y,width,height,color)=>{r(x,y,width,height,color);r(w-x-width,y,width,height,color)};
+    const finder=(x,y,size=5,ink=7)=>{
+      r(x,y,size,size,ink);r(x+1,y+1,size-2,size-2,1);
+      r(x+2,y+2,size-4,size-4,ink);
+    };
+    const bits=(points,ink=6)=>points.forEach(([x,y])=>r(x,y,1,1,ink));
     if(k===0){
-      r(5,3,22,26,0);r(3,6,26,20,0);r(5,5,22,22,3);r(7,7,18,18,1);
-      sym(3,9,3,4,5);sym(3,19,3,4,4);qr(8,8);qr(17,8);qr(8,17);
-      r(18,18,6,6,2);r(18,18,2,2,7);r(21,20,3,2,5);r(19,23,2,1,6);
-      r(8,5,16,1,6);r(8,26,16,1,4);sym(12,28,2,3,5);
+      // Square QR drone, three classic corner targets and a data field.
+      r(1,0,11,13,3);r(0,1,13,11,3);r(1,1,11,11,1);
+      finder(1,1);finder(7,1);finder(1,7);
+      bits([[7,7],[8,7],[10,7],[11,8],[7,9],[9,9],[10,9],[8,11],[10,11],[11,11]],5);
+      r(0,4,1,5,5);r(12,4,1,5,5);
     }else if(k===1){
-      r(11,2,10,28,0);r(2,11,28,10,0);r(7,7,18,18,2);r(9,9,14,14,4);
-      r(12,3,8,7,3);r(3,12,7,8,3);r(22,12,7,8,3);r(12,22,8,7,3);
-      r(14,3,4,5,6);r(3,14,5,4,6);r(24,14,5,4,6);r(14,24,4,5,6);
-      r(11,11,10,10,0);r(13,13,6,6,6);r(15,15,2,2,7);sym(7,7,3,3,5);sym(7,22,3,3,5);
+      // Pinwheel with isolated central finder and four offset pixel arms.
+      r(4,1,5,11,3);r(1,4,11,5,3);r(3,3,7,7,1);
+      r(5,0,3,3,6);r(10,5,3,3,6);r(5,10,3,3,6);r(0,5,3,3,6);
+      r(8,2,3,2,4);r(9,8,2,3,4);r(2,9,3,2,4);r(2,2,2,3,4);
+      finder(4,4,5);bits([[4,2],[10,4],[8,10],[2,8]],7);
     }else if(k===2){
-      sym(2,4,5,17,0);sym(3,5,3,15,4);sym(6,9,5,13,2);sym(7,10,3,8,6);
-      r(10,5,12,23,0);r(12,4,8,25,3);r(14,2,4,27,2);r(12,11,8,10,5);r(14,13,4,6,7);
-      sym(3,20,4,6,0);sym(4,21,2,4,5);sym(9,23,3,4,6);r(13,27,6,3,4);
+      // Arrowhead fighter, mirrored QR wings, one bright lower engine.
+      r(5,0,4,13,2);r(4,2,6,11,3);r(3,4,8,7,1);
+      sym(0,3,3,8,3);sym(1,4,5,6,1);
+      finder(1,4,5,6);finder(8,4,5,6);
+      r(6,1,2,3,7);r(6,5,2,5,5);r(5,11,4,2,4);r(6,12,2,2,7);
     }else if(k===3){
-      r(4,5,24,23,0);r(2,9,28,15,0);r(5,7,22,19,2);r(8,5,16,3,4);
-      sym(3,11,5,10,3);sym(4,12,3,7,6);sym(8,8,6,16,3);
-      qr(8,11,5);qr(17,11,5);r(13,20,6,7,0);r(14,21,4,5,6);
-      sym(8,26,4,4,4);sym(9,27,2,2,7);r(13,7,6,2,7);
+      // Armored crab-like bomber with two large data tanks, a low
+      // belly and separated landing pods instead of another square drone.
+      r(4,1,8,12,3);r(1,3,14,10,2);r(0,5,16,6,3);
+      r(0,4,16,7,1);
+      finder(0,4,7,6);finder(9,4,7,6);
+      r(5,2,6,1,5);r(7,0,2,2,7);
+      r(4,12,8,2,1);bits([[4,12],[6,12],[9,12],[11,12],[5,13],[10,13]],5);
+      sym(1,12,3,3,3);sym(2,13,2,3,6);r(7,14,2,2,7);
     }else if(k===4){
-      r(8,4,16,24,0);r(4,8,24,16,0);r(6,10,20,12,3);r(10,6,12,20,3);
-      sym(2,13,4,6,5);sym(9,7,3,3,6);sym(9,22,3,3,6);
-      r(9,11,14,10,1);r(11,12,10,8,5);r(13,11,6,10,6);r(14,13,4,6,0);
-      r(15,14,2,2,7);r(13,5,6,2,4);r(13,25,6,2,4);
+      // Diamond-shaped Glitch Eye, a single extra-large scanning target.
+      r(5,0,4,14,3);r(3,2,8,10,3);r(1,4,12,6,3);r(0,6,14,2,4);
+      r(4,3,6,8,1);r(2,5,10,4,1);
+      finder(4,4,7,7);
+      bits([[6,1],[7,2],[2,5],[1,7],[11,6],[12,8],[6,12],[7,13]],5);
     }else{
-      // Heavy dreadnought: broad armored wings, central reactor and four gun pods.
-      r(12,1,8,30,0);r(8,5,16,24,0);sym(1,8,9,18,0);sym(3,4,5,24,0);
-      sym(2,9,8,14,2);sym(4,5,3,22,3);sym(3,10,5,10,4);
-      r(10,5,12,23,3);r(12,2,8,27,2);r(14,2,4,4,6);
-      sym(8,8,4,16,4);sym(9,9,2,12,6);sym(1,13,3,8,5);
-      r(12,10,8,12,0);r(13,11,6,10,5);r(14,13,4,6,7);
-      sym(5,22,3,7,0);sym(6,23,2,5,6);sym(10,25,3,6,0);sym(11,26,1,4,7);
-      r(13,23,6,5,4);r(15,24,2,3,7);sym(3,7,2,2,7);sym(3,21,2,2,7);
-
-    }
-    if(k!==0){
-      const motifs=[[],[[12,3],[3,12],[22,12]],[[3,7],[22,7],[12,15]],[[5,9],[20,9],[12,20]],[[9,5],[16,5],[12,20]],[[4,8],[21,8],[12,12]]];
-      for(const [x,y] of motifs[k])qr(x,y,k===5?7:6);
-      const modules=[[10,4],[19,4],[8,18],[22,19],[12,26],[19,26],[15,8],[16,23]];
-      modules.forEach(([x,y],i)=>{if((i+k)%3!==0)r(x,y,2,2,(i+k)%2?5:2)});for(let i=0;i<5;i++){r(11+i*2,28-(k%2)*2,1,1,i%2?6:1);}
+      // Guardian: wide dreadnought, two big upper finder plates and a
+      // lower reactor, each separated by dark channels.
+      r(3,0,13,18,2);r(1,2,17,15,3);r(0,4,19,12,3);r(1,3,17,12,1);
+      sym(0,5,1,9,6);sym(2,16,4,2,4);sym(3,17,2,2,6);
+      finder(1,3,7,7);finder(11,3,7,7);
+      finder(6,11,7,6);
+      r(9,1,1,8,5);r(8,0,3,1,7);
+      bits([[2,11],[3,11],[1,12],[4,13],[2,14],[3,15],[15,11],[16,11],[17,12],[14,13],[16,14],[15,15]],5);
+      r(8,18,3,1,7);
     }
     return c;
   });
