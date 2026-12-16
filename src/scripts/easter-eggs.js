@@ -221,7 +221,7 @@ export function loadReurbFonts() {
   return reurbFonts;
 }
 const FONT_VARS = ['--font-display', '--font-body', '--font-mono'];
-const TEXT_UNITS = 'h1, h2, h3, h4, h5, h6, p, li, dt, dd, figcaption, label, summary, blockquote, .btn, .chip, .tag, .badge, .eyebrow, .brand, .main-nav a, .header-cta, .mono, .lead, .card-kicker, .case-head small, a';
+const TEXT_UNITS = 'h1, h2, h3, h4, h5, h6, p, li, dt, dd, figcaption, label, summary, blockquote, button, [role="button"], .btn, .chip, .tag, .badge, .eyebrow, .brand, .main-nav a, .header-cta, .mono, .lead, .card-kicker, .case-head small, .section-index, .giant-outline, .stat-number, .kinetic-list span, a';
 const BUTTON_UNITS = 'button, [role="button"], .btn, .chip, .header-cta, .main-nav a, .link-action, .icon-btn, .case-egg, .filter-pill, .to-top, .social a';
 const CORNERS = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'];
 // Raio usado de fato em cada canto (999px numa pílula de 40px vale 20px; 50% vale meia largura).
@@ -242,9 +242,9 @@ function buttonLayoutMorph(controls, change) {
   targets.forEach((el, i) => {
     const from = before[i], to = after[i];
     if (!from.width || !from.height || !to.width || !to.height) return;
-    const dx = from.left + from.width / 2 - to.left - to.width / 2;
-    const dy = el.matches(BUTTON_UNITS) ? from.top + from.height / 2 - to.top - to.height / 2 : from.top - to.top;
     const isButton = el.matches(BUTTON_UNITS);
+    const dx = isButton ? from.left + from.width / 2 - to.left - to.width / 2 : from.left - to.left;
+    const dy = isButton ? from.top + from.height / 2 - to.top - to.height / 2 : from.top - to.top;
     // Textos mantêm as proporções das letras; só a caixa dos botões é esticada.
     const sx = isButton ? from.width / to.width : 1, sy = isButton ? from.height / to.height : 1;
     if (Math.abs(dx) < .4 && Math.abs(dy) < .4 && Math.abs(sx - 1) < .007 && Math.abs(sy - 1) < .007) return;
@@ -264,7 +264,7 @@ function buttonLayoutMorph(controls, change) {
 // A onda acompanha as palavras e as quebras naturais, sem transformar uma
 // frase inteira num único inline-block. Títulos e controles: grafemas;
 // textos corridos: grupos de palavras, para limitar camadas e repinturas.
-function prepareLetterWave(el, delay, budget) {
+function prepareLetterWave(el, delay, budget, owners) {
   const fine = el.matches(BUTTON_UNITS + ', h1,h2,h3,h4,h5,h6');
   const nodes = [];
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -273,34 +273,44 @@ function prepareLetterWave(el, delay, budget) {
   while (walker.nextNode()) {
     const node = walker.currentNode, parent = node.parentElement;
     if (!node.textContent.trim() || parent.closest('svg, canvas, [aria-hidden="true"], .rb-letter-wave, script, style')) continue;
-    if (parent.closest(BUTTON_UNITS) && parent.closest(BUTTON_UNITS) !== el) continue;
+    // Cada nó pertence ao bloco mais próximo da cascata, sem duplicar
+    // títulos, links ou botões que estejam aninhados em outro bloco.
+    let owner = parent;
+    while (owner && !owners.has(owner)) owner = owner.parentElement;
+    if (owner !== el) continue;
     const raw = node.textContent;
     const range = document.createRange(); range.selectNodeContents(node);
     const rect = range.getBoundingClientRect();
     if (!inView(rect)) continue;
     const words = raw.match(/\s+|\S+/gu) || [];
-    const count = words.reduce((n,w) => n + (/^\s/u.test(w) ? 0 : fine ? split(w).length : 1), 0);
-    const key = fine ? 'letters' : 'words';
-    if (!count || count > budget[key]) continue;
+    const wordCount = words.filter(w => !/^\s/u.test(w)).length;
+    const letterCount = words.reduce((n,w) => n + (/^\s/u.test(w) ? 0 : split(w).length), 0);
+    // Se o orçamento de grafemas estiver cheio, a mesma onda passa a operar
+    // por palavras, em vez de deixar blocos inteiros sem transformação.
+    const useLetters = fine && letterCount <= budget.letters;
+    const key = useLetters ? 'letters' : 'words';
+    const count = useLetters ? letterCount : wordCount;
+    if (!count) continue;
     const cs = getComputedStyle(parent), typography = {};
     for (const prop of ['fontFamily','fontWeight','fontSize','fontStyle','fontStretch','lineHeight','letterSpacing','textTransform','fontFeatureSettings','fontVariationSettings']) typography[prop] = cs[prop];
-    nodes.push({ node, raw, words, typography, gradient: !!parent.closest('.shine') });
+    nodes.push({ node, raw, words, typography, useLetters, gradient: !!parent.closest('.shine') });
     budget[key] -= count;
   }
   if (!nodes.length) return null;
   const jobs = [];
   let index = 0;
-  for (const { node, words, typography, gradient } of nodes) {
+  for (const { node, words, typography, useLetters, gradient } of nodes) {
     const fragment = document.createDocumentFragment();
     for (const value of words) {
       if (/^\s/u.test(value)) { fragment.append(document.createTextNode(value)); continue; }
-      const letters = fine ? split(value) : [value];
+      const letters = useLetters ? split(value) : [value];
       const wrap = document.createElement('rb-word');
       wrap.className = 'rb-letter-wave';
       Object.assign(wrap.style, { position:'relative', display:'inline-block', whiteSpace:'nowrap', verticalAlign:'baseline', textAlign:'left', overflow:'visible', borderRadius:'0' });
       const real = document.createElement('rb-real');
       real.textContent = value;
       real.style.opacity = '0';
+      real.style.pointerEvents = 'none';
       const makeLayer = old => {
         const layer = document.createElement('rb-layer');
         layer.setAttribute('aria-hidden','true');
@@ -324,6 +334,22 @@ function prepareLetterWave(el, delay, budget) {
     node.replaceWith(fragment);
   }
   return () => {
+    // As palavras já ocupam a largura final. Ajusta apenas a camada antiga
+    // dentro dessa caixa para não invadir a palavra vizinha durante a troca.
+    const dimensions = jobs.map(({wrap,old,next}) => ({
+      width: wrap.offsetWidth,
+      oldWidth: old.layer.offsetWidth,
+      nextWidth: next.layer.offsetWidth
+    }));
+    jobs.forEach(({old,next},i) => {
+      const {width,oldWidth,nextWidth} = dimensions[i];
+      for (const [layer,natural] of [[old.layer,oldWidth],[next.layer,nextWidth]]) {
+        if (width && natural && Math.abs(width-natural) > .5) {
+          layer.style.transformOrigin = 'left center';
+          layer.style.transform = `scaleX(${width/natural})`;
+        }
+      }
+    });
     const step = Math.min(fine ? 26 : 42, 740 / Math.max(1, index - 1));
     let total = 0;
     for (const { wrap, value, old, next, first } of jobs) {
@@ -371,7 +397,7 @@ async function transfigure(btn, apply) {
     if (control) controls.push(el);
     const time = control ? .06 + Math.hypot(r.left + r.width / 2 - bx, r.top + r.height / 2 - by) / far * SPREAD : at(r);
     if (st.borderTopLeftRadius !== '0px' || st.borderBottomRightRadius !== '0px' || el.matches('.card, .project-card, .section-alt') || control) shapes.push([el, time, corners(el, st, r)]);
-    if (el.matches(TEXT_UNITS) && (!el.parentElement.closest(TEXT_UNITS) || control)) texts.push([el, time, st.fontFamily]);
+    if (el.matches(TEXT_UNITS) && (!el.parentElement.closest(TEXT_UNITS) || control || el.matches('h1,h2,h3,h4,h5,h6,p,blockquote,figcaption,dt,dd'))) texts.push([el, time, st.fontFamily]);
   }
   // Os blocos de texto guardam a tipografia antiga até chegar a vez deles: a letra que já usam
   // (herdada ou não) e as variáveis, para o que estiver dentro deles também esperar.
@@ -384,13 +410,16 @@ async function transfigure(btn, apply) {
   const budget = { letters: 460, words: 135 }, waves = new Map();
   const releaseFont = el => { el.style.removeProperty('font-family'); FONT_VARS.forEach(v => el.style.removeProperty(v)); };
   const priority = el => el.matches('h1,h2,h3,h4,h5,h6') ? 2 : el.matches(BUTTON_UNITS) ? 1 : 0;
-  for (const [el, t] of [...texts].sort((a,b) => priority(b[0])-priority(a[0]))) {
-    const wave = prepareLetterWave(el, 120 + t * 600, budget);
-    if (wave) waves.set(el, wave);
-  }
+  const owners = new Set(texts.map(([el]) => el));
   root.classList.add('rb-morph');
   void root.offsetWidth;
   buttonLayoutMorph([...controls, ...texts.map(([el]) => el)], () => {
+    // A captura inicial acontece antes de inserir as camadas das palavras.
+    // Assim a expansão inclui qualquer mudança de linha ou largura causada pela onda.
+    for (const [el, t] of [...texts].sort((a,b) => priority(b[0])-priority(a[0]))) {
+      const wave = prepareLetterWave(el, 120 + t * 600, budget, owners);
+      if (wave) waves.set(el, wave);
+    }
     apply();
     // Família, peso, espaçamento e quebras assumem as medidas finais juntos.
     // As camadas temporárias mantêm a tipografia antiga durante a onda.
