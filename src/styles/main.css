@@ -310,7 +310,18 @@ p:last-child { margin-bottom: 0; }
 .marquee-track { display: flex; align-items: center; gap: 2.25rem; width: max-content; animation: marquee 48s linear infinite; }
 .marquee:hover .marquee-track { animation-play-state: paused; }
 .marquee span { font: 800 clamp(1.4rem, 1rem + 1.6vw, 2.5rem)/1 var(--font-display); letter-spacing: -.02em; text-transform: uppercase; color: var(--text); white-space: nowrap; }
-.marquee span:nth-of-type(even) { color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--paint-text) 45%, transparent); }
+/* Syne tem contornos internos sobrepostos em alguns glifos (A, M etc.).
+   Desenhe o contorno por trás do glifo preenchido com o fundo da faixa:
+   assim só a silhueta e os vazados reais ficam visíveis, sem linhas internas. */
+.marquee span:nth-of-type(even) {
+  --outline-ink: color-mix(in srgb, var(--paint-text) 45%, var(--bg-2));
+  color: var(--bg-2);
+  -webkit-text-stroke: 0;
+  text-shadow: -1px 0 var(--outline-ink), 1px 0 var(--outline-ink),
+    0 -1px var(--outline-ink), 0 1px var(--outline-ink),
+    -.7px -.7px var(--outline-ink), .7px -.7px var(--outline-ink),
+    -.7px .7px var(--outline-ink), .7px .7px var(--outline-ink);
+}
 .marquee i { font-style: normal; color: var(--accent-2); font-size: 1.1rem; }
 @keyframes marquee { to { transform: translateX(-50%); } }
 
