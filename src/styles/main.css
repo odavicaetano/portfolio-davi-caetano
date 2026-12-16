@@ -1405,8 +1405,14 @@ html.reurb-theme .section-alt { border-block-color: transparent; border-bottom-w
    todos os numerais ficam inteiros, inclusive no mobile, sem recorte pelo paralaxe. */
 html.reurb-theme .section > .section-index {
   transform: none;
-  top: clamp(1.5rem, 4vw, 3rem);
-  line-height: 1;
+  top: clamp(2rem, 4.5vw, 3.5rem);
+  line-height: 1.15;
+}
+@media (max-width: 760px) {
+  html.reurb-theme .section > .section-index {
+    top: 1.65rem;
+    font-size: clamp(4.5rem, 20vw, 6.5rem);
+  }
 }
 html.reurb-theme #projetos > .section-index {
   color: color-mix(in srgb, #474170 16%, transparent);
@@ -1470,4 +1476,42 @@ html.reurb-theme .reurb-skyline.is-risen .pp {
 @media (prefers-reduced-motion: reduce) {
   .reurb-skyline, html.reurb-theme .reurb-skyline .pp { transition: none; }
   html.reurb-theme .reurb-skyline .pp { transform: none; }
+}
+
+
+/* Grafismos originais da apresentação REURB, exclusivos da identidade temporária. */
+.reurb-skyline-indigo { height: 64px; }
+.reurb-skyline-indigo .pp:last-child { transform: none; }
+html.reurb-theme #sobre, html.reurb-theme #projetos { padding-bottom: max(var(--section), 80px); }
+.reurb-drawing {
+  position: absolute; z-index: 0; pointer-events: none;
+  visibility: hidden; opacity: 0; transition: opacity .5s ease;
+}
+.reurb-drawing-blueprint { width: clamp(100px, 19vw, 250px); left: 1.5%; bottom: 76px; }
+.reurb-drawing-house { width: clamp(80px, 13vw, 155px); right: 4%; top: 12%; }
+.reurb-drawing > svg { display: block; width: 100%; height: auto; fill: none; stroke: none; }
+.reurb-drawing .dr { stroke-dasharray: 1; stroke-dashoffset: 1; }
+html.reurb-theme .reurb-drawing { visibility: visible; }
+html.reurb-theme .reurb-drawing.is-risen { opacity: .24; }
+html.reurb-theme .reurb-drawing.is-risen .dr {
+  stroke-dashoffset: 0; transition: stroke-dashoffset 1.6s var(--ease-out);
+  transition-delay: calc(var(--o, 0) * 1.2s);
+}
+/* Carimbo original: a máscara preserva integralmente os recortes e a tipografia do SVG. */
+.reurb-stamp.reurb-stamp-original {
+  aspect-ratio: 717.5 / 710.92; height: auto;
+  background: var(--paint-accent);
+  -webkit-mask: url("../../apresentacoes/o-futuro-tem-endereco-certo/assets/img/grafismo-05.svg") center / contain no-repeat;
+  mask: url("../../apresentacoes/o-futuro-tem-endereco-certo/assets/img/grafismo-05.svg") center / contain no-repeat;
+}
+html.reurb-theme .reurb-stamp.reurb-stamp-original { transform: rotate(-8deg); }
+@media (max-width: 760px) {
+  .reurb-skyline-indigo { height: 52px; }
+  .reurb-drawing-blueprint { bottom: 62px; }
+  .reurb-drawing-house { right: 1rem; top: 1rem; }
+  html.reurb-theme .reurb-drawing.is-risen { opacity: .14; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.reurb-theme .reurb-drawing .dr { stroke-dashoffset: 0; transition: none; }
+  .reurb-drawing { transition: none; }
 }
