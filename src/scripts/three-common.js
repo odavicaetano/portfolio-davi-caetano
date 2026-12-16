@@ -6,18 +6,24 @@ import {
   RoomEnvironment, GLTFLoader, MeshoptDecoder,
 } from '../vendor/three-bundle.min.js';
 
-// Pincel de Minas em Fragmentos: luzes e materiais de destaque acompanham a pintura do portfólio.
-// A mistura (0 = petróleo, 1 = Minas) vem de easter-eggs.js; cores das peças originais não entram aqui.
+// Identidades dos cases (pincel de Minas, casinha do REURB): luzes e materiais de destaque acompanham
+// a interface. As misturas (0 a 1 de cada identidade) vêm de easter-eggs.js; as cores próprias das
+// peças (o bronze da estátua, a textura dos óculos) não entram aqui.
 const tints = [];
-export function paintTint(color, minasHex) {
-  tints.push({ color, a: color.clone(), b: color.clone().setHex(minasHex) });
+export function paintTint(color, targets) {
+  tints.push({ color, a: color.clone(), to: Object.entries(targets).map(([k, hex]) => [k, color.clone().setHex(hex)]) });
 }
-let lastMix = -1;
+let lastKey = '';
 function applyTints() {
-  const k = globalThis.portfolioPaint?.mix() ?? 0;
-  if (Math.abs(k - lastMix) < 1e-4) return;
-  lastMix = k;
-  for (const t of tints) t.color.lerpColors(t.a, t.b, k);
+  const mix = k => globalThis.portfolioPaint?.mix(k) ?? 0;
+  const w = { minas: mix('minas'), reurb: mix('reurb') }, key = `${w.minas.toFixed(4)}|${w.reurb.toFixed(4)}`;
+  if (key === lastKey) return;
+  lastKey = key;
+  for (const t of tints) {
+    let base = 1; const c = t.color; c.r = c.g = c.b = 0;
+    for (const [k, b] of t.to) { const x = w[k] || 0; base -= x; c.r += b.r * x; c.g += b.g * x; c.b += b.b * x; }
+    base = Math.max(0, base); c.r += t.a.r * base; c.g += t.a.g * base; c.b += t.a.b * base;
+  }
 }
 
 export function createStage(container, { fov = 35 } = {}) {

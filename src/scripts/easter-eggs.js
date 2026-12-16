@@ -6,15 +6,14 @@
 //   'apito'     RMS Titanic: o timão gira e toca a gravação do apito usada no museu virtual.
 // Nada aqui altera o conteúdo: só transformações temporárias, desfeitas no fim.
 import { drawAnt } from './ant-art.js';
+import { ANT_ICON, walkAnt } from './ant-icon.js?v=reurb-20261216';
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rr = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 
-// Ícone do botão: a formiga de perfil (vetor detalhado). O corpo e as seis pernas são caminhos separados,
-// em dois tripés que alternam o passo, como uma formiga de verdade.
-const ANT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><g class="ant-art" fill="currentColor" stroke="none" fill-rule="evenodd"><path class="ant-body" d="M 4.6 7 C 4.2 7.1, 3.7 7.2, 3.5 7.3 C 3.1 7.4, 3.2 7.3, 2.6 7.4 C 1.8 7.5, 1.8 7.5, 1.6 7.5 C 1 7.6, 0.8 7.6, 0.5 7.7 C 0.2 7.8, 0 7.9, 0 8 C -0 8.1, 0.1 8.2, 0.3 8.2 C 0.5 8.2, 0.5 8.2, 2.1 7.9 C 3.5 7.6, 3.7 7.6, 4.4 7.3 C 4.7 7.2, 4.8 7.1, 4.9 7.1 C 5.4 7.1, 5.9 7.6, 6.2 8.1 C 6.2 8.3, 6.3 8.6, 6.3 8.6 C 6.3 8.7, 5.9 9.1, 5.9 9.1 C 5.9 9.1, 5.8 9, 5.7 9 C 5.5 8.8, 5 8.6, 4.7 8.4 C 4.3 8.2, 4 8.1, 3.7 8.1 C 3.3 8.2, 3 8.3, 2.4 8.6 C 2.1 8.8, 1.9 8.9, 1.7 9.2 C 1.2 9.6, 0.9 10.2, 0.9 10.5 C 0.9 10.6, 0.9 10.6, 1.1 10.5 C 1.3 10.4, 1.5 10.3, 1.9 9.8 C 2.9 8.7, 3.2 8.5, 3.8 8.5 C 4.2 8.5, 4.3 8.5, 5.4 9 C 5.6 9.1, 5.8 9.2, 5.8 9.2 C 5.8 9.2, 5.7 9.3, 5.6 9.7 C 5.5 9.9, 5.4 10, 5.2 10 C 5.1 10, 5.1 10.1, 5 10.4 C 4.9 10.6, 4.9 10.7, 4.8 10.8 C 4.8 11, 4.7 11.1, 4.7 11.2 C 4.7 11.4, 4.8 11.6, 5 11.6 C 5.1 11.7, 5.2 11.7, 5.2 11.5 C 5.3 11.4, 5.7 11.2, 6.1 11.1 C 6.3 11.1, 6.4 11.1, 6.7 11.1 C 7.6 11.1, 7.7 11.1, 8.6 10.9 C 8.8 10.9, 8.8 10.9, 8.8 11 C 8.9 11.2, 9 11.4, 9.3 11.7 C 9.5 11.8, 9.6 12, 9.6 12.1 C 9.7 12.3, 9.8 12.7, 9.8 12.7 C 9.8 12.7, 9.6 12.6, 9.3 12.6 C 9.1 12.5, 8.9 12.4, 8.9 12.4 C 8.8 12.3, 8.7 12.3, 8.6 12.4 C 8.6 12.4, 8.6 12.5, 8.6 12.5 C 8.6 12.6, 8.5 12.7, 8.4 12.7 C 8.1 12.8, 7.6 13.1, 7.3 13.4 C 7.2 13.4, 7.1 13.6, 7 13.6 C 6.8 13.8, 6.7 13.8, 6.6 14 C 6.5 14.2, 6.3 14.6, 6.3 14.6 C 6.3 14.6, 6.4 14.6, 6.5 14.6 L 6.7 14.6 6.8 14.5 C 6.9 14.3, 6.9 14.2, 7 14.2 C 7.1 14.2, 7.3 14, 8.1 13.5 C 8.2 13.4, 8.3 13.3, 8.3 13.3 C 8.3 13.3, 8.3 13.5, 8.3 13.8 C 8.1 14.4, 8.1 14.8, 8.1 15.1 L 8.1 15.3 8.2 15.6 C 8.4 16, 8.4 16, 8.5 15.7 C 8.6 15.5, 8.6 15.5, 8.6 15.3 C 8.6 15.2, 8.7 15, 8.7 15 C 8.7 14.7, 8.7 14.2, 8.7 13.8 C 8.8 13.3, 8.7 13.3, 8.9 13.2 C 9.2 13.1, 9.3 13.1, 9.5 13.3 C 9.6 13.4, 10 13.7, 10.1 13.8 C 10.3 13.9, 10.3 13.9, 10.2 13.9 C 10.2 14, 10.2 14.1, 10.1 14.3 C 10 14.5, 10 14.6, 10 14.6 C 10 14.6, 10.1 14.6, 10.2 14.6 L 10.3 14.6 10.4 14.3 C 10.4 14.1, 10.5 14, 10.5 14 C 10.5 14, 10.6 14, 10.7 14 C 11.2 14, 11.3 14, 11.3 13.8 C 11.3 13.6, 11.2 13.5, 10.8 13.3 C 10.7 13.2, 10.5 13.2, 10.5 13.2 C 10.5 13.2, 10.5 13.1, 10.6 13.1 C 10.6 13, 10.6 12.8, 10.6 12.7 C 10.5 12.7, 10.5 12.6, 10.5 12.6 C 10.5 12.6, 10.6 12.6, 10.8 12.7 C 11.2 13, 11.5 13.2, 11.7 13.5 C 11.8 13.7, 11.9 13.8, 12.1 13.8 L 12.3 13.8 12.3 13.8 C 12.3 14.2, 12.6 14.4, 12.9 14.1 C 12.9 14.1, 12.9 14.1, 12.9 14.4 L 12.9 14.6 13.1 14.6 C 13.2 14.6, 13.2 14.6, 13.2 14.6 C 13.2 14.6, 13.2 14.4, 13.1 14.2 L 13.1 13.9 13.2 13.8 C 13.3 13.7, 13.3 13.6, 13.4 13.4 C 13.5 13.3, 13.5 13.2, 13.5 13.2 C 13.5 13.2, 13.5 13.2, 13.5 13.3 C 13.5 13.4, 13.6 13.5, 13.8 13.6 C 13.9 13.6, 14.1 13.6, 14.1 13.6 C 14.2 13.5, 14.2 13.6, 14.3 13.8 C 14.3 13.9, 14.4 14, 14.4 14.1 C 14.9 14.9, 15.9 15.5, 17.2 15.7 C 17.5 15.8, 17.7 15.8, 18.2 15.8 L 18.6 15.8 18.7 15.9 C 18.7 16, 18.7 16, 18.9 15.9 C 19.1 15.9, 19 15.9, 19 15.8 C 19 15.7, 19 15.7, 19.1 15.7 C 19.4 15.7, 19.6 15.6, 19.8 15.4 C 20 15.3, 20.1 15.3, 20.1 15 C 20.1 14, 19.8 13.2, 19 12.3 C 18.9 12.2, 18.8 12.1, 18.8 12 C 18.8 12, 19 11.9, 19.2 11.8 L 19.6 11.5 19.7 11.5 C 19.8 11.8, 20.2 13.4, 20.3 14.2 C 20.4 14.4, 20.4 14.6, 20.4 14.6 C 20.4 14.6, 20.5 14.6, 20.7 14.6 C 20.8 14.6, 20.9 14.6, 20.9 14.6 C 20.9 14.6, 20.8 14.5, 20.8 14.3 C 20.5 13.5, 20.1 12.2, 19.9 11.7 C 19.8 11.3, 19.8 11.2, 19.6 11.1 C 19.5 11, 19.3 11, 19.2 11.1 C 19.1 11.1, 18.5 11.5, 18.4 11.6 C 18.3 11.6, 18.3 11.6, 18.1 11.5 C 18.1 11.4, 17.9 11.3, 17.8 11.2 C 17.1 10.7, 16.2 9.9, 15.3 8.7 C 15 8.3, 14.8 8.2, 14.6 8.2 C 14.5 8.3, 14.4 8.4, 14.2 8.9 C 14.1 9.4, 13.9 9.9, 13.7 11.2 C 13.6 11.6, 13.6 11.9, 13.6 11.9 C 13.6 11.9, 13.6 11.9, 13.5 11.8 C 13.5 11.7, 13.3 11.6, 13.2 11.6 C 13 11.5, 12.9 11.6, 12.8 11.8 C 12.7 12, 12.6 12.2, 12.6 12.4 C 12.5 12.6, 12.5 12.6, 12.5 12.5 C 12.5 12.2, 12.3 11.9, 11.9 11.7 C 11.7 11.6, 11.7 11.6, 11.7 11.5 C 11.7 11.5, 11.6 11.5, 11.7 11.4 C 11.7 11.3, 11.5 10.9, 11.4 10.7 C 11 10.2, 10.2 9.9, 9.5 10 C 9.4 10, 9.3 10, 9.3 10 C 9.3 10, 9.4 10, 9.4 9.8 C 9.5 9.4, 9.4 9.1, 9.2 8.8 C 8.7 8.2, 7.6 8, 6.7 8.4 C 6.6 8.5, 6.6 8.5, 6.6 8.5 C 6.6 8.5, 6.6 8.4, 6.5 8.4 C 6.4 7.9, 6 7.4, 5.5 7.1 C 5.2 7, 4.9 6.9, 4.6 7 M 14.8 8.6 C 14.8 8.6, 14.7 9.5, 14.7 9.6 C 14.6 10, 14.5 10.3, 14.3 11 C 14.2 11.1, 14.1 11.4, 14 11.6 C 14 11.8, 13.9 12.1, 13.9 12.1 C 13.8 12.2, 13.8 12.3, 13.8 12.3 C 13.8 12.3, 13.9 12.3, 13.9 12.3 C 14 12.2, 14.1 12.2, 14.1 12.1 C 14.2 11.6, 14.6 11.2, 15.1 11 C 15.5 10.8, 15.8 10.8, 16.3 10.8 L 16.7 10.8 16.6 10.7 C 16 10.2, 15.5 9.6, 15 8.7 C 14.8 8.6, 14.8 8.5, 14.8 8.6"/><g class="ant-legs"><path class="ant-leg ant-leg-a" style="transform-origin:6.5px 14.5px" d="M 6.2 14.7 C 6.1 15, 6 15.3, 5.8 15.8 C 5.6 16.4, 5.5 16.8, 5.2 17.2 C 5 17.4, 4.8 17.5, 4.6 17.5 C 4.3 17.5, 4.1 17.6, 4 17.7 C 3.9 17.7, 3.8 17.9, 3.8 17.9 C 3.8 18, 3.8 18, 3.9 17.9 C 4.1 17.8, 4.2 17.7, 4.5 17.7 C 5.2 17.6, 5.4 17.5, 5.8 16.6 C 5.9 16.3, 5.9 16.3, 6.1 16.4 C 6.1 16.4, 6.1 16.5, 6.1 16.5 C 6.2 16.6, 6.2 16.6, 6.2 16.5 C 6.2 16.1, 6.3 15.9, 6.6 14.9 C 6.7 14.7, 6.8 14.6, 6.8 14.6 C 6.8 14.6, 6.7 14.5, 6.5 14.5 L 6.3 14.5 6.2 14.7"/><path class="ant-leg ant-leg-b" style="transform-origin:8.2px 15.3px" d="M 8.1 15.3 C 8.1 15.8, 8.1 15.9, 7.9 16.5 C 7.6 17.6, 7.5 17.8, 7.3 17.9 C 7.2 18, 7.1 18, 6.7 18.1 C 6.5 18.1, 6.3 18.1, 6.3 18.1 C 6.3 18.1, 6.5 18.2, 6.6 18.2 C 7.2 18.3, 7.7 18.1, 7.9 17.5 C 8.1 17.2, 8.3 16.4, 8.3 16 L 8.3 15.9 8.5 15.9 C 8.7 15.9, 8.7 15.9, 8.7 15.9 C 8.7 15.7, 8.6 15.5, 8.6 15.5 C 8.6 15.4, 8.6 15.4, 8.6 15.4 C 8.6 15.5, 8.4 15.9, 8.4 15.9 C 8.4 15.9, 8.3 15.8, 8.2 15.6 C 8.1 15.2, 8.1 15.2, 8.1 15.3"/><path class="ant-leg ant-leg-a" style="transform-origin:10.1px 14.5px" d="M 10 14.6 C 10 14.6, 9.9 14.8, 9.8 15.1 C 9.7 15.4, 9.6 15.7, 9.5 15.8 C 9.5 16, 9.4 16.2, 9.3 16.3 C 9.3 16.3, 9.2 16.6, 9.1 16.9 C 9 17.1, 8.9 17.4, 8.9 17.4 L 8.9 17.5 8.7 17.5 C 8.6 17.5, 8.4 17.6, 8.3 17.6 C 8.3 17.7, 8.3 17.7, 8.4 17.7 C 8.5 17.7, 8.6 17.7, 8.7 17.7 C 9.1 17.8, 9.2 17.7, 9.4 17.4 C 9.4 17.3, 9.5 17.1, 9.9 16 C 10 15.4, 10.3 14.7, 10.3 14.7 C 10.3 14.6, 10.3 14.6, 10.3 14.6 C 10.3 14.6, 10.3 14.5, 10.2 14.5 C 10 14.5, 10 14.5, 10 14.6"/><path class="ant-leg ant-leg-b" style="transform-origin:13.1px 14.5px" d="M 12.9 14.6 C 12.9 14.6, 12.9 15, 12.9 15.5 C 12.9 16, 12.9 16.4, 12.9 16.4 C 12.9 16.5, 12.9 16.5, 13 16.5 L 13.1 16.5 13.1 16.5 C 13.1 16.7, 13.3 17.4, 13.3 17.6 C 13.5 18.1, 13.7 18.2, 14.1 18.1 C 14.4 18, 14.6 18, 14.8 18.1 C 14.9 18.2, 14.9 18.1, 14.8 18.1 C 14.6 17.8, 14.3 17.8, 14 17.8 C 13.9 17.9, 13.9 17.9, 13.8 17.8 C 13.7 17.6, 13.5 17.2, 13.4 16.7 C 13.4 16.4, 13.4 16.5, 13.4 16.5 C 13.5 16.5, 13.5 16.5, 13.4 16.4 C 13.4 16.3, 13.4 16.3, 13.4 16.2 C 13.4 16.2, 13.4 16.1, 13.4 16.1 C 13.4 16, 13.4 15.8, 13.3 15.5 C 13.3 15.3, 13.3 15, 13.2 14.8 C 13.2 14.7, 13.2 14.6, 13.2 14.6 C 13.2 14.6, 13.1 14.5, 13.1 14.5 C 12.9 14.5, 12.9 14.5, 12.9 14.6"/><path class="ant-leg ant-leg-a" style="transform-origin:18.9px 15.8px" d="M 18.9 15.9 C 18.8 15.9, 18.8 15.9, 18.7 15.9 C 18.7 15.9, 18.7 15.9, 18.7 15.9 C 18.7 15.9, 18.9 16.5, 19 16.8 C 19.3 17.5, 19.4 17.6, 19.7 17.6 C 20 17.6, 20.1 17.6, 20.3 17.7 C 20.7 17.8, 20.7 17.8, 20.6 17.6 C 20.4 17.4, 20.1 17.3, 19.8 17.4 C 19.7 17.4, 19.7 17.3, 19.6 17.1 C 19.5 17, 19.1 16, 19 15.9 C 19 15.9, 19 15.9, 19 15.9 C 19 15.9, 19 15.9, 18.9 15.9"/><path class="ant-leg ant-leg-b" style="transform-origin:20.7px 14.5px" d="M 20.4 14.6 C 20.5 14.9, 20.7 15.8, 20.8 16.3 L 20.9 16.6 21 16.5 C 21.1 16.3, 21.1 16.3, 21.2 16.5 C 21.3 16.8, 21.4 17, 21.6 17.2 C 22 17.6, 22.5 17.8, 23.3 18 C 23.5 18.1, 24 18.2, 24 18.2 C 24 18.2, 24 18.2, 24 18.1 L 24 18 23.8 18 C 23.7 18, 23.5 17.9, 23.3 17.8 C 22.2 17.5, 21.8 17.2, 21.5 16.5 C 21.4 16.2, 21.4 16.3, 21.5 16.3 C 21.5 16.3, 21.5 16.3, 21.5 16.3 C 21.5 16.3, 21.5 16.1, 21.4 15.9 C 21.3 15.7, 21.2 15.3, 21.1 15.1 C 21 14.9, 20.9 14.7, 20.9 14.7 L 20.9 14.6 20.7 14.5 L 20.4 14.5 20.4 14.6"/></g></g></svg>';
+// Ícone do botão: a formiga de perfil, com esqueleto de pernas e marcha trípode (ant-icon.js).
 // Timão: aro, cubo e oito raios com punhos, nas cores do site.
 const HELM_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="1.7"/><path d="M12 1.8v4M12 18.2v4M1.8 12h4M18.2 12h4M4.8 4.8l2.8 2.8M16.4 16.4l2.8 2.8M19.2 4.8l-2.8 2.8M7.6 16.4l-2.8 2.8"/><path d="M12 7.3v3M12 13.7v3M7.3 12h3M13.7 12h3" stroke-width="1.2" opacity=".7"/></svg>';
 
@@ -26,35 +25,131 @@ const BRUSH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="curr
 const MINAS_INK = ['#FFC301', '#FF7E05', '#E10369', '#749E34', '#0A61DF', '#F7DB94', '#0E7A7D', '#F57CB2'];
 const PETROL_INK = ['#75C6BB', '#3E8C8F', '#A9DCD4', '#2F7A80', '#CFEFEA', '#15262C', '#5FAFA5'];
 const PAINT_MS = 2600; // casa com as durações e atrasos das variáveis --paint-* em main.css
-const minasActive = () => document.documentElement.classList.contains('minas-palette');
+// Identidades que os cases podem vestir no portfólio inteiro. Só uma por vez; a classe fica no <html>
+// e nada é guardado: recarregar a página volta sempre ao azul-petróleo.
+const THEME_CLASS = { minas: 'minas-palette', reurb: 'reurb-theme' };
+const THEME_COLOR = { minas: '#042040', reurb: '#F4ECE1', '': '#0B171B' };
+const currentTheme = () => Object.keys(THEME_CLASS).find(k => document.documentElement.classList.contains(THEME_CLASS[k])) || '';
+const minasActive = () => currentTheme() === 'minas';
+const reurbActive = () => currentTheme() === 'reurb';
 const brushLabel = on => on ? 'Restaurar as cores originais' : 'Pintar o portfólio com Minas em Fragmentos';
+const houseLabel = on => on ? 'Restaurar a identidade original' : 'Reconstruir o portfólio com a identidade do REURB';
 
-// Mistura atual (0 = petróleo, 1 = Minas), lida a cada quadro pelos palcos 3D (three-common.js).
+// Mistura de cada identidade (0 a 1), lida a cada quadro pelos palcos 3D (three-common.js) para
+// levar as luzes e os materiais de destaque junto com a interface.
 const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-let mixFrom = 0, mixTo = 0, mixT0 = 0, mixDur = 1;
+const weights = { minas: { from: 0, to: 0, t0: 0, dur: 1 }, reurb: { from: 0, to: 0, t0: 0, dur: 1 } };
+const weightNow = w => w.from + (w.to - w.from) * easeInOut(Math.min(1, Math.max(0, (performance.now() - w.t0) / w.dur)));
 globalThis.portfolioPaint = {
-  mix() { const t = Math.min(1, Math.max(0, (performance.now() - mixT0) / mixDur)); return mixFrom + (mixTo - mixFrom) * easeInOut(t); },
+  mix: (name = 'minas') => weights[name] ? weightNow(weights[name]) : 0,
 };
 
-let paintBusy = false;
-function toggleMinasPalette(btn) {
-  if (paintBusy) return;
-  const on = !minasActive(), quiet = reducedMotion();
-  paintBusy = true; setTimeout(() => { paintBusy = false; }, quiet ? 500 : 1500);
-  mixFrom = globalThis.portfolioPaint.mix(); mixTo = on ? 1 : 0; mixT0 = performance.now() + (quiet ? 0 : 150); mixDur = quiet ? 500 : PAINT_MS - 400;
+let themeBusy = false;
+function setTheme(next, btn) {
+  const prev = currentTheme();
+  if (themeBusy || next === prev) return;
+  const quiet = reducedMotion(), root = document.documentElement;
+  const morph = !quiet && (prev === 'reurb' || next === 'reurb'); // muda forma e tipografia, não só cor
+  const paint = !quiet && (prev === 'minas' || next === 'minas') && btn.dataset.egg === 'minas-palette';
+  const delay = quiet ? 0 : 150, dur = quiet ? 500 : morph ? 2600 : 2200;
+  themeBusy = true; setTimeout(() => { themeBusy = false; }, quiet ? 500 : morph ? 3000 : 1500);
+  for (const k of Object.keys(weights)) Object.assign(weights[k], { from: weightNow(weights[k]), to: k === next ? 1 : 0, t0: performance.now() + delay, dur });
+
   btn.classList.remove('is-painting'); void btn.offsetWidth; btn.classList.add('is-painting');
   setTimeout(() => btn.classList.remove('is-painting'), 900);
-  if (!quiet) paintStrokes(btn, on ? MINAS_INK : PETROL_INK);
-  // As cores começam a mudar logo depois da primeira pincelada tocar a tela.
-  setTimeout(() => {
-    document.documentElement.classList.toggle('minas-palette', on);
-    btn.setAttribute('aria-pressed', String(on));
-    btn.setAttribute('aria-label', brushLabel(on)); btn.title = brushLabel(on);
-  }, quiet ? 0 : 150);
-  setTimeout(() => {
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = on ? '#042040' : '#0B171B';
-  }, quiet ? 0 : PAINT_MS * .6);
+  if (paint) paintStrokes(btn, next === 'minas' ? MINAS_INK : PETROL_INK);
+  if (morph) loadReurbFonts();
+
+  const apply = () => {
+    for (const [k, c] of Object.entries(THEME_CLASS)) root.classList.toggle(c, k === next);
+    root.style.colorScheme = next === 'reurb' ? 'light' : '';
+    // Os botões do case refletem o estado (o pincel e a casinha podem estar no mesmo portfólio).
+    document.querySelectorAll('[data-egg="minas-palette"]').forEach(b => { const on = next === 'minas'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', brushLabel(on)); b.title = brushLabel(on); });
+    document.querySelectorAll('[data-egg="reurb"]').forEach(b => { const on = next === 'reurb'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', houseLabel(on)); b.title = houseLabel(on); });
+  };
+  const meta = () => { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = THEME_COLOR[next]; };
+  if (morph) transfigure(btn, apply).then(meta);
+  else { setTimeout(apply, delay); setTimeout(meta, quiet ? 0 : dur * .6); }
+}
+const toggleMinasPalette = btn => setTheme(minasActive() ? '' : 'minas', btn);
+const toggleReurb = btn => setTheme(reurbActive() ? '' : 'reurb', btn);
+
+/* ---------- REURB: o portfólio se reconstrói com a identidade do livreto ----------
+   Uma reação em cadeia que parte da casinha: cada bloco de texto troca de tipografia (Fraunces e
+   Montserrat) com uma breve "transfiguração", e cada forma arredondada vai ficando quadrada, com
+   pequenos intervalos conforme a distância até o botão. As cores se misturam ao mesmo tempo, e os
+   grafismos do projeto (horizonte de casas, linha de telhados) se constroem por último. */
+const REURB_FONTS = 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800;9..144,900&family=Montserrat:wght@400;500;600;700;800&display=swap';
+let reurbFonts;
+export function loadReurbFonts() {
+  if (!reurbFonts) {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = REURB_FONTS; document.head.append(l);
+    reurbFonts = new Promise(res => { l.onload = res; l.onerror = res; })
+      .then(() => Promise.all(['800 1em Fraunces', '600 1em Montserrat', '500 1em Montserrat', '700 1em Montserrat'].map(f => document.fonts.load(f))))
+      .catch(() => {});
+  }
+  return reurbFonts;
+}
+const FONT_VARS = ['--font-display', '--font-body', '--font-mono'];
+const TEXT_UNITS = 'h1, h2, h3, h4, p, li, dt, dd, figcaption, label, summary, blockquote, .btn, .chip, .tag, .badge, .eyebrow, .brand, .main-nav a, .header-cta, .mono, .lead, .card-kicker, .case-head small, a';
+const CORNERS = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'];
+// Raio usado de fato em cada canto (999px numa pílula de 40px vale 20px; 50% vale meia largura).
+const corners = (el, st, r) => CORNERS.map(k => {
+  const v = st[k].split(' ')[0], n = parseFloat(v) || 0, lim = Math.min(r.width, r.height) / 2;
+  return Math.min(v.endsWith('%') ? n / 100 * Math.min(r.width, r.height) : n, lim);
+});
+const inView = r => r.width > 0 && r.height > 0 && r.bottom > -40 && r.top < innerHeight + 40 && r.right > -40 && r.left < innerWidth + 40;
+async function transfigure(btn, apply) {
+  const root = document.documentElement, cs = getComputedStyle(root);
+  const oldFonts = FONT_VARS.map(v => cs.getPropertyValue(v));
+  // A troca espera as fontes do REURB (já pedidas ao abrir o case), no máximo por um instante.
+  await Promise.race([loadReurbFonts(), new Promise(r => setTimeout(r, 900))]);
+
+  const b = btn.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2;
+  const far = Math.hypot(Math.max(bx, innerWidth - bx), Math.max(by, innerHeight - by));
+  const SPREAD = 1.5; // segundos entre o primeiro e o último elemento da cadeia
+  const at = r => .06 + Math.hypot(r.left + r.width / 2 - bx, r.top + r.height / 2 - by) / far * SPREAD + rr(0, .12);
+
+  // Só o que está na tela entra na cadeia; o resto já fica pronto (ninguém vê a troca).
+  const all = [...document.body.querySelectorAll('*')].filter(el => !el.closest('svg, canvas, .paint-stage, .ant-stage, [hidden]'));
+  const shapes = [], texts = [];
+  for (const el of all) {
+    const r = el.getBoundingClientRect();
+    if (!inView(r)) continue;
+    const st = getComputedStyle(el);
+    if (st.visibility === 'hidden' || st.display === 'contents') continue;
+    if (st.borderTopLeftRadius !== '0px' || st.borderBottomRightRadius !== '0px' || el.matches('.card, .project-card')) shapes.push([el, at(r), corners(el, st, r)]);
+    if (el.matches(TEXT_UNITS) && !el.parentElement.closest(TEXT_UNITS)) texts.push([el, at(r), st.fontFamily]);
+  }
+  // Os blocos de texto guardam a tipografia antiga até chegar a vez deles: a letra que já usam
+  // (herdada ou não) e as variáveis, para o que estiver dentro deles também esperar.
+  for (const [el, , family] of texts) { el.style.fontFamily = family; FONT_VARS.forEach((v, i) => el.style.setProperty(v, oldFonts[i])); }
+  for (const [el, t] of shapes) el.style.setProperty('--md', `${t.toFixed(2)}s`);
+  for (const [el, t] of texts) if (!el.style.getPropertyValue('--md')) el.style.setProperty('--md', `${t.toFixed(2)}s`);
+
+  root.classList.add('rb-morph');
+  void root.offsetWidth; // as durações escalonadas valem antes da troca de classe
+  apply();
+
+  // Cada canto vai do raio que tinha ao novo, na vez de cada forma (pílulas e círculos viram quadrados
+  // aos poucos, e não de uma vez no fim). Os raios são medidos em pixels reais para a curva ser visível.
+  for (const [el, t, from] of shapes) {
+    const to = corners(el, getComputedStyle(el), el.getBoundingClientRect());
+    if (from.every((v, i) => Math.abs(v - to[i]) < .5)) continue;
+    const kf = c => Object.fromEntries(CORNERS.map((k, i) => [k, `${c[i].toFixed(1)}px`]));
+    el.animate([kf(from), kf(to)], { duration: 950, delay: t * 1000, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'backwards' });
+  }
+
+  for (const [el, t] of texts) {
+    // Transfiguração: o bloco perde nitidez por um instante, troca de letra e volta a se firmar.
+    el.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: .28, filter: 'blur(1.6px)', offset: .45 }, { opacity: 1, filter: 'blur(0)' }],
+      { duration: 620, delay: t * 1000, easing: 'cubic-bezier(.45,0,.25,1)' });
+    setTimeout(() => { el.style.removeProperty('font-family'); FONT_VARS.forEach(v => el.style.removeProperty(v)); }, t * 1000 + 280);
+  }
+  const end = (.06 + SPREAD + .12) * 1000 + 1200;
+  await new Promise(r => setTimeout(r, end));
+  root.classList.remove('rb-morph');
+  for (const [el] of [...shapes, ...texts]) { el.style.removeProperty('--md'); el.style.removeProperty('font-family'); FONT_VARS.forEach(v => el.style.removeProperty(v)); }
 }
 
 // Camada de tinta: uma tela por cima de tudo (popover no topo, acima do case aberto).
@@ -131,7 +226,11 @@ function paintStrokes(btn, inks) {
   setTimeout(() => cv.classList.add('is-drying'), 1250);
   setTimeout(() => { if (top) try { cv.hidePopover(); } catch {} cv.remove(); }, 1250 + 1500);
 }
-export const eggButton = egg => egg === 'minas-palette'
+// Casinha do REURB: telhado, paredes e porta em traço fino, como a "moldura em forma de casa" do livreto.
+const HOUSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path class="house-roof" d="M3.5 11.2 12 4.2l8.5 7"/><path class="house-walls" d="M5.8 9.6V19.8h12.4V9.6"/><path class="house-door" d="M10.3 19.8v-4.6h3.4v4.6"/><path class="house-chimney" d="M15.8 7.2V4.9h1.9v3.9"/></svg>';
+export const eggButton = egg => (egg === 'reurb' && loadReurbFonts(), egg === 'reurb')
+  ? `<button class="case-egg case-egg-house" type="button" data-egg="reurb" aria-pressed="${reurbActive()}" aria-label="${houseLabel(reurbActive())}" title="${houseLabel(reurbActive())}">${HOUSE_ICON}</button>`
+  : egg === 'minas-palette'
   ? `<button class="case-egg case-egg-brush" type="button" data-egg="minas-palette" aria-pressed="${minasActive()}" aria-label="${brushLabel(minasActive())}" title="${brushLabel(minasActive())}">${BRUSH_ICON}</button>`
   : egg === 'formigas'
   ? `<button class="case-egg case-egg-ant" type="button" data-egg="formigas" aria-label="Chamar as formigas" title="Chamar as formigas">${ANT_ICON}</button>`
@@ -184,7 +283,7 @@ function playAnts(btn) {
   const dlg = btn.closest('dialog'), shell = dlg?.querySelector('.case-shell'), body = shell?.querySelector('.case-body');
   if (!body) return;
   sfx.whistle();
-  btn.classList.add('is-active');
+  btn.classList.add('is-active'); walkAnt(btn, true);
   // Conclui a entrada do case antes de medir as posições; sem saltos durante o transporte.
   for (const el of [dlg, ...body.children]) for (const a of el.getAnimations?.() || []) {
     if (a.animationName === 'case-in' || a.animationName === 'rise-in') { try { a.finish(); } catch {} }
@@ -201,7 +300,7 @@ function playAnts(btn) {
       // Não transportar cartões que estão fora da janela horizontal do carrossel.
       return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1;
     });
-  if (!els.length) { btn.classList.remove('is-active'); return; }
+  if (!els.length) { btn.classList.remove('is-active'); walkAnt(btn, btn.matches(':hover')); return; }
 
   if (reducedMotion()) {
     // Sem movimento: os pedaços só somem e voltam.
@@ -209,7 +308,7 @@ function playAnts(btn) {
     const finish = () => {
       clearTimeout(showTimer); clearTimeout(endTimer);
       for (const { el, style } of saved) { if (style === null) el.removeAttribute('style'); else el.setAttribute('style', style); }
-      btn.classList.remove('is-active'); if (colony?.finish === finish) colony = null;
+      btn.classList.remove('is-active'); walkAnt(btn, btn.matches(':hover')); if (colony?.finish === finish) colony = null;
       dlg.removeEventListener('close', finish);
     };
     els.forEach(el => { el.style.transition = 'opacity .4s'; el.style.opacity = '0'; });
@@ -239,7 +338,7 @@ function playAnts(btn) {
   const dpr = Math.min(2, devicePixelRatio || 1);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   const g = cv.getContext('2d');
-  if (!g) { layer.remove(); btn.classList.remove('is-active'); return; }
+  if (!g) { layer.remove(); btn.classList.remove('is-active'); walkAnt(btn, btn.matches(':hover')); return; }
   // Mantém o scroll horizontal estável enquanto as imagens estão sendo levadas.
   const galleries = [...new Set(els.map(el => el.closest('.case-gallery')).filter(Boolean))].map(el => {
     const saved = { el, style: el.getAttribute('style'), left: el.scrollLeft };
@@ -436,7 +535,7 @@ function playAnts(btn) {
     }
     dlg.removeEventListener('close', finish);
     window.removeEventListener('resize', finish);
-    btn.classList.remove('is-active'); colony = null;
+    btn.classList.remove('is-active'); walkAnt(btn, btn.matches(':hover')); colony = null;
     if (!fading) sfx.whistleClose();
   };
   // Fechar o case no meio: as formigas somem num fade e tudo volta ao lugar.
@@ -482,9 +581,18 @@ export function bindEasterEggs(root) {
     if (b.dataset.egg === 'formigas') playAnts(b);
     else if (b.dataset.egg === 'apito') playWhistle(b);
     else if (b.dataset.egg === 'minas-palette') toggleMinasPalette(b);
+    else if (b.dataset.egg === 'reurb') toggleReurb(b);
   });
   // O apito começa a carregar quando o mouse chega perto do timão, para tocar sem atraso.
   root.addEventListener('pointerover', e => { if (e.target.closest?.('[data-egg="apito"]') && !hornBuffer) loadHorn(); });
+  // A formiga do botão caminha no lugar enquanto o mouse está sobre ela.
+  const antHover = on => e => {
+    const b = e.target.closest?.('[data-egg="formigas"]');
+    if (!b || e.pointerType !== 'mouse' || b.contains(e.relatedTarget)) return;
+    walkAnt(b, on || b.classList.contains('is-active'));
+  };
+  root.addEventListener('pointerover', antHover(true));
+  root.addEventListener('pointerout', antHover(false));
 }
 
 /* ---------- Piano da galeria do Titanic ----------

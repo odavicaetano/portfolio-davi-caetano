@@ -2,7 +2,7 @@
 // Rotação lenta automática, arraste horizontal para girar (a rolagem vertical da página continua livre)
 // e um "aceno" ao tocar duas vezes.
 import { DirectionalLight, Group, SRGBColorSpace } from '../vendor/three-bundle.min.js';
-import { createStage, paintTint, loadGLB, normalize, contactShadow, fitDistance } from './three-common.js?v=pintura-20261216';
+import { createStage, paintTint, loadGLB, normalize, contactShadow, fitDistance } from './three-common.js?v=reurb-20261216';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -12,8 +12,8 @@ export async function init(container) {
   // Contraluz e preenchimento no verde-água da identidade (#75C6BB); a luz principal continua branca.
   const rim = new DirectionalLight(0x75c6bb, 2.5); rim.position.set(-3, 1, -3); scene.add(rim);
   const fill = new DirectionalLight(0xa9dcd4, 0.7); fill.position.set(-2, -1, 3); scene.add(fill);
-  // Com o pincel de Minas: contraluz laranja do sol e preenchimento magenta.
-  paintTint(rim.color, 0xff7e05); paintTint(fill.color, 0xf57cb2);
+  // Pincel de Minas: contraluz laranja do sol e preenchimento magenta. REURB: âmbar e terracota.
+  paintTint(rim.color, { minas: 0xff7e05, reurb: 0xe99b25 }); paintTint(fill.color, { minas: 0xf57cb2, reurb: 0xc14423 });
 
   const gltf = await loadGLB(new URL('../../assets/models/oculos/oculos.glb', import.meta.url).href);
   const model = gltf.scene;

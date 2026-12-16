@@ -95,6 +95,7 @@ export const projects = [
   },
   {
     id: 'reurb',
+    egg: 'reurb', // casinha: o portfólio veste a identidade do livreto (src/scripts/easter-eggs.js)
     title: 'REURB: o futuro tem endereço certo',
     kicker: 'Cohab Minas · ASCOM',
     categories: ['design', 'comunicacao'],

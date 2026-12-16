@@ -4,7 +4,7 @@ import {
   DirectionalLight, HemisphereLight, MeshStandardMaterial, MeshBasicMaterial, PointsMaterial, Points,
   Vector3, OrbitControls, Box3, Sphere,
 } from '../vendor/three-bundle.min.js';
-import { createStage, paintTint, loadGLB, normalize, contactShadow, fitDistance } from './three-common.js?v=pintura-20261216';
+import { createStage, paintTint, loadGLB, normalize, contactShadow, fitDistance } from './three-common.js?v=reurb-20261216';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -43,10 +43,10 @@ export async function init(container) {
   const wire = new MeshBasicMaterial({ color: 0x75c6bb, wireframe: true, transparent: true, opacity: 0.35 });
   const pts = new Points(mesh.geometry, new PointsMaterial({ color: 0xb8e2dc, size: 0.006, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false }));
   pts.visible = false;
-  // Com o pincel de Minas: luzes de contorno, malha e pontos nas cores da composição; o bronze não muda.
-  paintTint(hemi.color, 0xfce9d6); paintTint(hemi.groundColor, 0x12365b);
-  paintTint(rim.color, 0xe10369); paintTint(kick.color, 0xffc301);
-  paintTint(wire.color, 0xffc301); paintTint(pts.material.color, 0xf7db94);
+  // Identidades dos cases: luzes de contorno, malha e pontos acompanham a interface; o bronze não muda.
+  paintTint(hemi.color, { minas: 0xfce9d6, reurb: 0xfff5e8 }); paintTint(hemi.groundColor, { minas: 0x12365b, reurb: 0xd9c6b0 });
+  paintTint(rim.color, { minas: 0xe10369, reurb: 0x474170 }); paintTint(kick.color, { minas: 0xffc301, reurb: 0xc65b0e });
+  paintTint(wire.color, { minas: 0xffc301, reurb: 0xc14423 }); paintTint(pts.material.color, { minas: 0xf7db94, reurb: 0x474170 });
   mesh.parent.add(pts);
   pts.position.copy(mesh.position); pts.quaternion.copy(mesh.quaternion); pts.scale.copy(mesh.scale);
   mesh.material = solid;
