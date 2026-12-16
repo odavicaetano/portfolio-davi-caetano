@@ -221,7 +221,7 @@ export function loadReurbFonts() {
   return reurbFonts;
 }
 const FONT_VARS = ['--font-display', '--font-body', '--font-mono'];
-const TEXT_UNITS = 'h1, h2, h3, h4, p, li, dt, dd, figcaption, label, summary, blockquote, .btn, .chip, .tag, .badge, .eyebrow, .brand, .main-nav a, .header-cta, .mono, .lead, .card-kicker, .case-head small, a';
+const TEXT_UNITS = 'h1, h2, h3, h4, h5, h6, p, li, dt, dd, figcaption, label, summary, blockquote, .btn, .chip, .tag, .badge, .eyebrow, .brand, .main-nav a, .header-cta, .mono, .lead, .card-kicker, .case-head small, a';
 const BUTTON_UNITS = 'button, [role="button"], .btn, .chip, .header-cta, .main-nav a, .link-action, .icon-btn, .case-egg, .filter-pill, .to-top, .social a';
 const CORNERS = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'];
 // Raio usado de fato em cada canto (999px numa pílula de 40px vale 20px; 50% vale meia largura).
@@ -243,8 +243,10 @@ function buttonLayoutMorph(controls, change) {
     const from = before[i], to = after[i];
     if (!from.width || !from.height || !to.width || !to.height) return;
     const dx = from.left + from.width / 2 - to.left - to.width / 2;
-    const dy = from.top + from.height / 2 - to.top - to.height / 2;
-    const sx = from.width / to.width, sy = from.height / to.height;
+    const dy = el.matches(BUTTON_UNITS) ? from.top + from.height / 2 - to.top - to.height / 2 : from.top - to.top;
+    const isButton = el.matches(BUTTON_UNITS);
+    // Textos mantêm as proporções das letras; só a caixa dos botões é esticada.
+    const sx = isButton ? from.width / to.width : 1, sy = isButton ? from.height / to.height : 1;
     if (Math.abs(dx) < .4 && Math.abs(dy) < .4 && Math.abs(sx - 1) < .007 && Math.abs(sy - 1) < .007) return;
     const frame = p => ({
       translate: `${(dx*p).toFixed(2)}px ${(dy*p).toFixed(2)}px`,
@@ -259,82 +261,90 @@ function buttonLayoutMorph(controls, change) {
   document.dispatchEvent(new Event('portfolio:button-morph'));
 }
 
-// A tipografia antiga e a nova se cruzam letra por letra, como uma pequena onda.
-// O texto real continua acessível e determina a largura final do botão.
+// A onda acompanha as palavras e as quebras naturais, sem transformar uma
+// frase inteira num único inline-block. Títulos e controles: grafemas;
+// textos corridos: grupos de palavras, para limitar camadas e repinturas.
 function prepareLetterWave(el, delay, budget) {
+  const fine = el.matches(BUTTON_UNITS + ', h1,h2,h3,h4,h5,h6');
   const nodes = [];
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('pt', { granularity: 'grapheme' }) : null;
+  const split = value => segmenter ? [...segmenter.segment(value)].map(x => x.segment) : Array.from(value);
   while (walker.nextNode()) {
     const node = walker.currentNode, parent = node.parentElement;
-    if (!node.textContent.trim() || parent.closest('svg, canvas, [aria-hidden="true"], .shine, .rb-letter-wave')) continue;
+    if (!node.textContent.trim() || parent.closest('svg, canvas, [aria-hidden="true"], .rb-letter-wave, script, style')) continue;
     if (parent.closest(BUTTON_UNITS) && parent.closest(BUTTON_UNITS) !== el) continue;
     const raw = node.textContent;
-    const value = raw.trim();
-    const letters = typeof Intl.Segmenter === 'function'
-      ? [...new Intl.Segmenter('pt', { granularity: 'grapheme' }).segment(value)].map(x => x.segment)
-      : Array.from(value);
-    if (letters.length > 48 || letters.length > budget.left) continue;
-    // Não altera a quebra de textos com mais de uma linha.
     const range = document.createRange(); range.selectNodeContents(node);
-    const rects = range.getClientRects();
-    if (rects.length !== 1) continue;
-    const cs = getComputedStyle(parent);
-    const typography = {};
+    const rect = range.getBoundingClientRect();
+    if (!inView(rect)) continue;
+    const words = raw.match(/\s+|\S+/gu) || [];
+    const count = words.reduce((n,w) => n + (/^\s/u.test(w) ? 0 : fine ? split(w).length : 1), 0);
+    const key = fine ? 'letters' : 'words';
+    if (!count || count > budget[key]) continue;
+    const cs = getComputedStyle(parent), typography = {};
     for (const prop of ['fontFamily','fontWeight','fontSize','fontStyle','fontStretch','lineHeight','letterSpacing','textTransform','fontFeatureSettings','fontVariationSettings']) typography[prop] = cs[prop];
-    nodes.push({ node, raw, value, letters, typography });
-    budget.left -= letters.length;
+    nodes.push({ node, raw, words, typography, gradient: !!parent.closest('.shine') });
+    budget[key] -= count;
   }
   if (!nodes.length) return null;
   const jobs = [];
-  for (const { node, raw, value, letters, typography } of nodes) {
-    const wrap = document.createElement('span');
-    wrap.className = 'rb-letter-wave';
-    Object.assign(wrap.style, { position:'relative', display:'inline-block', whiteSpace:'pre', verticalAlign:'baseline', textAlign:'left' });
-    const real = document.createElement('span');
-    real.textContent = value;
-    real.style.opacity = '0';
-    const makeLayer = old => {
-      const layer = document.createElement('span');
-      layer.setAttribute('aria-hidden','true');
-      Object.assign(layer.style, { position:'absolute', left:'0', top:'0', whiteSpace:'pre', pointerEvents:'none' }, old ? typography : {});
-      const glyphs = letters.map(letter => {
-        const glyph = document.createElement('span');
-        glyph.textContent = letter;
-        glyph.style.display = 'inline-block';
-        if (!old) glyph.style.opacity = '0';
-        layer.append(glyph);
-        return glyph;
-      });
-      return { layer, glyphs };
-    };
-    const old = makeLayer(true), next = makeLayer(false);
-    wrap.append(real, old.layer, next.layer);
+  let index = 0;
+  for (const { node, words, typography, gradient } of nodes) {
     const fragment = document.createDocumentFragment();
-    if (/^\s/.test(raw)) fragment.append(document.createTextNode(raw.match(/^\s+/)[0]));
-    fragment.append(wrap);
-    if (/\s$/.test(raw)) fragment.append(document.createTextNode(raw.match(/\s+$/)[0]));
+    for (const value of words) {
+      if (/^\s/u.test(value)) { fragment.append(document.createTextNode(value)); continue; }
+      const letters = fine ? split(value) : [value];
+      const wrap = document.createElement('rb-word');
+      wrap.className = 'rb-letter-wave';
+      Object.assign(wrap.style, { position:'relative', display:'inline-block', whiteSpace:'nowrap', verticalAlign:'baseline', textAlign:'left', overflow:'visible', borderRadius:'0' });
+      const real = document.createElement('rb-real');
+      real.textContent = value;
+      real.style.opacity = '0';
+      const makeLayer = old => {
+        const layer = document.createElement('rb-layer');
+        layer.setAttribute('aria-hidden','true');
+        Object.assign(layer.style, { position:'absolute', left:'0', top:'0', display:'block', whiteSpace:'nowrap', pointerEvents:'none', borderRadius:'0' }, old ? typography : {});
+        if (gradient) layer.style.color = 'var(--paint-glow)';
+        const glyphs = letters.map(letter => {
+          const glyph = document.createElement('rb-glyph');
+          glyph.textContent = letter;
+          Object.assign(glyph.style, { display:'inline-block', borderRadius:'0', opacity: old ? '1' : '0' });
+          layer.append(glyph);
+          return glyph;
+        });
+        return { layer, glyphs };
+      };
+      const old = makeLayer(true), next = makeLayer(false);
+      wrap.append(real, old.layer, next.layer);
+      fragment.append(wrap);
+      jobs.push({ wrap, value, old, next, first: index });
+      index += letters.length;
+    }
     node.replaceWith(fragment);
-    jobs.push({ wrap, value, old, next });
   }
   return () => {
+    const step = Math.min(fine ? 26 : 42, 740 / Math.max(1, index - 1));
     let total = 0;
-    for (const { wrap, value, old, next } of jobs) {
-      const step = Math.min(24, 440 / Math.max(1, old.glyphs.length - 1));
+    for (const { wrap, value, old, next, first } of jobs) {
       old.glyphs.forEach((glyph, i) => {
-        const at = delay + i * step;
+        const at = delay + (first + i) * step;
         glyph.animate([
           { opacity: 1, transform: 'translateY(0) scaleY(1)' },
-          { opacity: 0, transform: 'translateY(-.16em) scaleY(.65)' }
-        ], { duration: 290, delay: at, easing: 'cubic-bezier(.45,0,.4,1)', fill: 'both' });
+          { opacity: 0, transform: 'translateY(-.12em) scaleY(.8)' }
+        ], { duration: 380, delay: at, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' });
         next.glyphs[i].animate([
-          { opacity: 0, transform: 'translateY(.16em) scaleY(.65)' },
+          { opacity: 0, transform: 'translateY(.13em) scaleY(.8)' },
           { opacity: 1, transform: 'translateY(0) scaleY(1)' }
-        ], { duration: 480, delay: at + 170, easing: 'cubic-bezier(.2,.65,.3,1)', fill: 'both' });
-        total = Math.max(total, at + 670);
+        ], { duration: 560, delay: at + 220, easing: 'cubic-bezier(.25,.65,.3,1)', fill: 'both' });
+        total = Math.max(total, at + 780);
       });
-      // Troca a camada temporária pelo texto sem mudar a fonte ou a medida final.
-      setTimeout(() => { if (wrap.isConnected) wrap.replaceWith(document.createTextNode(value)); }, delay + (old.glyphs.length - 1)*step + 700);
     }
+    // Mantém todas as palavras na mesma malha até a última letra assentar.
+    setTimeout(() => {
+      for (const { wrap, value } of jobs) if (wrap.isConnected) wrap.replaceWith(document.createTextNode(value));
+      el.normalize();
+    }, total + 35);
     return total;
   };
 }
@@ -369,22 +379,22 @@ async function transfigure(btn, apply) {
   for (const [el, t] of shapes) el.style.setProperty('--md', `${t.toFixed(2)}s`);
   for (const [el, t] of texts) if (!el.style.getPropertyValue('--md')) el.style.setProperty('--md', `${t.toFixed(2)}s`);
 
-  // A onda é reservada aos rótulos e títulos curtos; parágrafos longos
-  // continuam com a transformação original para evitar centenas de camadas.
-  const budget = { left: 300 }, waves = new Map();
+  // Títulos recebem prioridade, inclusive os de várias linhas. O restante
+  // usa uma onda por palavras; a formatação inteira muda em uma única medição.
+  const budget = { letters: 460, words: 135 }, waves = new Map();
   const releaseFont = el => { el.style.removeProperty('font-family'); FONT_VARS.forEach(v => el.style.removeProperty(v)); };
-  for (const [el, t] of [...texts].sort((a,b) => Number(b[0].matches(BUTTON_UNITS))-Number(a[0].matches(BUTTON_UNITS)))) {
-    if (!el.matches(BUTTON_UNITS + ', h1, h2, h3, h4')) continue;
-    const wave = prepareLetterWave(el, 130 + t * 560, budget);
+  const priority = el => el.matches('h1,h2,h3,h4,h5,h6') ? 2 : el.matches(BUTTON_UNITS) ? 1 : 0;
+  for (const [el, t] of [...texts].sort((a,b) => priority(b[0])-priority(a[0]))) {
+    const wave = prepareLetterWave(el, 120 + t * 600, budget);
     if (wave) waves.set(el, wave);
   }
   root.classList.add('rb-morph');
   void root.offsetWidth;
-  buttonLayoutMorph(controls, () => {
+  buttonLayoutMorph([...controls, ...texts.map(([el]) => el)], () => {
     apply();
-    // As medidas finais de todos os botões são aplicadas juntas, mas suas
-    // letras continuam revelando a nova identidade em cascata.
-    for (const [el] of texts) if (el.matches(BUTTON_UNITS) || waves.has(el)) releaseFont(el);
+    // Família, peso, espaçamento e quebras assumem as medidas finais juntos.
+    // As camadas temporárias mantêm a tipografia antiga durante a onda.
+    for (const [el] of texts) releaseFont(el);
   });
   let waveEnd = 0;
   for (const wave of waves.values()) waveEnd = Math.max(waveEnd, wave());
@@ -401,10 +411,10 @@ async function transfigure(btn, apply) {
 
   for (const [el, t] of texts) {
     if (waves.has(el) || el.matches(BUTTON_UNITS)) continue;
-    // Suaviza também a passagem original dos blocos maiores, sem mudar a sequência.
-    el.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: .55, filter: 'blur(.65px)', offset: .45 }, { opacity: 1, filter: 'blur(0)' }],
-      { duration: 820, delay: t * 1000, easing: 'cubic-bezier(.45,0,.25,1)' });
-    setTimeout(() => releaseFont(el), t * 1000 + 370);
+    // Quando o orçamento de letras/palavras acaba, conserva a leitura e
+    // suaviza a acomodação do bloco sem desfoque nem novos recálculos.
+    el.animate([{ opacity: 1 }, { opacity: .84, offset: .45 }, { opacity: 1 }],
+      { duration: 900, delay: t * 650, easing: 'ease-in-out' });
   }
   const end = Math.max((.06 + SPREAD + .12) * 1000 + 1300, waveEnd + 100);
   await new Promise(r => setTimeout(r, end));
