@@ -1,7 +1,8 @@
 // Brincadeiras escondidas nos cases (campo `egg` em projects.js), no espírito dos easter eggs do Google.
 // O botão fica na barra do case, ao lado do X, e funciona em qualquer ponto da rolagem.
-//   'formigas'  Meu, Formigueiro: uma formiga do jogo por peça entra pela lateral e leva o conteúdo
-//               do case, no tamanho original, para fora da tela. Depois traz tudo de volta.
+//   'formigas'  Meu, Formigueiro: uma formiga do jogo por peça (o modelo 2,5D, visto de cima e de lado)
+//               chega pelas laterais em diagonais diferentes e leva o conteúdo do case, no tamanho
+//               original, para fora da tela. Depois traz tudo de volta.
 //   'apito'     RMS Titanic: o timão gira e toca a gravação do apito usada no museu virtual.
 // Nada aqui altera o conteúdo: só transformações temporárias, desfeitas no fim.
 import { drawAnt } from './ant-art.js';
@@ -101,22 +102,41 @@ function playAnts(btn) {
 
   const antScale = Math.max(3, Math.min(4.2, Math.min(W, H) / 190));
   const pad = 30 * antScale; // folga para a formiga sumir por inteiro
-  const newAnt = (x, y, hd) => ({ x, y, hd, v: 0, vmax: rr(220, 270) * (antScale / 3.2), s: antScale * rr(.92, 1.06), gait: rr(0, TAU), wob: rr(0, TAU), wobF: rr(1.2, 1.8) });
+  const newAnt = (x, y, hd) => ({ x, y, hd, v: 0, vmax: rr(210, 265) * (antScale / 3.2), s: antScale * rr(.92, 1.06), gait: rr(0, TAU), wob: rr(0, TAU), wobF: rr(.9, 1.5) });
+  const HEAD = 5.5; // da cintura à mandíbula, em unidades do modelo
+  // Um ponto na lateral, fora da tela, a uma altura sorteada perto de y: cada formiga chega numa diagonal.
+  const edgePoint = (sideX, y, spread) => ({ x: sideX, y: y + rr(-1, 1) * spread });
+  // A formiga para com a cabeça no meio da borda de baixo da peça, no ângulo em que chegou.
+  // Saída que continua mais ou menos a direção em que a formiga vinha (curva leve, sem virada forte).
+  const onward = (x, y, hd, toX) => {
+    const dir = Math.cos(hd) >= 0 ? 1 : -1, slope = Math.max(-.55, Math.min(.55, Math.atan2(Math.sin(hd), Math.abs(Math.cos(hd))) + rr(-.25, .25)));
+    return { x: toX, y: y + Math.tan(slope) * Math.abs(toX - x) * (dir === Math.sign(toX - x) ? 1 : -1) };
+  };
+  const gripFrom = (p, from) => {
+    const bx = p.cx, by = p.cy + p.h / 2 + 2.5 * antScale;
+    const a = Math.atan2(by - from.y, bx - from.x);
+    return { x: bx - Math.cos(a) * HEAD * antScale, y: by - Math.sin(a) * HEAD * antScale };
+  };
 
   // Uma peça = um elemento da página + a formiga que segura por baixo.
   const pieces = els.map(el => {
     const r = el.getBoundingClientRect();
     const cx = r.left - view.left + r.width / 2, cy = r.top - view.top + r.height / 2;
-    // Sempre em frente, sem meia-volta: entra pela lateral mais próxima e sai pela oposta.
+    // Sempre em frente, sem meia-volta: entra pela lateral mais próxima e sai pela oposta,
+    // cada uma numa inclinação diferente (sobe ou desce um pouco no caminho).
     const side = cx < W / 2 ? -1 : 1, face = -side; // face: 1 = andando para a direita
     const clear = pad + r.width / 2 + 16; // a peça inteira precisa sair
-    const edgeX = side < 0 ? -pad : W + pad, exitX = face > 0 ? W + clear : -clear;
-    const y0 = cy + r.height / 2 + 2.5 * antScale; // já na altura em que vai segurar: anda reto
+    const y0 = cy + r.height / 2;
+    const spread = Math.min(H * .32, 60 + Math.abs(cx - W / 2) * .5);
+    const from = edgePoint(side < 0 ? -pad : W + pad, y0, spread);
     const p = {
-      el, cx, cy, w: r.width, h: r.height, side, face, exit: { x: exitX, y: y0 },
-      phase: 'in', delay: rr(0, .8), wait: 0, lift: 0, rot: 0,
-      lead: newAnt(edgeX, y0, side < 0 ? 0 : Math.PI),
+      el, cx, cy, w: r.width, h: r.height, side, face, clear,
+      phase: 'in', delay: rr(0, 1), wait: 0, lift: 0, rot: 0, spread,
     };
+    p.target = gripFrom(p, from);
+    const a0 = Math.atan2(p.target.y - from.y, p.target.x - from.x);
+    p.exit = onward(p.target.x, p.target.y, a0, face > 0 ? W + clear : -clear);
+    p.lead = newAnt(from.x, from.y, a0 + rr(-.35, .35)); // começa um pouco torta e corrige em curva
     return p;
   });
   els.forEach(el => { el.style.animation = 'none'; el.style.transition = 'none'; el.style.willChange = 'transform'; el.style.transformOrigin = '50% 100%'; });
@@ -135,17 +155,15 @@ function playAnts(btn) {
   // Caminhada orgânica: curva suave até o alvo, acelera e freia.
   const walk = (a, tx, ty, dt, t) => {
     const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
-    // leve ondulação no caminho; perto do alvo ela some, para a formiga chegar sem rodar
-    const want = Math.atan2(dy, dx) + Math.sin(t * a.wobF + a.wob) * Math.min(.07, d / 1500);
-    a.hd += angDiff(a.hd, want) * Math.min(1, dt * 5);
+    // ondulação leve no caminho; perto do alvo ela some e a curva fecha, para chegar sem rodar
+    const want = Math.atan2(dy, dx) + Math.sin(t * a.wobF + a.wob) * Math.min(.14, d / 900);
+    a.hd += angDiff(a.hd, want) * Math.min(1, dt * (2.2 + 160 / Math.max(20, d)));
     a.v += (Math.min(a.vmax, 40 + d * 3) - a.v) * Math.min(1, dt * 4);
     const step = Math.min(d, a.v * dt);
     a.x += Math.cos(a.hd) * step; a.y += Math.sin(a.hd) * step;
     a.gait += step / (a.s * 2.4);
     return d;
   };
-  // Ponto fixo onde a formiga para: a cabeça embaixo do meio da peça, virada para onde está indo.
-  const grip = p => ({ x: p.cx - p.face * 5.5 * p.lead.s, y: p.cy + p.h / 2 + 2.5 * p.lead.s });
   const ease = (cur, to, dt, k) => cur + (to - cur) * Math.min(1, dt * k);
 
   let last = performance.now(), t = 0, stepClock = 0, returning = false, pause = 0, fading = false;
@@ -159,7 +177,7 @@ function playAnts(btn) {
       if (p.delay > 0) { p.delay -= dt; continue; }
       if (p.phase === 'in' || p.phase === 'back') {
         // vai até a borda de baixo da peça (ou volta com ela)
-        const gp = grip(p);
+        const gp = p.target;
         const dl = walk(L, gp.x, gp.y, dt, t); if (visible(L)) moving++;
         if (p.phase === 'in') p.rot = ease(p.rot, 0, dt, 2);
         if (dl < 10) { p.phase = p.phase === 'in' ? 'grab' : 'drop'; p.wait = .35; L.v = 0; }
@@ -171,7 +189,7 @@ function playAnts(btn) {
         if (visible(L)) moving++;
       } else if (p.phase === 'drop') { // devolve a peça no lugar
         p.wait -= dt; p.lift = Math.max(0, p.lift - dt / .45); L.gait += dt * 15.5;
-        if (p.wait <= 0 && p.lift <= 0) { p.phase = 'leave'; L.exit = { x: p.face > 0 ? W + pad : -pad, y: L.y }; }
+        if (p.wait <= 0 && p.lift <= 0) { p.phase = 'leave'; L.exit = onward(L.x, L.y, L.hd, p.face > 0 ? W + pad : -pad); }
       } else if (p.phase === 'leave') { // segue em frente e vai embora
         if (walk(L, L.exit.x, L.exit.y, dt, t) < 10) p.phase = 'gone'; else if (visible(L)) moving++;
       } else done++;
@@ -189,7 +207,14 @@ function playAnts(btn) {
       pause += dt;
       if (pause > .9) {
         returning = true; sfx.whistle();
-        pieces.forEach(p => { p.phase = 'back'; p.delay = rr(0, .6); p.face = -p.face; p.lead.hd = p.face > 0 ? 0 : Math.PI; p.lead.v = 0; });
+        pieces.forEach(p => {
+          // Volta pelo lado por onde saiu, mas de outro ponto da lateral; continua sempre em frente.
+          p.phase = 'back'; p.delay = rr(0, .8); p.face = -p.face;
+          const from = edgePoint(p.face > 0 ? -p.clear : W + p.clear, p.cy + p.h / 2, p.spread);
+          p.target = gripFrom(p, from);
+          const L = p.lead; L.x = from.x; L.y = from.y; L.v = 0;
+          L.hd = Math.atan2(p.target.y - from.y, p.target.x - from.x) + rr(-.3, .3);
+        });
       }
     } else if (returning && done === pieces.length) {
       return finish();
@@ -204,9 +229,12 @@ function playAnts(btn) {
       const a = p.lead;
       if (p.delay > 0 || p.phase === 'away' || p.phase === 'gone' || !visible(a)) continue;
       const still = p.phase === 'grab' || p.phase === 'drop';
-      const fl = Math.cos(a.hd) < 0 ? -1 : 1, nx = -Math.sin(a.hd) * fl, ny = Math.cos(a.hd) * fl;
-      g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(a.x + nx * 2.6 * a.s, a.y + ny * 2.6 * a.s, 6.5 * a.s, 1.6 * a.s, a.hd, 0, TAU); g.fill();
-      drawAnt(g, a.x, a.y, a.hd, a.s, a.gait, !still, null, 'worker', t, { tap: still });
+      // Sombra macia logo abaixo do corpo (luz de cima).
+      g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(a.x - Math.cos(a.hd) * .8 * a.s, a.y + 2.2 * a.s, 7 * a.s, 2.6 * a.s, a.hd * .35, 0, TAU); g.fill();
+      // Modelo 2,5D do jogo (vista de cima e de lado). Indo para a esquerda, espelha: nunca de ré nem de cabeça para baixo.
+      const opts = { pitch: 1.25, tap: still };
+      if (Math.cos(a.hd) >= 0) drawAnt(g, a.x, a.y, a.hd, a.s, a.gait, !still, null, 'worker', t, opts);
+      else { g.save(); g.translate(a.x, a.y); g.scale(-1, 1); drawAnt(g, 0, 0, Math.PI - a.hd, a.s, a.gait, !still, null, 'worker', t, opts); g.restore(); }
     }
     colony.raf = requestAnimationFrame(frame);
   };
