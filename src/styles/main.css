@@ -282,6 +282,9 @@ p:last-child { margin-bottom: 0; }
 .object-caption strong { font: 700 clamp(1.15rem, 1rem + .5vw, 1.4rem)/1.2 var(--font-display); color: var(--text); letter-spacing: -.01em; }
 .object-caption .hint { display: inline-flex; align-items: center; gap: .5rem; font-size: .7rem; color: var(--muted); line-height: 1.5; }
 .object-caption .hint svg { color: var(--neon); width: 16px; height: 16px; }
+/* Mesma coluna de 16px para o marcador do laboratório e o ícone da instrução. */
+.object-caption .vision-dot { flex: none; margin-inline: 4.5px; }
+.object-caption .hint svg { flex: 0 0 16px; }
 .now-card { display: flex; align-items: center; gap: .9rem; padding: .95rem 1.1rem; border-radius: 18px; border: 1px solid var(--border-soft); background: rgba(21, 38, 44, .55); backdrop-filter: blur(10px); text-decoration: none; transition: border-color .4s, background-color .4s, transform .5s var(--ease-out); }
 .now-card:hover { border-color: rgba(142, 209, 180, .45); background: rgba(142, 209, 180, .06); transform: translateY(-3px); }
 .now-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(142, 209, 180, .6); animation: ping-ok 2.4s infinite; }
