@@ -79,13 +79,13 @@ const toggleReurb = btn => setTheme(reurbActive() ? '' : 'reurb', btn);
    Montserrat) com uma breve "transfiguração", e cada forma arredondada vai ficando quadrada, com
    pequenos intervalos conforme a distância até o botão. As cores se misturam ao mesmo tempo, e os
    grafismos do projeto (horizonte de casas, linha de telhados) se constroem por último. */
-const REURB_FONTS = 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800;9..144,900&family=Montserrat:wght@400;500;600;700;800&display=swap';
+const REURB_FONTS = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,800;0,9..144,900;1,9..144,600&family=Montserrat:wght@400;500;600;700;800&display=swap';
 let reurbFonts;
 export function loadReurbFonts() {
   if (!reurbFonts) {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = REURB_FONTS; document.head.append(l);
     reurbFonts = new Promise(res => { l.onload = res; l.onerror = res; })
-      .then(() => Promise.all(['800 1em Fraunces', '600 1em Montserrat', '500 1em Montserrat', '700 1em Montserrat'].map(f => document.fonts.load(f))))
+      .then(() => Promise.all(['800 1em Fraunces', 'italic 600 1em Fraunces', '600 1em Montserrat', '500 1em Montserrat', '700 1em Montserrat'].map(f => document.fonts.load(f))))
       .catch(() => {});
   }
   return reurbFonts;
@@ -118,7 +118,7 @@ async function transfigure(btn, apply) {
     if (!inView(r)) continue;
     const st = getComputedStyle(el);
     if (st.visibility === 'hidden' || st.display === 'contents') continue;
-    if (st.borderTopLeftRadius !== '0px' || st.borderBottomRightRadius !== '0px' || el.matches('.card, .project-card')) shapes.push([el, at(r), corners(el, st, r)]);
+    if (st.borderTopLeftRadius !== '0px' || st.borderBottomRightRadius !== '0px' || el.matches('.card, .project-card, .section-alt')) shapes.push([el, at(r), corners(el, st, r)]);
     if (el.matches(TEXT_UNITS) && !el.parentElement.closest(TEXT_UNITS)) texts.push([el, at(r), st.fontFamily]);
   }
   // Os blocos de texto guardam a tipografia antiga até chegar a vez deles: a letra que já usam
