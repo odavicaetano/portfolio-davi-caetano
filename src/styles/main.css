@@ -859,21 +859,30 @@ dialog { color: var(--text); }
 .case-single figcaption { font-size: .78rem; color: var(--text-2); line-height: 1.55; }
 
 /* Referências e créditos: grupos recolhidos em linhas largas que abrem ao clicar. */
-.case-refs { display: grid; gap: 0; padding-top: clamp(1.5rem, 3vw, 2.25rem); border-top: 1px solid var(--border-soft); font-size: .84rem; line-height: 1.6; }
-.case-refs > h3 { display: flex; align-items: center; gap: .6rem; margin: 0 0 .9rem; font: 500 .72rem/1.45 var(--font-mono); text-transform: uppercase; letter-spacing: .16em; color: var(--accent-text); }
-.case-refs > h3::before { content: ''; flex: none; width: 1.25rem; height: 1px; background: currentColor; opacity: .6; }
-.ref-group { border-bottom: 1px solid var(--border-soft); }
-.ref-group:first-of-type { border-top: 1px solid var(--border-soft); }
+.case-refs { border-top: 1px solid var(--border-soft); font-size: .84rem; line-height: 1.6; }
+/* Primeiro nível: o título da seção é o botão que abre os grupos. */
+.refs-head { display: flex; align-items: center; gap: 1rem; min-height: 72px; padding: 1.1rem .25rem; cursor: pointer; list-style: none; border-radius: 10px; transition: background .25s; }
+.refs-head::-webkit-details-marker { display: none; }
+.refs-head:hover { background: rgba(255, 255, 255, .025); }
+.refs-head:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+.refs-title { display: flex; align-items: center; gap: .6rem; font: 500 .74rem/1.45 var(--font-mono); text-transform: uppercase; letter-spacing: .16em; color: var(--accent-text); }
+.refs-title::before { content: ''; flex: none; width: 1.25rem; height: 1px; background: currentColor; opacity: .6; }
+.refs-head:hover .ref-chevron { border-color: var(--accent-text); color: #fff; }
+.case-refs[open] > .refs-head .ref-chevron { transform: rotate(180deg); color: var(--neon); border-color: rgba(0, 242, 254, .4); }
+.case-refs[open] > .refs-groups { animation: ref-open .45s var(--ease-out); }
+/* Segundo nível: grupos recuados, com divisórias leves. */
+.refs-groups { padding: 0 0 .5rem clamp(0rem, 2vw, 1.25rem); }
+.ref-group { border-top: 1px solid var(--border-soft); }
 .ref-group summary { display: flex; align-items: center; gap: 1rem; min-height: 64px; padding: 1rem .25rem; cursor: pointer; list-style: none; border-radius: 10px; transition: background .25s; }
 .ref-group summary::-webkit-details-marker { display: none; }
 .ref-group summary:hover { background: rgba(255, 255, 255, .025); }
 .ref-group summary:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
-.ref-title { font: 600 .98rem/1.35 var(--font-body); color: #eceef3; }
+.ref-title { font: 600 .95rem/1.35 var(--font-body); color: #eceef3; }
 .ref-count { margin-left: auto; flex: none; font: 500 .7rem/1 var(--font-mono); letter-spacing: .06em; color: var(--muted); }
 .ref-chevron { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); color: var(--text-2); transition: transform .35s var(--ease-out), border-color .25s, color .25s; }
 .ref-chevron svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ref-group summary:hover .ref-chevron { border-color: var(--accent-text); color: #fff; }
-.ref-group[open] .ref-chevron { transform: rotate(180deg); color: var(--neon); border-color: rgba(0, 242, 254, .4); }
+.ref-group[open] > summary .ref-chevron { transform: rotate(180deg); color: var(--neon); border-color: rgba(0, 242, 254, .4); }
 .ref-body { padding: .2rem .25rem 1.4rem; max-width: 52rem; }
 .ref-group[open] .ref-body { animation: ref-open .45s var(--ease-out); }
 @keyframes ref-open { from { opacity: 0; transform: translateY(-6px); } }
@@ -885,10 +894,13 @@ dialog { color: var(--text); }
 .ref-group a svg { display: inline-block; width: .8em; height: .8em; margin-left: .25em; vertical-align: -.05em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
 .ref-detail { display: block; margin-top: .15rem; font-size: .78rem; color: var(--muted); }
 .ref-note { margin: .9rem 0 0; font-size: .78rem; color: var(--muted); }
-@media (prefers-reduced-motion: reduce) { .ref-group[open] .ref-body { animation: none; } .ref-chevron { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ref-group[open] .ref-body, .case-refs[open] > .refs-groups { animation: none; } .ref-chevron { transition: none; } }
 @media (max-width: 760px) {
   .case-refs { font-size: .82rem; }
   .ref-group summary { min-height: 58px; padding: .85rem .1rem; gap: .75rem; }
+  .refs-head { min-height: 64px; padding: 1rem .1rem; }
+  .refs-title { letter-spacing: .1em; font-size: .7rem; }
+  .refs-groups { padding-left: 0; }
   .ref-title { font-size: .92rem; }
 }
 @media (max-width: 420px) {

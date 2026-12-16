@@ -293,10 +293,12 @@ function referencesHtml(groups) {
       : esc(r.text);
     return `<li>${text}${r.detail ? `<span class="ref-detail">${esc(r.detail)}</span>` : ''}</li>`;
   };
-  return `<section class="case-refs" aria-labelledby="caseRefsTitle">
-      <h3 id="caseRefsTitle">Referências e créditos</h3>
-      ${list.map(g => `<details class="ref-group"><summary><span class="ref-title">${esc(g.group)}</span><span class="ref-count">${g.items.length} ${g.items.length === 1 ? 'item' : 'itens'}</span><span class="ref-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="ref-body"><ol>${g.items.map(item).join('')}</ol>${g.note ? `<p class="ref-note">${esc(g.note)}</p>` : ''}</div></details>`).join('')}
-    </section>`;
+  const total = list.reduce((n, g) => n + g.items.length, 0);
+  // Primeiro toque abre o menu com os grupos; cada grupo abre a sua lista.
+  return `<details class="case-refs">
+      <summary class="refs-head"><span class="refs-title">Referências e créditos</span><span class="ref-count">${total} ${total === 1 ? 'fonte' : 'fontes'}</span><span class="ref-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+      <div class="refs-groups">${list.map(g => `<details class="ref-group"><summary><span class="ref-title">${esc(g.group)}</span><span class="ref-count">${g.items.length} ${g.items.length === 1 ? 'item' : 'itens'}</span><span class="ref-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="ref-body"><ol>${g.items.map(item).join('')}</ol>${g.note ? `<p class="ref-note">${esc(g.note)}</p>` : ''}</div></details>`).join('')}</div>
+    </details>`;
 }
 
 function openCase(id) {

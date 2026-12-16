@@ -13,7 +13,7 @@ export default {
       "w": 2200,
       "h": 983,
       "thumb": "assets/images/minas-em-fragmentos/repertorio-thumb",
-      "pos": "contain"
+      "pos": "center"
     },
     "construcao": {
       "full": "assets/images/minas-em-fragmentos/construcao.jpg",
@@ -27,7 +27,7 @@ export default {
       "w": 2200,
       "h": 1238,
       "thumb": "assets/images/minas-em-fragmentos/anatomia-thumb",
-      "pos": "contain"
+      "pos": "center"
     },
     "detalhe-selo": {
       "full": "assets/images/minas-em-fragmentos/detalhe-selo.jpg",
@@ -259,7 +259,7 @@ export default {
       "w": 800,
       "h": 450,
       "thumb": "assets/images/qr-studio/capa-thumb",
-      "pos": "contain"
+      "pos": "left"
     },
     "editor": {
       "full": "assets/images/qr-studio/editor.jpg",
@@ -275,7 +275,7 @@ export default {
       "w": 2048,
       "h": 1143,
       "thumb": "assets/images/titanic/capa-thumb",
-      "pos": "contain"
+      "pos": "right"
     },
     "museu": {
       "full": "assets/images/titanic/museu.jpg",
@@ -314,7 +314,7 @@ export default {
       "w": 800,
       "h": 450,
       "thumb": "assets/images/assinatura/capa-thumb",
-      "pos": "contain"
+      "pos": "left"
     },
     "formulario": {
       "full": "assets/images/assinatura/formulario.jpg",
