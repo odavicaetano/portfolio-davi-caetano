@@ -1,8 +1,11 @@
 // QR Studio: Pixel Invasion. Independent, temporary arcade layer.
+import {playerSprite, enemySprites, enemySpecs} from './qr-arcade-art.js?v=pixel-20261216';
 let active=null;
 let themeTimer=0;
 const root=()=>document.documentElement;
-const speakerIcon=muted=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/>'+(muted?'<path d="m16 9 5 6m0-6-5 6"/>':'<path d="M16 9a4 4 0 0 1 0 6m2.5-8.5a8 8 0 0 1 0 11"/>')+'</svg>';
+const speakerIcon=muted=>'<svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 6h3V4h2V2h2v12H6v-2H4v-2H1z"/>'+(muted?'<path d="M10 5h2v2h2V5h2v2h-2v2h2v2h-2V9h-2v2h-2V9h2V7h-2z"/>':'<path d="M10 5h2v2h1v2h-1v2h-2V9h1V7h-1zm4-3h2v3h-2zm0 9h2v3h-2zm1-6h1v6h-1z"/>')+'</svg>';
+const closeIcon='<svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 3h2v2h2v2h2V5h2V3h2v2h-2v2H9v2h2v2h2v2h-2v-2H9V9H7v2H5v2H3v-2h2V9h2V7H5V5H3z"/></svg>';
+const heartIcon='<svg viewBox="0 0 9 8" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 0h2v1h3V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z"/></svg>';
 function activateTheme(){
   clearTimeout(themeTimer);
   root().classList.remove('qr-arcade-return');
@@ -18,17 +21,12 @@ function returnTheme(){
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a);
 const asset=name=>new URL('../../assets/'+name,import.meta.url);
-let musicBlob,shipImage;
+let musicBlob;
 function musicURL(){
   return musicBlob ||= Promise.all(Array.from({length:19},(_,i)=>fetch(asset('audio/qr-arcade/part-'+String(i).padStart(2,'0')+'.txt')).then(r=>{if(!r.ok)throw Error('audio');return r.text()}))).then(parts=>{
     const bytes=Uint8Array.from(atob(parts.join('').replace(/\s/g,'')),c=>c.charCodeAt(0));
     return new Blob([bytes],{type:'audio/mpeg'});
   }).catch(()=>{musicBlob=null;return null});
-}
-function loadShip(){
-  return shipImage ||= fetch(asset('qr-arcade-ship.txt')).then(r=>{if(!r.ok)throw Error('sprite');return r.text()}).then(b=>new Promise((resolve,reject)=>{
-    const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src='data:image/webp;base64,'+b.trim();
-  })).catch(()=>null);
 }
 export function stopQRArcade(){active?.close(true)}
 export function startQRArcade(button){
@@ -43,6 +41,7 @@ export function startQRArcade(button){
   overlay.className='qr-arcade';overlay.setAttribute('aria-label','QR Studio: Pixel Invasion');overlay.setAttribute('role','region');
   overlay.innerHTML='<div class="qr-arcade-hud"><span class="qr-arcade-score">PONTOS <b>0000</b></span><span class="qr-arcade-kills">ALVOS <b>0</b></span><span class="qr-arcade-lives" aria-label="3 vidas">♥ ♥ ♥</span></div><button class="qr-arcade-control qr-arcade-sound" type="button" data-qa="mute" aria-label="Silenciar áudio" aria-pressed="false" title="Som"></button><button class="qr-arcade-control qr-arcade-close" type="button" data-qa="exit" aria-label="Sair do jogo" title="Voltar ao case">×</button><canvas aria-label="Área do jogo" tabindex="0"></canvas><div class="qr-arcade-message" role="status"><small>QR STUDIO / SECRET ARCADE</small><strong>PIXEL INVASION</strong><p></p><button type="button" data-qa="start">JOGAR</button></div><div class="qr-arcade-hint"></div>';
   overlay.querySelector('[data-qa="mute"]').innerHTML=speakerIcon(false);
+  overlay.querySelector('[data-qa="exit"]').innerHTML=closeIcon;
   const canvas=overlay.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true});
   if(!ctx)return;
   const message=overlay.querySelector('.qr-arcade-message'),title=message.querySelector('strong'),desc=message.querySelector('p'),startButton=message.querySelector('button'),hud=overlay.querySelector('.qr-arcade-hud'),scoreEl=overlay.querySelector('.qr-arcade-score b'),killsEl=overlay.querySelector('.qr-arcade-kills b'),livesEl=overlay.querySelector('.qr-arcade-lives'),hint=overlay.querySelector('.qr-arcade-hint');
@@ -98,29 +97,11 @@ export function startQRArcade(button){
       musicGain.gain.setTargetAtTime(.30,ac.currentTime,.6);
     }catch{}
   });
-  let W=240,H=360,sprite=null,frame=0,last=0,state='ready',elapsed=0,spawn=0,shot=0,enemyShot=0,score=0,kills=0,lives=3,invul=0,level=1,overAt=0;
-  let player={x:120,y:300,vx:0},keys=new Set(),pointer=null;
+  let W=240,H=360,frame=0,last=0,state='ready',elapsed=0,spawn=0,shot=0,nextBoss=300,score=0,kills=0,lives=3,invul=0,level=1,overAt=0;
+  let player={x:120,y:300,vx:0,bank:0},keys=new Set(),pointer=null;
   const enemies=[],bullets=[],hostile=[],particles=[],stars=Array.from({length:mobile?32:58},()=>({x:Math.random(),y:Math.random(),v:rand(.035,.16),size:Math.random()<.15?2:1}));
-  // Pre-render the eight supplied states in a compact atlas; no full-size sprite is drawn per frame.
-  loadShip().then(im=>{
-    if(!im||closed)return;
-    const atlas=document.createElement('canvas');atlas.width=48*8;atlas.height=56;const g=atlas.getContext('2d');g.imageSmoothingEnabled=false;
-    const crops=[[0,265,310,295],[315,265,310,350],[630,265,310,370],[940,275,314,310],[0,710,310,315],[315,660,310,385],[630,730,310,300],[940,690,314,380]];
-    crops.forEach(([x,y,w,h],i)=>{const scale=Math.min(44/w,54/h),dw=Math.round(w*scale),dh=Math.round(h*scale);g.drawImage(im,x,y,w,h,i*48+Math.round((48-dw)/2),Math.round((56-dh)/2),dw,dh)});
-    // Converte o atlas uma única vez: todos os estados preservam a silhueta
-    // e os detalhes originais, usando apenas preto e verdes do QR Studio.
-    const pixels=g.getImageData(0,0,atlas.width,atlas.height),data=pixels.data;
-    const palette=[[3,12,9],[6,27,19],[8,56,36],[0,111,67],[0,166,99],[0,208,132],[87,240,164],[188,255,214]];
-    for(let i=0;i<data.length;i+=4){
-      if(!data[i+3])continue;
-      const r=data[i],gg=data[i+1],b=data[i+2];
-      const light=.2126*r+.7152*gg+.0722*b;
-      const level=Math.min(palette.length-1,Math.round(light/255*(palette.length-1)));
-      const c=palette[level];data[i]=c[0];data[i+1]=c[1];data[i+2]=c[2];
-    }
-    g.putImageData(pixels,0,0);
-    sprite=atlas;
-  });
+  // Mesma nave desde o primeiro quadro; corpo, inclinação e propulsor separados.
+  const sprite=playerSprite(), enemyArt=enemySprites();
   function resize(){
     const r=overlay.getBoundingClientRect(),oldW=W,oldH=H;
     W=mobile?220:Math.min(480,Math.max(260,Math.round(r.width/2.1)));
@@ -131,10 +112,10 @@ export function startQRArcade(button){
     enemies.length=bullets.length=hostile.length=particles.length=0;
   }
   function updateHUD(){
-    scoreEl.textContent=String(score).padStart(4,'0');killsEl.textContent=kills;livesEl.textContent='♥ '.repeat(lives).trim()||'—';livesEl.setAttribute('aria-label',lives+' vidas');
+    scoreEl.textContent=String(score).padStart(4,'0');killsEl.textContent=kills;livesEl.innerHTML=Array.from({length:3},(_,i)=>'<span class="'+(i<lives?'':'is-lost')+'">'+heartIcon+'</span>').join('');livesEl.setAttribute('aria-label',lives+' vidas');
   }
   function reset(){
-    score=kills=elapsed=spawn=shot=enemyShot=0;lives=3;level=1;invul=1;player.x=W/2;player.y=H-30;player.vx=0;
+    score=kills=elapsed=spawn=shot=0;nextBoss=300;lives=3;level=1;invul=1;player.x=W/2;player.y=H-30;player.vx=0;player.bank=0;
     enemies.length=bullets.length=hostile.length=particles.length=0;keys.clear();pointer=null;state='playing';message.hidden=true;updateHUD();canvas.focus({preventScroll:true});
     beep(330,660,.22,.09,'triangle');
   }
@@ -163,28 +144,69 @@ export function startQRArcade(button){
     if(pointer){const a=1-Math.exp(-dt*16);player.x+=(pointer.x-player.x)*a;player.y+=(pointer.y-player.y)*a}
     else{player.x+=dx*105*dt;player.y+=dy*105*dt}
     player.x=clamp(player.x,15,W-15);player.y=clamp(player.y,46,H-19);player.vx=(player.x-oldX)/Math.max(.001,dt);
+    player.bank+=(clamp(player.vx/105,-1,1)*.22-player.bank)*(1-Math.exp(-dt*14));
     shot-=dt;if((mobile||pointer||keys.has('Space'))&&shot<=0){fire();shot=.16}
-    spawn-=dt;if(spawn<=0&&enemies.length<(mobile?12:22)){
-      const special=Math.random()<.10,hard=!special&&Math.random()<.22;
-      enemies.push({x:rand(18,W-18),y:24,base:rand(0,6.28),age:0,kind:special?2:hard?1:0,hp:special?3:hard?2:1,v:rand(15,27)+Math.min(level,12)*2});
-      spawn=Math.max(.36,1.02-level*.055);
+    spawn-=dt;
+    if(spawn<=0&&enemies.length<(mobile?13:24)){
+      const bossPresent=enemies.some(e=>e.kind===5);
+      let kind;
+      if(score>=nextBoss&&!bossPresent){kind=5;nextBoss+=300;beep(175,350,.45,.12,'square')}
+      else {
+        const chance=Math.random(),tier=Math.min(1,(elapsed/45+score/400));
+        kind=chance<.36-tier*.13?0:chance<.54?1:chance<.76?2:chance<.89?3:4;
+      }
+      const spec=enemySpecs[kind],radius=spec.size/2;
+      enemies.push({x:rand(radius+3,W-radius-3),y:radius+2,base:rand(0,6.28),age:0,kind,hp:spec.hp,v:spec.speed+Math.min(level,10)*1.8,fire:rand(.6,1.7),angle:0,hit:0});
+      spawn=Math.max(.29,.83-level*.048);
     }
-    enemyShot-=dt;if(enemyShot<=0&&enemies.length&&hostile.length<18){
-      const e=enemies[Math.floor(Math.random()*enemies.length)];hostile.push({x:e.x,y:e.y+9,vx:clamp((player.x-e.x)*.18,-32,32)});enemyShot=Math.max(.5,1.75-level*.065);beep(235,110,.08,.018,'triangle');
+    for(let i=enemies.length-1;i>=0;i--){
+      const e=enemies[i],spec=enemySpecs[e.kind],radius=spec.size/2;
+      e.age+=dt;e.hit=Math.max(0,e.hit-dt);
+      e.y+=e.v*dt;
+      const sway=e.kind===1?42:e.kind===2?48:e.kind===4?34:18;
+      const aim=e.kind===4?clamp((player.x-e.x)*.4,-25,25):0;
+      e.x=clamp(e.x+(Math.sin(e.age*(e.kind===2?3.5:2)+e.base)*sway+aim)*dt,radius,W-radius);
+      if(e.kind===1&&!quiet)e.angle+=dt*.65;
+      if(e.kind===5&&e.y>H*.24)e.y=H*.24;
+      if(e.y>H+radius){enemies.splice(i,1);continue}
+      if(Math.abs(e.x-player.x)<radius+9&&Math.abs(e.y-player.y)<radius+10){if(e.kind!==5)enemies.splice(i,1);lose();continue}
+      e.fire-=dt;
+      if(e.fire<=0&&e.y>24&&e.y<player.y-18&&hostile.length<(mobile?32:56)){
+        const count=spec.spread,aimX=clamp((player.x-e.x)*.32,-45,45);
+        for(let n=0;n<count&&hostile.length<(mobile?32:56);n++){
+          hostile.push({x:e.x+(n-(count-1)/2)*3,y:e.y+radius*.65,vx:aimX+(n-(count-1)/2)*23,vy:72+Math.min(level,10)*4+(e.kind===2?17:0)});
+        }
+        e.fire=spec.rate*Math.max(.48,1-level*.055)*rand(.85,1.18);beep(235,110,.07,.013,'triangle');
+      }
     }
-    for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];e.age+=dt;e.y+=e.v*dt;e.x=clamp(e.x+Math.sin(e.age*2+e.base)*22*dt,10,W-10);if(e.y>H+15){enemies.splice(i,1);continue}if(Math.abs(e.x-player.x)<14&&Math.abs(e.y-player.y)<15){enemies.splice(i,1);lose()}}
     for(let i=bullets.length-1;i>=0;i--){
       const b=bullets[i];b.y-=195*dt;let hit=false;
-      for(let j=enemies.length-1;j>=0;j--){const e=enemies[j];if(Math.abs(b.x-e.x)<10&&Math.abs(b.y-e.y)<10){e.hp--;hit=true;if(e.hp<=0){enemies.splice(j,1);burst(e.x,e.y,'#8effa2',quiet?4:12);boom();addScore(e.kind===2?50:e.kind===1?20:10)}else beep(180,90,.06,.03);break}}
+      for(let j=enemies.length-1;j>=0;j--){const e=enemies[j];if(Math.abs(b.x-e.x)<enemySpecs[e.kind].size*.42&&Math.abs(b.y-e.y)<enemySpecs[e.kind].size*.42){e.hp--;e.hit=.12;hit=true;if(e.hp<=0){enemies.splice(j,1);burst(e.x,e.y,'#8effa2',quiet?4:e.kind===5?32:15);boom(e.kind>=3);addScore(enemySpecs[e.kind].points)}else beep(180,90,.06,.03);break}}
       if(hit||b.y<0)bullets.splice(i,1);
     }
-    for(let i=hostile.length-1;i>=0;i--){const b=hostile[i];b.y+=68*dt;b.x+=b.vx*dt;if(Math.abs(b.x-player.x)<10&&Math.abs(b.y-player.y)<12){hostile.splice(i,1);lose()}else if(b.y>H+5)hostile.splice(i,1)}
+    for(let i=hostile.length-1;i>=0;i--){const b=hostile[i];b.y+=b.vy*dt;b.x+=b.vx*dt;if(Math.abs(b.x-player.x)<10&&Math.abs(b.y-player.y)<12){hostile.splice(i,1);lose()}else if(b.y>H+5||b.x< -8||b.x>W+8)hostile.splice(i,1)}
   }
   function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
   function enemy(e){
-    const x=Math.round(e.x)-9,y=Math.round(e.y)-9,col=e.kind===2?'#e0ff92':e.kind===1?'#39b979':'#75f698';
-    if(e.kind===0||e.kind===2){rect(x,y,18,18,col);rect(x+2,y+2,14,14,'#07120d');for(const [dx,dy] of [[3,3],[10,3],[3,10]]){rect(x+dx,y+dy,5,5,col);rect(x+dx+1,y+dy+1,3,3,'#07120d');rect(x+dx+2,y+dy+2,1,1,col)}rect(x+11,y+11,3,3,col);rect(x+14,y+14,2,2,col)}
-    else{rect(x+3,y,12,4,col);rect(x,y+4,18,9,col);rect(x+3,y+13,4,4,col);rect(x+11,y+13,4,4,col);rect(x+4,y+5,3,3,'#06150d');rect(x+11,y+5,3,3,'#06150d')}
+    const spec=enemySpecs[e.kind],size=spec.size;
+    ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y));
+    if(e.angle)ctx.rotate(e.angle);
+    if(e.hit>0)ctx.globalAlpha=.65;
+    ctx.drawImage(enemyArt[e.kind],-size/2,-size/2,size,size);
+    ctx.restore();
+    if(e.kind===5){rect(e.x-23,e.y-29,46,3,'#083824');rect(e.x-23,e.y-29,Math.ceil(46*e.hp/spec.hp),3,'#00d084')}
+  }
+  function drawPlayer(){
+    ctx.save();ctx.translate(Math.round(player.x),Math.round(player.y));
+    ctx.rotate(player.bank);
+    // Propulsores são pixels independentes, sem alterar corpo ou silhueta.
+    const flame=quiet?5:4+Math.floor(elapsed*15)%4*2;
+    for(const x of [-8,5]){
+      rect(x,15,4,flame,'#008b55');rect(x+1,15,2,Math.max(2,flame-2),'#57f0a4');
+      rect(x+1,15,2,3,'#bcffd6');
+    }
+    ctx.drawImage(sprite,-20,-16,40,32);
+    ctx.restore();
   }
   function draw(dt){
     ctx.clearRect(0,0,W,H);
@@ -193,9 +215,7 @@ export function startQRArcade(button){
     for(const b of bullets)rect(b.x-1,b.y,2,7,'#baff8e');
     for(const b of hostile)rect(b.x-1,b.y,3,5,'#efba63');
     if(state!=='over'&&!(invul>0&&!quiet&&Math.floor(invul*8)%2)){
-      const idx=player.vx<-25?3:player.vx>25?4:Math.floor(elapsed*9)%3;
-      if(sprite)ctx.drawImage(sprite,idx*48,0,48,56,Math.round(player.x-20),Math.round(player.y-23),40,46);
-      else{rect(player.x-3,player.y-13,6,24,'#00d084');rect(player.x-13,player.y-3,26,12,'#008b55');rect(player.x-3,player.y-7,6,8,'#bcffd6');rect(player.x-8,player.y+9,4,7,'#57f0a4');rect(player.x+4,player.y+9,4,7,'#57f0a4')}
+      drawPlayer();
     }
     for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;rect(p.x,p.y,p.size,p.size,p.color)}
   }
