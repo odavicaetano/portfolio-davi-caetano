@@ -46,7 +46,7 @@ export async function init(container) {
   // Identidades dos cases: luzes de contorno, malha e pontos acompanham a interface; o bronze não muda.
   paintTint(hemi.color, { minas: 0xfce9d6, reurb: 0xfff5e8 }); paintTint(hemi.groundColor, { minas: 0x12365b, reurb: 0xd9c6b0 });
   paintTint(rim.color, { minas: 0xe10369, reurb: 0x474170 }); paintTint(kick.color, { minas: 0xffc301, reurb: 0xc65b0e });
-  paintTint(wire.color, { minas: 0xffc301, reurb: 0xc14423 }); paintTint(pts.material.color, { minas: 0xf7db94, reurb: 0xffffff });
+  paintTint(wire.color, { minas: 0xffc301, reurb: 0xc14423 }); paintTint(pts.material.color, { minas: 0xf7db94, reurb: 0xe3dfea });
   mesh.parent.add(pts);
   pts.position.copy(mesh.position); pts.quaternion.copy(mesh.quaternion); pts.scale.copy(mesh.scale);
   mesh.material = solid;
@@ -91,6 +91,8 @@ export async function init(container) {
   }));
 
   setFrame(t => {
+    // Branco perolado com menos intensidade apenas no REURB; preserva os demais temas.
+    pts.material.opacity = .9 - .12 * (globalThis.portfolioPaint?.mix('reurb') || 0);
     if (!reduced && !controls.autoRotate && restUntil && t > restUntil) controls.autoRotate = true;
     controls.update();
   });
