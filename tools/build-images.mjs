@@ -42,6 +42,7 @@ const list = [
   ['qr-studio', 'editor', C('qr-studio.png'), 'top'],
   ['titanic', 'capa', A('titanic.png'), 'right'],
   ['titanic', 'museu', C('titanic.png'), 'center'],
+  ['titanic', 'piano', C('titanic-piano.png'), 'center'], // captura do piano de armário do museu (tools: render pelo próprio museu)
   ['formigueiro', 'capa', A('Capa.jpg'), 'top-left'],
   ['formigueiro', 'menu', C('formigueiro-menu.png'), 'top'],
   ['formigueiro', 'jogo', C('formigueiro-jogo.png'), 'center'],

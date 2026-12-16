@@ -289,3 +289,95 @@ export function bindEasterEggs(root) {
   // O apito começa a carregar quando o mouse chega perto do timão, para tocar sem atraso.
   root.addEventListener('pointerover', e => { if (e.target.closest?.('[data-egg="apito"]') && !hornBuffer) loadHorn(); });
 }
+
+/* ---------- Piano da galeria do Titanic ----------
+   Na foto do piano (titanic/piano.jpg), aberta no visualizador, cada tecla toca a própria nota com a
+   mesma síntese do piano do museu virtual. Com mouse, arrastar sobre as teclas faz um glissando.
+   Nada no visualizador muda: só ouvimos cliques sobre a imagem e desenhamos um brilho rápido na tecla. */
+const PIANO_SRC = 'titanic/piano.jpg';
+let pianoKeys = null, pianoVoices = [], pianoRoom = null;
+const loadPianoKeys = () => pianoKeys ? Promise.resolve(pianoKeys) : import('../data/piano-keys.js').then(m => (pianoKeys = m.default));
+
+// Sala pequena: um impulso curto gerado uma vez, para a nota não soar seca.
+function room(c) {
+  if (pianoRoom) return pianoRoom;
+  const len = c.sampleRate * 1.1 | 0, b = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+  const cv = c.createConvolver(); cv.buffer = b; const g = c.createGain(); g.gain.value = .14; cv.connect(g); g.connect(c.destination);
+  return (pianoRoom = cv);
+}
+// Duas cordas levemente desafinadas por nota, parciais inarmônicas que decaem mais rápido nos agudos,
+// filtro que escurece ao longo da nota e a batida curta do martelo (mesma receita do museu).
+function pianoTone(m) {
+  const c = audio(); if (!c) return;
+  const t = c.currentTime + .005, f = 440 * Math.pow(2, (m - 69) / 12), B = .00035 * Math.pow(f / 261.6, 1.2);
+  pianoVoices = pianoVoices.filter(v => v.end > c.currentTime);
+  if (pianoVoices.length >= 14) { const v = pianoVoices.shift(); try { v.g.gain.cancelScheduledValues(c.currentTime); v.g.gain.setTargetAtTime(0, c.currentTime, .03); } catch {} }
+  const g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = .5;
+  lp.frequency.setValueAtTime(Math.min(9000, f * 9 + 600), t); lp.frequency.exponentialRampToValueAtTime(Math.max(400, f * 2.2), t + 1.4);
+  const tau = Math.max(.35, Math.min(3.2, 2.6 * Math.sqrt(220 / f))), hold = Math.min(1.6, tau * 1.1), vol = .2 * Math.min(1, Math.pow(261.6 / f, .18));
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.setTargetAtTime(vol * .55, t + .004, .09); g.gain.setTargetAtTime(0, t + .25, tau); g.gain.setTargetAtTime(0, t + hold, .12);
+  const n = f > 1800 ? 3 : f > 700 ? 5 : 7;
+  for (let k = 1; k <= n; k++) {
+    const fk = k * f * Math.sqrt(1 + B * k * k); if (fk > 14000) break;
+    for (const sg of [-1, 1]) {
+      const o = c.createOscillator(), og = c.createGain(); o.frequency.value = fk * (1 + sg * .0004);
+      og.gain.setValueAtTime(.5 / Math.pow(k, 1.35), t); og.gain.setTargetAtTime(0, t, tau / (1 + .55 * (k - 1)));
+      o.connect(og); og.connect(lp); o.start(t); o.stop(t + hold + .6);
+    }
+  }
+  try {
+    const nb = c.createBuffer(1, c.sampleRate * .03 | 0, c.sampleRate), d = nb.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+    const ns = c.createBufferSource(), nf = c.createBiquadFilter(), ng = c.createGain();
+    ns.buffer = nb; nf.type = 'bandpass'; nf.frequency.value = Math.min(5000, f * 4 + 800); nf.Q.value = 1.2; ng.gain.value = .05;
+    ns.connect(nf); nf.connect(ng); ng.connect(lp); ns.start(t);
+  } catch {}
+  lp.connect(g); g.connect(c.destination); try { g.connect(room(c)); } catch {}
+  pianoVoices.push({ g, end: t + hold + .6 });
+}
+const inQuad = (x, y, q) => {
+  let inside = false;
+  for (let i = 0, j = 3; i < 4; j = i++) {
+    const xi = q[2 + i * 2], yi = q[3 + i * 2], xj = q[2 + j * 2], yj = q[3 + j * 2];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+};
+function keyAt(img, e) {
+  if (!pianoKeys) return null;
+  const r = img.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  return pianoKeys.find(k => inQuad(x, y, k)) || null;
+}
+// Brilho rápido na tecla tocada, desenhado por cima da foto.
+function flashKey(img, k) {
+  const r = img.getBoundingClientRect(), ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 1 1'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
+  Object.assign(svg.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, pointerEvents: 'none', zIndex: 5, transition: 'opacity .28s ease-out' });
+  const pg = document.createElementNS(ns, 'polygon');
+  pg.setAttribute('points', [0, 1, 2, 3].map(i => `${k[2 + i * 2]},${k[3 + i * 2]}`).join(' '));
+  pg.setAttribute('fill', k[1] ? 'rgba(169, 220, 212, .55)' : 'rgba(117, 198, 187, .45)');
+  pg.setAttribute('stroke', 'none'); pg.style.stroke = 'none'; pg.style.strokeWidth = '0'; // o CSS do site dá contorno a todo svg
+  svg.append(pg); img.closest('dialog')?.append(svg);
+  requestAnimationFrame(() => requestAnimationFrame(() => { svg.style.opacity = '0'; }));
+  setTimeout(() => svg.remove(), 340);
+}
+export function bindPianoGallery() {
+  const img = document.getElementById('lbImg'); if (!img) return;
+  const isPiano = () => (img.currentSrc || img.src || '').includes(PIANO_SRC);
+  let down = false, last = null;
+  const play = e => { const k = keyAt(img, e); if (!k || k === last) return; last = k; pianoTone(k[0]); flashKey(img, k); };
+  img.addEventListener('load', () => { img.style.cursor = ''; if (isPiano()) loadPianoKeys(); });
+  img.addEventListener('pointerdown', e => {
+    if (!isPiano()) return;
+    loadPianoKeys().then(() => { down = true; last = null; play(e); });
+  });
+  img.addEventListener('pointermove', e => {
+    if (!isPiano() || !pianoKeys || e.pointerType !== 'mouse') return;
+    img.style.cursor = keyAt(img, e) ? 'pointer' : '';
+    if (down) play(e);
+  });
+  addEventListener('pointerup', () => { down = false; last = null; });
+  addEventListener('pointercancel', () => { down = false; last = null; });
+}

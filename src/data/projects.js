@@ -248,6 +248,7 @@ export const projects = [
     gallery: [
       ['capa', 'Identidade do museu virtual.'],
       ['museu', 'Tela inicial do museu publicado, com o navio em 3D e os painéis laterais.'],
+      ['piano', 'Piano de armário da sala geral da 3ª classe, reconstruído no museu.'],
     ],
     sections: {
       contexto: 'Projeto pessoal de divulgação histórica: uma visita interativa ao RMS Titanic que roda direto no navegador, também no celular.',

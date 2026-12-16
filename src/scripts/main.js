@@ -1,7 +1,7 @@
 import { projects, categories, statusLabel } from '../data/projects.js';
 import media from '../data/media.js';
 import { openLightbox } from './lightbox.js';
-import { eggButton, bindEasterEggs, stopEasterEggs } from './easter-eggs.js';
+import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -333,6 +333,7 @@ caseDlg.addEventListener('close', () => {
 });
 $('#caseClose').addEventListener('click', closeCase);
 bindEasterEggs(caseDlg);
+bindPianoGallery();
 caseDlg.addEventListener('click', e => { if (e.target.closest('[data-close-case]')) closeCase(); });
 // O vídeo do case roda sozinho, mudo e em repetição, como um GIF, só enquanto está visível.
 // Com "reduzir movimento" ativado, fica parado com os controles à mostra. Ao fechar o case, para.

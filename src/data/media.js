@@ -283,6 +283,13 @@ export default {
       "h": 900,
       "thumb": "assets/images/titanic/museu-thumb",
       "pos": "center"
+    },
+    "piano": {
+      "full": "assets/images/titanic/piano.jpg",
+      "w": 1600,
+      "h": 1200,
+      "pos": "center",
+      "thumb": "assets/images/titanic/piano-thumb"
     }
   },
   "formigueiro": {
