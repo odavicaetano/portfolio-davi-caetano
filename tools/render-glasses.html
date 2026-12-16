@@ -1,7 +1,9 @@
 <!DOCTYPE html>
-<!-- Página auxiliar para gerar a imagem de reserva dos óculos (captura com navegador headless, 900x900). -->
+<!-- Página auxiliar para gerar a imagem de reserva dos óculos: o primeiro quadro do visualizador,
+     com fundo transparente, num palco de 1120x700 (proporção 1,6, a mesma em que o enquadramento
+     passa de "pela largura" para "pela altura"). Captura com navegador headless, parando depois do 1º quadro. -->
 <html lang="pt-BR"><head><meta charset="UTF-8"><link rel="stylesheet" href="../src/styles/main.css">
-<style>body{margin:0;background:#16161c}#hero3DContainer{position:fixed;inset:0}</style></head>
+<style>html,body{margin:0;background:transparent}#hero3DContainer{position:fixed;left:0;top:0;width:1120px;height:700px}</style></head>
 <body>
 <div id="hero3DContainer" class="viewer-canvas"></div>
 <script type="module">

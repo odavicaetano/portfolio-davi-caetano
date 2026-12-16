@@ -23,9 +23,10 @@ sizes.forEach((s, i) => {
 });
 writeFileSync('favicon.ico', Buffer.concat([header, ...pngs]));
 
-// Imagem estática dos óculos (fallback sem WebGL), renderizada por tools/render-glasses.html.
+// Imagem de reserva dos óculos: o primeiro quadro do 3D, com fundo transparente (1120x700),
+// capturado de tools/render-glasses.html. Aparece enquanto o 3D carrega e em navegadores sem WebGL.
 try {
   mkdirSync('assets/images/oculos', { recursive: true });
-  await sharp('media-src/capturas/oculos-render.png').resize(900, 900).jpeg({ quality: 85 }).toFile('assets/images/oculos/oculos-render.jpg');
+  await sharp('media-src/capturas/oculos-quadro-inicial.png').webp({ quality: 82, alphaQuality: 90, effort: 6 }).toFile('assets/images/oculos/oculos-quadro-inicial.webp');
 } catch (e) { console.log('Sem captura para o fallback dos óculos.', e.message); }
 console.log('ok');

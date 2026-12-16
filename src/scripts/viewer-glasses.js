@@ -80,12 +80,17 @@ export async function init(container) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); wave(); }
   });
 
-  let last = performance.now();
+  // O primeiro quadro é idêntico à imagem de reserva (assets/images/oculos/oculos-quadro-inicial.webp):
+  // mesmo ângulo, mesma altura. A rotação e a flutuação começam do zero e ganham velocidade aos poucos,
+  // para a troca da imagem pelo 3D não dar salto.
+  let last = -1, t0 = -1;
   setFrame(t => {
+    if (t0 < 0) { t0 = t; last = t; }
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    const ramp = Math.min(1, (t - t0) / 2200), ease = ramp * ramp * (3 - 2 * ramp);
     if (!dragging) {
       rig.rotation.y += velocity; velocity *= 0.92;
-      if (!reduced && t > idleUntil) rig.rotation.y += dt * 0.35;
+      if (!reduced && t > idleUntil) rig.rotation.y += dt * 0.35 * ease;
       tiltTarget *= 0.97;
     }
     rig.rotation.x += (tiltTarget - rig.rotation.x) * 0.1;
@@ -99,7 +104,7 @@ export async function init(container) {
       }
       shadow.material.opacity = 1 - hop.position.y * 1.2;
     } else if (!reduced) {
-      hop.position.y = Math.sin(t / 1400) * 0.03; // flutuação leve
+      hop.position.y = Math.sin((t - t0) / 1400) * 0.03 * ease; // flutuação leve
     }
   });
   container.classList.add('is-ready');

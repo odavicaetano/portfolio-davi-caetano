@@ -77,7 +77,7 @@ Levantamento feito em 22 e 23/11/2026 para a versão 2.0 do portfólio. Registra
 | `fha-eventos/` | Anexos "criar e auxiliar na programação dos telões (1 a 4)", "Hoje encerro minha jornada na Fundação Helena Antipoff (1, 2)", "Foi emocionante e transformador participar de mais uma Trilha Formativa da segunda edição 2025". |
 | `trajetoria/` | Anexos "iniciei um novo capítulo... ASCOM" e "concluí o curso FIC Organizador de Eventos do Pronatec". |
 | `helena-3d/render` | Renderização do modelo `helena-antipoff.glb` feita pelo próprio visualizador do site. |
-| `oculos/oculos-render.jpg` | Recorte de uma captura do visualizador dos óculos (imagem de reserva para navegadores sem WebGL). |
+| `oculos/oculos-quadro-inicial.webp` | Primeiro quadro do visualizador dos óculos, com fundo transparente. Aparece enquanto o 3D carrega (com o mesmo enquadramento, para a troca não dar salto) e em navegadores sem WebGL. |
 
 | Modelo em `assets/models/` | Origem |
 |---|---|
