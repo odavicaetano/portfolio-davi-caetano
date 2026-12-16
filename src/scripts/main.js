@@ -1,7 +1,7 @@
 import { projects, categories, statusLabel } from '../data/projects.js?v=reurb-20261216c';
 import media from '../data/media.js?v=partitura-20261216';
 import { openLightbox } from './lightbox.js';
-import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=reurb-confete-fluido-20261216';
+import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=reurb-cascata-20261216';
 
 import { initReurbSkyline } from './reurb-skyline.js?v=casas-20261216';
 
@@ -770,4 +770,6 @@ route();
 onScroll();
 // As fontes mudam a largura dos chips e links: reposiciona os indicadores quando chegarem.
 document.fonts?.ready.then(() => { movePill(true); moveNavIndicator(currentNav); });
+// Mantém os indicadores alinhados às novas dimensões dos botões na cascata REURB.
+document.addEventListener('portfolio:button-morph', () => { movePill(); moveNavIndicator(currentNav); });
 requestAnimationFrame(() => movePill(true));
