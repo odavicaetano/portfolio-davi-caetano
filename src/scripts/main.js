@@ -1,7 +1,7 @@
-import { projects, categories, statusLabel } from '../data/projects.js';
+import { projects, categories, statusLabel } from '../data/projects.js?v=minas-palette-1';
 import media from '../data/media.js';
 import { openLightbox } from './lightbox.js';
-import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js';
+import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=minas-palette-1';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
