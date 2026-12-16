@@ -431,11 +431,21 @@ export const projects = [
             "text": "Inter, JetBrains Mono, Caveat e Playfair Display, pelo Google Fonts."
           }
         ]
+      },
+      {
+        "group": "Música e sons",
+        "items": [
+          {
+            "text": "Trilha sonora do minigame: “Pixel Showdown” (Suno AI).",
+            "href": "https://suno.com/s/5eExGVnBJXIZojD5"
+          }
+        ]
       }
     ],
     links: [
       { label: 'Ver projeto', href: 'https://odavicaetano.github.io/QR-Studio---Gerador-de-QR-Code/', kind: 'live' },
       { label: 'Código', href: 'https://github.com/odavicaetano/QR-Studio---Gerador-de-QR-Code', kind: 'code' },
+      { label: 'Trilha sonora no Suno', href: 'https://suno.com/s/5eExGVnBJXIZojD5', kind: 'source' },
     ],
     sources: ['Repositório público (descrição, manifest.json, sw.js)', 'Aplicação aberta em 22/11/2026'],
   },
