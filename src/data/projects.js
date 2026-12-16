@@ -21,7 +21,7 @@
 //   links       [{label, href, kind: 'live' | 'code' | 'source' | 'behance'}]
 //               'behance' aparece no card; href vazio mostra o botão como "em breve".
 //               internal: true abre na mesma aba (páginas hospedadas neste portfólio)
-//   video       {src, poster, caption} animação exibida no case (opcional)
+//   video       {src, light?, poster, caption} animação do case, roda sozinha e muda em repetição (opcional)
 //   palette     [[nome, hex], ...] paleta exibida no case (opcional)
 //   sources     de onde vem cada informação (para conferência)
 //   pending     pendências factuais visíveis no case (opcional)
@@ -176,6 +176,7 @@ export const projects = [
     tools: ['Direção de arte', 'Design gráfico', 'Motion design'],
     video: {
       src: 'apresentacoes/minas-em-fragmentos/video/vista-explodida.mp4',
+      light: 'apresentacoes/minas-em-fragmentos/video/vista-explodida-720p.mp4', // versão 1280 px usada no case
       poster: 'assets/images/minas-em-fragmentos/anatomia.jpg',
       caption: 'Animação em vista explodida: as camadas se separam e reconstroem o wallpaper.',
     },

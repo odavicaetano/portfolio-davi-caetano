@@ -269,7 +269,7 @@ function caseHtml(p) {
         ${p.links.length ? `<div class="case-links">${p.links.map(caseLinkHtml).join('')}${p.links.some(l => l.kind === 'behance') ? '<button class="btn btn-ghost" type="button" data-close-case><span>Voltar ao portfólio</span></button>' : ''}</div>` : ''}
       </header>
       <div class="case-cols"><div>${blocks}</div>${aside ? `<aside class="case-aside">${aside}</aside>` : ''}</div>
-      ${p.video ? `<figure class="case-video"><div class="case-block"><h3>Animação</h3></div><video src="${esc(p.video.src)}" poster="${esc(p.video.poster)}" controls muted loop playsinline preload="none"></video><figcaption>${esc(p.video.caption)}</figcaption></figure>` : ''}
+      ${p.video ? `<figure class="case-video"><div class="case-block"><h3>Animação</h3></div><video poster="${esc(p.video.poster)}" muted loop playsinline preload="metadata" aria-label="${esc(p.video.caption)}"${reducedMotion ? ' controls' : ' data-autoplay'}>${p.video.light ? `<source src="${esc(p.video.light)}" type="video/mp4">` : ''}<source src="${esc(p.video.src)}" type="video/mp4"></video><figcaption>${esc(p.video.caption)}</figcaption></figure>` : ''}
       ${p.palette ? `<div class="case-palette"><div class="case-block"><h3>Paleta cromática</h3></div><ul>${p.palette.map(([n, h]) => `<li><span style="background:${esc(h)}"></span><b>${esc(n)}</b><code>${esc(h)}</code></li>`).join('')}</ul></div>` : ''}
       ${gallery}
       ${referencesHtml(p.references)}
@@ -300,6 +300,7 @@ function openCase(id) {
   const p = projects.find(x => x.id === id && !x.anchor);
   if (!p) return false;
   caseContent.innerHTML = caseHtml(p);
+  watchCaseVideos();
   caseDlg.classList.remove('is-closing');
   if (!caseDlg.open) { lastFocus = document.activeElement; caseDlg.showModal(); }
   caseDlg.querySelector('.case-shell').scrollTop = 0;
@@ -327,8 +328,17 @@ caseDlg.addEventListener('close', () => {
 });
 $('#caseClose').addEventListener('click', closeCase);
 caseDlg.addEventListener('click', e => { if (e.target.closest('[data-close-case]')) closeCase(); });
-// O vídeo do case só toca quando a pessoa pede (controles visíveis); ao fechar, para.
-caseDlg.addEventListener('close', () => caseDlg.querySelectorAll('video').forEach(v => v.pause()));
+// O vídeo do case roda sozinho, mudo e em repetição, como um GIF, só enquanto está visível.
+// Com "reduzir movimento" ativado, fica parado com os controles à mostra. Ao fechar o case, para.
+const videoIO = 'IntersectionObserver' in window ? new IntersectionObserver(entries => entries.forEach(e => {
+  if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause();
+}), { root: $('.case-shell'), threshold: .25 }) : null;
+function watchCaseVideos() {
+  caseContent.querySelectorAll('video[data-autoplay]').forEach(v => {
+    if (videoIO) videoIO.observe(v); else { v.autoplay = true; }
+  });
+}
+caseDlg.addEventListener('close', () => caseDlg.querySelectorAll('video').forEach(v => { v.pause(); videoIO?.unobserve(v); }));
 caseDlg.addEventListener('click', e => { if (e.target === caseDlg) closeCase(); });
 
 function route() {
