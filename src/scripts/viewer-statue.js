@@ -16,10 +16,10 @@ export async function init(container) {
   text.textContent = 'Carregando o modelo 3D…';
 
   const { scene, camera, renderer, setFrame, start } = createStage(container, { fov: 32 });
-  scene.add(new HemisphereLight(0xdfe4ff, 0x1a1a22, 0.6));
+  scene.add(new HemisphereLight(0xe5eeee, 0x15262c, 0.6));
   const key = new DirectionalLight(0xfff1dc, 2.4); key.position.set(3, 5, 4); scene.add(key);
-  const rim = new DirectionalLight(0x6366f1, 2.2); rim.position.set(-4, 2, -3); scene.add(rim);
-  const kick = new DirectionalLight(0x00f2fe, 0.7); kick.position.set(-3, -1, 3); scene.add(kick);
+  const rim = new DirectionalLight(0x4f9e94, 2.2); rim.position.set(-4, 2, -3); scene.add(rim); // contraluz azul-petróleo
+  const kick = new DirectionalLight(0x75c6bb, 0.7); kick.position.set(-3, -1, 3); scene.add(kick);
 
   const url = new URL('../../assets/models/helena-antipoff/helena-antipoff.glb', import.meta.url).href;
   const gltf = await loadGLB(url, e => {
@@ -40,8 +40,8 @@ export async function init(container) {
 
   // Materiais dos três modos.
   const solid = new MeshStandardMaterial({ color: 0x7d5f45, metalness: 0.6, roughness: 0.4, envMapIntensity: 0.9 });
-  const wire = new MeshBasicMaterial({ color: 0x00f2fe, wireframe: true, transparent: true, opacity: 0.35 });
-  const pts = new Points(mesh.geometry, new PointsMaterial({ color: 0xa5b4fc, size: 0.006, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false }));
+  const wire = new MeshBasicMaterial({ color: 0x75c6bb, wireframe: true, transparent: true, opacity: 0.35 });
+  const pts = new Points(mesh.geometry, new PointsMaterial({ color: 0xb8e2dc, size: 0.006, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false }));
   pts.visible = false;
   mesh.parent.add(pts);
   pts.position.copy(mesh.position); pts.quaternion.copy(mesh.quaternion); pts.scale.copy(mesh.scale);

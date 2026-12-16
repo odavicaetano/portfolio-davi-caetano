@@ -65,10 +65,9 @@ function caseLinkHtml(l) {
 function cardHtml(p, i) {
   const cover = p.cover && m(p.id, p.cover);
   const coverCaption = p.gallery.find(g => g[0] === p.cover)?.[1] || p.title;
-  const tags = `<div class="tags"><span class="tag tag-${p.status}">${statusLabel[p.status]}</span>${p.period ? `<span class="tag">${esc(p.period)}</span>` : ''}</div>`;
   const mediaHtml = cover
-    ? `<div class="card-media"><a class="img-button" href="#/projeto/${p.id}" tabindex="-1" aria-label="Ver case: ${esc(p.title)}">${responsiveImage(cover, coverCaption, { sizes: p.featured ? '(max-width: 1024px) 100vw, 760px' : '(max-width: 760px) 100vw, (max-width: 1024px) 50vw, 420px', style: cover.pos && cover.pos !== 'center' ? `object-position:${objPos[cover.pos]}` : '' })}</a>${tags}</div>`
-    : `<div class="card-media ${p.anchorCover ? '' : 'is-placeholder'}">${p.anchorCover ? `<a class="img-button" href="${p.anchor}" aria-label="Ir para o visualizador 3D">${picture(p.anchorCover, 'Renderização do modelo 3D da estátua de Helena Antipoff.')}</a>` : '<span class="placeholder-mark" aria-hidden="true">3D</span>'}${tags}</div>`;
+    ? `<div class="card-media"><a class="img-button" href="#/projeto/${p.id}" tabindex="-1" aria-label="Ver case: ${esc(p.title)}">${responsiveImage(cover, coverCaption, { sizes: p.featured ? '(max-width: 1024px) 100vw, 760px' : '(max-width: 760px) 100vw, (max-width: 1024px) 50vw, 420px', style: cover.pos && cover.pos !== 'center' ? `object-position:${objPos[cover.pos]}` : '' })}</a></div>`
+    : `<div class="card-media ${p.anchorCover ? '' : 'is-placeholder'}">${p.anchorCover ? `<a class="img-button" href="${p.anchor}" aria-label="Ir para o visualizador 3D">${picture(p.anchorCover, 'Renderização do modelo 3D da estátua de Helena Antipoff.')}</a>` : '<span class="placeholder-mark" aria-hidden="true">3D</span>'}</div>`;
   const actions = [];
   if (p.anchor) actions.push(`<a class="link-action primary" href="${p.anchor}">Abrir visualizador 3D ${icons.case}</a>`);
   else actions.push(`<a class="link-action" href="#/projeto/${p.id}" data-case="${p.id}">Ver case ${icons.case}</a>`);
@@ -76,7 +75,7 @@ function cardHtml(p, i) {
   return `<article class="card project-card ${p.featured ? 'is-featured' : ''}" data-id="${p.id}" data-cats="${p.categories.join(' ')}"${p.anchor ? '' : ' data-cursor="Case"'} style="view-transition-name:card-${p.id}">
     ${mediaHtml}
     <div class="card-body"${p.anchor ? '' : ' data-case-body style="cursor:pointer"'}>
-      <span class="card-index" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
+      ${p.period ? `<span class="card-index">${esc(p.period)}</span>` : ''}
       <p class="card-kicker">${esc(p.kicker)}</p>
       <h3 class="card-title">${esc(p.title)}</h3>
       <p class="card-summary">${esc(p.summary)}</p>
@@ -100,7 +99,7 @@ function renderCards() {
     if (cover) preview.insertAdjacentHTML('afterbegin', picture(cover, 'Davi Caetano durante palestra sobre criatividade e inteligência artificial'));
   }
   const count = $('#projectCount');
-  if (count) { const n = projects.filter(p => p.id !== 'docencia').length; count.dataset.to = n; count.textContent = n; }
+  if (count) count.textContent = projects.filter(p => p.id !== 'docencia').length;
 }
 
 // Toda a área de texto abre o mesmo case que o link, sem interceptar outras ações.
@@ -153,26 +152,12 @@ function layoutGrid(cat) {
 /* ---------- Filtros ---------- */
 const filtersEl = $('#projectFilters');
 let currentFilter = 'all';
-let pill;
 function renderFilters() {
   const list = gridProjects();
   filtersEl.innerHTML = categories.map(c => {
     const n = c.id === 'all' ? list.length : list.filter(p => p.categories.includes(c.id)).length;
     return `<button class="chip ${c.id === 'all' ? 'is-active' : ''}" data-filter="${c.id}" aria-pressed="${c.id === 'all'}">${esc(c.label)}<span class="count">${n}</span></button>`;
   }).join('');
-  pill = document.createElement('span');
-  pill.className = 'filter-pill';
-  pill.setAttribute('aria-hidden', 'true');
-  filtersEl.prepend(pill);
-}
-function movePill(instant = false) {
-  const active = $('.chip.is-active', filtersEl);
-  if (!active || !pill) return;
-  if (instant) pill.style.transition = 'none';
-  pill.style.width = `${active.offsetWidth}px`;
-  pill.style.height = `${active.offsetHeight}px`;
-  pill.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
-  if (instant) { void pill.offsetWidth; pill.style.transition = ''; }
 }
 function applyFilter(cat, { animate = false } = {}) {
   const update = () => {
@@ -191,7 +176,6 @@ function applyFilter(cat, { animate = false } = {}) {
     });
     $('#emptyState').hidden = shown > 0;
     $('#filterStatus').textContent = `${shown} ${shown === 1 ? 'projeto' : 'projetos'} exibidos.`;
-    movePill();
   };
   if (animate && !reducedMotion && document.startViewTransition) {
     // Os cartões já revelados não devem refazer a entrada durante a troca.
@@ -366,7 +350,7 @@ menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); toggle.focus(); } });
 matchMedia('(min-width: 1101px)').addEventListener('change', e => { if (e.matches) setMenu(false); });
 
-/* ---------- Rolagem: cabeçalho, progresso, navegação, linha do tempo, paralaxe ---------- */
+/* ---------- Rolagem: cabeçalho, progresso, navegação, linha do tempo ---------- */
 const header = $('.site-header');
 const toTop = $('#toTop');
 const progress = $('#scrollProgress');
@@ -376,7 +360,6 @@ const sections = navLinks.map(a => document.querySelector(a.getAttribute('href')
 const timeline = $('#timeline');
 const tlFill = $('#tlProgress');
 const tlItems = $$('.tl-item');
-const parallax = $$('.section-index, .giant-outline');
 let lastY = scrollY, ticking = false, currentNav = -2;
 
 function moveNavIndicator(i) {
@@ -418,19 +401,12 @@ function onScroll() {
     tlItems.forEach(item => item.classList.toggle('is-passed', item.getBoundingClientRect().top + 30 < mark));
   }
 
-  if (!reducedMotion) {
-    parallax.forEach(el => {
-      const r = el.parentElement.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > innerHeight) return;
-      el.style.setProperty('--py', `${((r.top + r.height / 2 - innerHeight / 2) * -0.06).toFixed(1)}px`);
-    });
-  }
   ticking = false;
 }
 addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
-addEventListener('resize', () => { moveNavIndicator(currentNav); movePill(true); }, { passive: true });
+addEventListener('resize', () => moveNavIndicator(currentNav), { passive: true });
 // Ao trocar de coluna (desktop, tablet, celular), refaz a distribuição da grade.
-['(max-width: 760px)', '(max-width: 1024px)'].forEach(q => matchMedia(q).addEventListener('change', () => { layoutGrid(currentFilter); movePill(true); }));
+['(max-width: 760px)', '(max-width: 1024px)'].forEach(q => matchMedia(q).addEventListener('change', () => layoutGrid(currentFilter)));
 
 /* ---------- Revelação ao rolar ---------- */
 function splitWords(el) {
@@ -468,15 +444,11 @@ const revealIO = 'IntersectionObserver' in window && !reducedMotion ? new Inters
     const type = el.dataset.reveal;
     if (el.classList.contains('will-reveal')) setTimeout(() => el.classList.remove('will-reveal'), 1700);
     else if (type === undefined || type === '' || type === 'scale') setTimeout(() => { el.removeAttribute('data-reveal'); el.classList.remove('is-in'); }, 1500);
-    if (el.matches('.stats')) $$('.count-up', el).forEach(countUp);
   });
 }, { rootMargin: '0px 0px -10% 0px', threshold: .12 }) : null;
 
 function setupReveals(root = document) {
-  if (!revealIO) {
-    $$('.count-up', root).forEach(n => { n.textContent = n.dataset.to; });
-    return;
-  }
+  if (!revealIO) return;
   $$('[data-reveal="lines"]', root).forEach(splitWords);
   // Elementos irmãos entram em cascata.
   $$('[data-reveal]', root).forEach(el => {
@@ -500,37 +472,8 @@ function revealCards() {
   });
 }
 
-function countUp(el) {
-  const to = +el.dataset.to, from = +(el.dataset.from || 0);
-  const dur = 1400, t0 = performance.now();
-  const step = t => {
-    const k = Math.min(1, (t - t0) / dur);
-    const e = 1 - Math.pow(1 - k, 4);
-    el.textContent = Math.round(from + (to - from) * e);
-    if (k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
 /* ---------- Microinterações de ponteiro ---------- */
 if (finePointer && !reducedMotion) {
-  // Luz do hero acompanha o ponteiro.
-  const hero = $('.hero');
-  hero.addEventListener('pointermove', e => {
-    const r = hero.getBoundingClientRect();
-    hero.style.setProperty('--mx', `${e.clientX - r.left}px`);
-    hero.style.setProperty('--my', `${e.clientY - r.top}px`);
-  });
-
-  // Luz e borda dos cartões.
-  grid.addEventListener('pointermove', e => {
-    const card = e.target.closest('.project-card');
-    if (!card) return;
-    const r = card.getBoundingClientRect();
-    card.style.setProperty('--cx', `${e.clientX - r.left}px`);
-    card.style.setProperty('--cy', `${e.clientY - r.top}px`);
-  });
-
   // Rótulo circular que segue o cursor sobre as capas.
   const label = $('#cursorLabel');
   let lx = -200, ly = -200, tx = -200, ty = -200, raf = null;
@@ -549,17 +492,6 @@ if (finePointer && !reducedMotion) {
     if (!raf) raf = requestAnimationFrame(follow);
   }, { passive: true });
 
-  // Botões magnéticos.
-  document.addEventListener('pointermove', e => {
-    const b = e.target.closest?.('.magnetic');
-    $$('.magnetic.is-pulled').forEach(x => { if (x !== b) { x.style.transform = ''; x.classList.remove('is-pulled'); } });
-    if (!b) return;
-    const r = b.getBoundingClientRect();
-    const dx = (e.clientX - r.left - r.width / 2) / r.width;
-    const dy = (e.clientY - r.top - r.height / 2) / r.height;
-    b.classList.add('is-pulled');
-    b.style.transform = `translate(${dx * 10}px, ${dy * 8}px)`;
-  });
 }
 
 /* ---------- Detalhes ---------- */
@@ -636,6 +568,5 @@ setupReveals();
 revealCards();
 route();
 onScroll();
-// As fontes mudam a largura dos chips e links: reposiciona os indicadores quando chegarem.
-document.fonts?.ready.then(() => { movePill(true); moveNavIndicator(currentNav); });
-requestAnimationFrame(() => movePill(true));
+// As fontes mudam a largura dos links: reposiciona o indicador da navegação quando chegarem.
+document.fonts?.ready.then(() => moveNavIndicator(currentNav));

@@ -77,13 +77,13 @@ for (const [proj, id, src, pos] of list) {
   const meta = await img.metadata();
   const fullW = Math.min(meta.width, 2200);
   const full = await sharp(src).rotate().resize({ width: fullW, withoutEnlargement: true })
-    .flatten({ background: '#0a0a0c' }).jpeg({ quality: 84, mozjpeg: true }).toFile(base + '.jpg');
+    .flatten({ background: '#0B171B' }).jpeg({ quality: 84, mozjpeg: true }).toFile(base + '.jpg');
   const position = { center: 'centre', top: 'north', left: 'west', right: 'east', 'top-left': 'northwest', contain: 'centre' }[pos];
   // 'contain': peças com texto nas bordas; a imagem inteira entra no 4:3 sobre a cor dominante.
   const dom = pos === 'contain' ? (await sharp(src).stats()).dominant : null;
   const thumb = pos === 'contain'
     ? sharp(src).rotate().resize(800, 600, { fit: 'contain', background: dom }).flatten({ background: dom })
-    : sharp(src).rotate().resize(800, 600, { fit: 'cover', position }).flatten({ background: '#0a0a0c' });
+    : sharp(src).rotate().resize(800, 600, { fit: 'cover', position }).flatten({ background: '#0B171B' });
   await thumb.clone().webp({ quality: 78 }).toFile(base + '-thumb.webp');
   await thumb.clone().jpeg({ quality: 78, mozjpeg: true }).toFile(base + '-thumb.jpg');
   (media[proj] ??= {})[id] = {

@@ -1,5 +1,5 @@
 // Gera favicon.ico e os ícones PNG a partir de favicon.svg, e a imagem de reserva dos óculos.
-// A capa de compartilhamento (assets/og-image.jpg) é feita e mantida à mão pelo autor: este script não a altera.
+// A imagem de compartilhamento (assets/og-davi-caetano-*.jpg) é gerada à parte, numa página 1200x630 com as fontes do site.
 // Uso: node tools/build-brand.mjs
 import sharp from 'sharp';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';

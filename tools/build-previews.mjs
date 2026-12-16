@@ -50,7 +50,7 @@ for (const [proj, items] of Object.entries(media)) {
     }
     const pos = md.pos || 'center';
     // Miniaturas sempre preenchem o quadro 4:3 (sem faixas); a imagem inteira abre no visualizador.
-    const thumbAt = (w, h) => src.clone().resize(w, h, { fit: 'cover', position: position[pos] || 'centre' }).flatten({ background: '#0a0a0c' });
+    const thumbAt = (w, h) => src.clone().resize(w, h, { fit: 'cover', position: position[pos] || 'centre' }).flatten({ background: '#0B171B' });
     const t800 = thumbAt(800, 600);
     if (!existsSync(`${md.thumb}.webp`)) await write(t800, `${md.thumb}.webp`, 'webp');
     if (!existsSync(`${md.thumb}.jpg`)) { await t800.clone().jpeg({ quality: 80, mozjpeg: true }).toFile(`${md.thumb}.jpg`); made++; }

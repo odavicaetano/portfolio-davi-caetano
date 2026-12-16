@@ -9,8 +9,9 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export async function init(container) {
   const { scene, camera, setFrame } = createStage(container, { fov: 30 });
   const key = new DirectionalLight(0xffffff, 2.2); key.position.set(2, 3, 4); scene.add(key);
-  const rim = new DirectionalLight(0x8b8ff8, 2.5); rim.position.set(-3, 1, -3); scene.add(rim);
-  const fill = new DirectionalLight(0x00f2fe, 0.8); fill.position.set(-2, -1, 3); scene.add(fill);
+  // Contraluz e preenchimento no verde-água da identidade (#75C6BB); a luz principal continua branca.
+  const rim = new DirectionalLight(0x75c6bb, 2.5); rim.position.set(-3, 1, -3); scene.add(rim);
+  const fill = new DirectionalLight(0xa9dcd4, 0.7); fill.position.set(-2, -1, 3); scene.add(fill);
 
   const gltf = await loadGLB(new URL('../../assets/models/oculos/oculos.glb', import.meta.url).href);
   const model = gltf.scene;
