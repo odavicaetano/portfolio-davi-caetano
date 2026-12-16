@@ -1681,3 +1681,5 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 .qr-arcade-power i{height:3px;background:var(--power-color);transform-origin:left center;display:block}
 @media(max-width:600px){.qr-arcade-power{top:64px}.qr-arcade-lives svg{width:12px;height:11px}.qr-arcade-hud .qr-arcade-lives{gap:2px}}
 @media(max-width:350px){.qr-arcade-lives svg{width:10px;height:9px}}
+
+.qr-arcade-message{clip-path:polygon(0 12px,4px 12px,4px 4px,12px 4px,12px 0,calc(100% - 12px) 0,calc(100% - 12px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 12px,100% 12px,100% calc(100% - 12px),calc(100% - 4px) calc(100% - 12px),calc(100% - 4px) calc(100% - 4px),calc(100% - 12px) calc(100% - 4px),calc(100% - 12px) 100%,12px 100%,12px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 12px),0 calc(100% - 12px));pointer-events:none}.qr-arcade-message button{pointer-events:auto}.qr-arcade-message button{clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px))}
