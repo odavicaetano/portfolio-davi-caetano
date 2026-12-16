@@ -239,13 +239,32 @@ function buttonLayoutMorph(controls) {
     !el.matches('.filter-pill, .nav-indicator') &&
     !controls.some(parent => parent !== el && parent.contains(el)));
   const capture = () => new Map(targets.filter(el => el.isConnected).map(el => [el, el.getBoundingClientRect()]));
+  const changed = (a, b) => !a || !b || ['left', 'top', 'width', 'height'].some(k => Math.abs(a[k] - b[k]) > .45);
   return change => {
+    // Mede a posição visual atual antes de qualquer alteração. Desvincula as
+    // animações só durante a medição, sem cancelar ou reiniciar as que não mudaram.
     const before = capture();
-    for (const animation of moving.values()) animation.cancel();
-    moving.clear();
-    change();
-    const after = capture();
+    const detached = [];
+    let baseline, after;
+    try {
+      for (const [el, animation] of moving) {
+        if (animation.effect?.target === el) {
+          animation.effect.target = null;
+          detached.push([el, animation]);
+        }
+      }
+      baseline = capture();
+      change();
+      after = capture();
+    } finally {
+      for (const [el, animation] of detached) animation.effect.target = el;
+    }
     for (const [el, to] of after) {
+      // Um botão que não recebeu um novo empurrão continua a viagem anterior,
+      // sem parar a cada lote de fontes da cascata.
+      if (!changed(baseline.get(el), to)) continue;
+      const prior = moving.get(el);
+      if (prior) { prior.cancel(); moving.delete(el); }
       const from = before.get(el);
       if (!from || !from.width || !from.height || !to.width || !to.height) continue;
       const dx = from.left + from.width / 2 - to.left - to.width / 2;
@@ -256,11 +275,14 @@ function buttonLayoutMorph(controls) {
         translate: `${(dx*p).toFixed(2)}px ${(dy*p).toFixed(2)}px`,
         scale: `${(1+(sx-1)*p).toFixed(4)} ${(1+(sy-1)*p).toFixed(4)}`
       });
+      // Uma expansão lenta no início, seguida de um assentamento elástico mínimo.
+      // Quando outro botão empurra o grupo, retoma do ponto visual atual.
       const animation = el.animate([
-        { ...frame(1), offset: 0, easing: 'cubic-bezier(.24,.72,.32,1)' },
-        { ...frame(-.025), offset: .85, easing: 'ease-out' },
+        { ...frame(1), offset: 0, easing: prior ? 'cubic-bezier(.18,.4,.32,1)' : 'cubic-bezier(.32,.06,.28,1)' },
+        { ...frame(.12), offset: .65, easing: 'cubic-bezier(.35,.65,.4,1)' },
+        { ...frame(-.018), offset: .88, easing: 'ease-in-out' },
         { ...frame(0), offset: 1 }
-      ], { duration: 1050, fill: 'backwards' });
+      ], { duration: 1400, fill: 'backwards' });
       moving.set(el, animation);
       animation.finished.then(() => {
         if (moving.get(el) === animation) moving.delete(el);
@@ -312,7 +334,7 @@ async function transfigure(btn, apply) {
     if (from.every((v, i) => Math.abs(v - to[i]) < .5)) continue;
     const kf = c => Object.fromEntries(CORNERS.map((k, i) => [k, `${c[i].toFixed(1)}px`]));
     const control = el.matches(BUTTON_UNITS);
-    el.animate([kf(from), kf(to)], { duration: control ? 1100 : 950, delay: t * 1000, easing: control ? 'cubic-bezier(.4,0,.2,1)' : 'cubic-bezier(.65,0,.35,1)', fill: 'backwards' });
+    el.animate([kf(from), kf(to)], { duration: control ? 1250 : 950, delay: t * 1000, easing: control ? 'cubic-bezier(.32,.06,.28,1)' : 'cubic-bezier(.65,0,.35,1)', fill: 'backwards' });
   }
 
   const fontBatches = new Map();
@@ -329,7 +351,7 @@ async function transfigure(btn, apply) {
       }
       // Agrupa alterações próximas, evitando uma sequência de layouts forçados
       // em cada botão; a pequena defasagem mantém a cascata.
-      const when = Math.round((t * 1000 + 420) / 120) * 120;
+      const when = Math.round((t * 1000 + 420) / 180) * 180;
       if (!fontBatches.has(when)) fontBatches.set(when, []);
       fontBatches.get(when).push(el);
       continue;
@@ -340,7 +362,7 @@ async function transfigure(btn, apply) {
     setTimeout(() => { el.style.removeProperty('font-family'); FONT_VARS.forEach(v => el.style.removeProperty(v)); }, t * 1000 + 280);
   }
   for (const [when, els] of fontBatches) setTimeout(() => morphButtons(() => els.forEach(releaseFont)), when);
-  const end = Math.max((.06 + SPREAD + .12) * 1000 + 1200, ...[...fontBatches.keys()].map(ms => ms + 1100));
+  const end = Math.max((.06 + SPREAD + .12) * 1000 + 1200, ...[...fontBatches.keys()].map(ms => ms + 1450));
   await new Promise(r => setTimeout(r, end));
   root.classList.remove('rb-morph');
   for (const [el] of [...shapes, ...texts]) { el.style.removeProperty('--md'); el.style.removeProperty('font-family'); FONT_VARS.forEach(v => el.style.removeProperty(v)); }
