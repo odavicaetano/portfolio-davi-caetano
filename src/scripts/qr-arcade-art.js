@@ -133,13 +133,8 @@ export function enemySprites(){
       finder(1,4,5,6);finder(8,4,5,6);
       r(6,1,2,3,7);r(6,5,2,5,5);r(5,11,4,2,4);r(6,12,2,2,7);sym(0,1,2,3,4);sym(0,10,2,3,6);
     }else if(k===3){
-      // Armored QR crawler: separate tracks, chassis and scanner turret.
-      sym(0,3,3,11,2);sym(1,4,1,9,5);
-      r(3,2,10,12,3);r(4,3,8,10,1);
-      finder(5,4,7,6);
-      r(6,0,4,3,4);r(7,0,2,2,7);
-      r(5,12,6,2,4);r(7,14,2,2,6);
-      bits([[4,3],[11,3],[4,11],[11,11]],5);
+      // Heavy spacecraft with swept wings and QR reactor.
+      r(6,0,4,15,3);r(4,3,8,10,2);sym(2,5,3,7,3);sym(0,9,3,5,4);sym(1,11,2,4,6);r(5,4,6,8,1);finder(5,5,5,7);r(7,1,2,3,6);r(6,13,4,2,5);r(7,15,2,1,7);
     }else if(k===4){
       // Diamond-shaped Glitch Eye, a single extra-large scanning target.
       r(5,0,4,14,3);r(3,2,8,10,3);r(1,4,12,6,3);r(0,6,14,2,4);
@@ -148,12 +143,8 @@ export function enemySprites(){
       sym(0,2,2,2,5);sym(1,3,2,2,4);sym(0,10,2,2,5);sym(1,9,2,2,4);sym(0,6,2,2,6);
       bits([[6,1],[7,2],[2,5],[1,7],[11,6],[12,8],[6,12],[7,13]],5);
     }else{
-      // Heavy QR tank: armored tracks and three isolated finder plates.
-      sym(0,3,3,14,2);sym(1,4,1,12,5);
-      r(3,1,13,17,3);r(4,2,11,15,1);
-      finder(4,3,5,7);finder(10,3,5,7);finder(7,10,5,6);
-      r(8,0,3,2,6);r(8,16,3,3,5);
-      bits([[5,9],[7,8],[11,8],[13,9],[5,13],[13,13],[6,15],[12,15]],5);
+      // Broad star cruiser, tapered nose, separate wing engines.
+      r(8,0,3,18,4);r(6,2,7,14,3);r(4,5,11,10,2);sym(2,7,3,9,3);sym(0,11,3,6,4);sym(1,15,2,3,7);r(7,3,5,12,1);finder(7,4,5,7);finder(3,9,5,6);finder(11,9,5,6);r(8,15,3,3,5);r(9,18,1,1,7);
     }
     return c;
   });
