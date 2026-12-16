@@ -1,7 +1,8 @@
 // Brincadeiras escondidas nos cases (campo `egg` em projects.js), no espírito dos easter eggs do Google.
 // O botão fica na barra do case, ao lado do X, e funciona em qualquer ponto da rolagem.
-//   'formigas'  Meu, Formigueiro: formigas do jogo entram pelas laterais, levam todo o conteúdo do
-//               case para fora da tela e depois trazem tudo de volta.
+//   'formigas'  Meu, Formigueiro: formigas do jogo entram pelas laterais e levam todo o conteúdo do
+//               case, no tamanho original, para fora da tela; nas peças grandes, duas ajudantes
+//               seguram as pontas de cima. Depois trazem tudo de volta.
 //   'apito'     RMS Titanic: o timão gira e toca a gravação do apito usada no museu virtual.
 // Nada aqui altera o conteúdo: só transformações temporárias, desfeitas no fim.
 import { drawAnt } from './ant-art.js';
@@ -69,19 +70,19 @@ function playAnts(btn) {
   sfx.whistle();
   btn.classList.add('is-active');
 
-  // Todo o conteúdo do case vai embora, inclusive o que ainda está abaixo da tela.
-  const pieces = [...body.querySelectorAll('.case-head .card-kicker, h2, .lead, .case-meta, .case-block h3, .case-block p, .case-block li, .case-aside li, .case-gallery-wrap > .case-block, .case-gallery figure, .case-single, .case-video, .case-palette h3, .case-palette li, .case-links .btn, .case-refs')]
+  // Todo o conteúdo do case vai embora, no tamanho original, inclusive o que está abaixo da tela.
+  const els = [...body.querySelectorAll('.case-head .card-kicker, h2, .lead, .case-meta, .case-block h3, .case-block p, .case-block li, .case-aside li, .case-gallery-wrap > .case-block, .case-gallery figure, .case-single, .case-video, .case-palette h3, .case-palette li, .case-links .btn, .case-refs')]
     .filter(el => { const r = el.getBoundingClientRect(); return r.width > 8 && r.height > 8; })
     .filter((el, _, all) => !all.some(o => o !== el && o.contains(el)))
-    .slice(0, 48);
-  if (!pieces.length) { btn.classList.remove('is-active'); return; }
+    .slice(0, 40);
+  if (!els.length) { btn.classList.remove('is-active'); return; }
 
   if (reducedMotion()) {
     // Sem movimento: os pedaços só somem e voltam.
-    colony = true;
-    pieces.forEach(el => { el.style.transition = 'opacity .4s'; el.style.opacity = '0'; });
-    setTimeout(() => pieces.forEach(el => { el.style.opacity = ''; }), 1400);
-    setTimeout(() => { pieces.forEach(el => { el.style.transition = ''; }); btn.classList.remove('is-active'); colony = null; sfx.whistleClose(); }, 1900);
+    colony = { finish() {} };
+    els.forEach(el => { el.style.transition = 'opacity .4s'; el.style.opacity = '0'; });
+    setTimeout(() => els.forEach(el => { el.style.opacity = ''; }), 1400);
+    setTimeout(() => { els.forEach(el => { el.style.transition = ''; }); btn.classList.remove('is-active'); colony = null; sfx.whistleClose(); }, 1900);
     return;
   }
 
@@ -101,36 +102,48 @@ function playAnts(btn) {
 
   const antScale = Math.max(3, Math.min(4.2, Math.min(W, H) / 190));
   const pad = 30 * antScale; // folga para a formiga sumir por inteiro
+  const newAnt = (x, y, hd) => ({ x, y, hd, v: 0, vmax: rr(220, 270) * (antScale / 3.2), s: antScale * rr(.92, 1.06), gait: rr(0, TAU), wob: rr(0, TAU), wobF: rr(1.2, 1.8), flip: 1, done: false });
 
-  const ants = pieces.map(el => {
+  // Uma peça = um elemento da página + a formiga que segura por baixo (+ duas ajudantes nas peças grandes).
+  const pieces = els.map(el => {
     const r = el.getBoundingClientRect();
     const cx = r.left - view.left + r.width / 2, cy = r.top - view.top + r.height / 2;
-    // Peças grandes encolhem um pouco para caber nas costas da formiga.
-    const k = Math.min(1, Math.min(W * .42, 210) / r.width, 150 / r.height);
-    const s = antScale * rr(.92, 1.06);
-    // Entra e sai pelas laterais, na altura da própria peça: nunca atravessa a página.
-    const side = cx < W / 2 ? -1 : 1, out = side < 0 ? -1 : 1;
-    const clear = pad + (r.width * k) / 2 + 12; // a peça inteira precisa sair
-    const edgeX = d => (d < 0 ? -clear : W + clear);
-    return {
-      el, cx, cy, h: r.height, k, s,
-      x: edgeX(side), y: cy + rr(-40, 40), hd: side < 0 ? 0 : Math.PI, v: 0, vmax: rr(230, 280) * (antScale / 3.2),
-      gait: rr(0, TAU), wob: rr(0, TAU), wobF: rr(1.2, 1.8),
-      exit: { x: edgeX(out), y: cy + rr(-50, 50) }, // sai pelo mesmo lado por onde entrou
-      delay: rr(0, .7), phase: 'in', wait: 0, lift: 0,
+    const side = cx < W / 2 ? -1 : 1; // entra e sai pela lateral mais próxima, na altura da peça
+    const clear = pad + r.width / 2 + 16; // a peça inteira precisa sair
+    const edgeX = side < 0 ? -clear : W + clear;
+    const y0 = cy + rr(-30, 30);
+    const p = {
+      el, cx, cy, w: r.width, h: r.height, side, exit: { x: edgeX, y: cy + rr(-40, 40) },
+      phase: 'in', delay: rr(0, .8), wait: 0, lift: 0, rot: 0,
+      lead: newAnt(edgeX, y0, side < 0 ? 0 : Math.PI), helpers: [],
     };
+    // Peças largas ou altas: duas ajudantes penduradas de cabeça para baixo nas pontas de cima.
+    if (r.width > 230 || r.height > 90) for (const f of [-.34, .34]) {
+      p.helpers.push(Object.assign(newAnt(edgeX + rr(-30, 30), cy - r.height / 2 + rr(-20, 20), p.lead.hd), { fx: f }));
+    }
+    return p;
   });
-  // Animações de entrada já terminadas seguram o transform do elemento; ficam desligadas enquanto isso.
-  pieces.forEach(el => { el.style.animation = 'none'; el.style.transition = 'none'; el.style.willChange = 'transform'; el.style.transformOrigin = '50% 100%'; });
+  els.forEach(el => { el.style.animation = 'none'; el.style.transition = 'none'; el.style.willChange = 'transform'; el.style.transformOrigin = '50% 100%'; });
 
+  // Geometria da peça erguida: gira e se desloca em torno da borda de baixo (onde a formiga segura).
   const head = a => ({ x: a.x + Math.cos(a.hd) * 5.5 * a.s, y: a.y + Math.sin(a.hd) * 5.5 * a.s });
-  // A peça só acompanha a formiga: erguida sobre a cabeça, sem tremer.
-  const placePiece = (a, lift) => {
-    if (lift <= 0) { a.el.style.transform = ''; return; }
-    const hp = head(a), bottom = a.cy + a.h / 2;
-    const sc = 1 + (a.k - 1) * lift;
-    a.el.style.transform = `translate(${(hp.x - a.cx) * lift}px, ${(hp.y - 2.5 * a.s - bottom) * lift}px) scale(${sc})`;
+  const pose = p => {
+    const hp = head(p.lead), bottom = p.cy + p.h / 2;
+    return { dx: (hp.x - p.cx) * p.lift, dy: (hp.y - 2.5 * p.lead.s - bottom) * p.lift, rot: p.rot * p.lift, ox: p.cx, oy: bottom };
   };
+  const placePiece = p => {
+    if (p.lift <= 0) { p.el.style.transform = ''; return; }
+    const q = pose(p);
+    p.el.style.transform = `translate(${q.dx}px, ${q.dy}px) rotate(${q.rot}rad)`;
+  };
+  // Ponto da peça (em coordenadas da página) depois da pose atual.
+  const mapPoint = (p, x, y) => {
+    const q = pose(p), c = Math.cos(q.rot), s = Math.sin(q.rot), lx = x - q.ox, ly = y - q.oy;
+    return { x: q.ox + q.dx + lx * c - ly * s, y: q.oy + q.dy + lx * s + ly * c };
+  };
+  // Onde a ajudante fica: pendurada logo abaixo da borda de cima, com as patas segurando a borda.
+  const helperSpot = (p, a) => mapPoint(p, p.cx + a.fx * p.w, p.cy - p.h / 2 + 2.3 * a.s);
+
   // Caminhada orgânica: curva suave até o alvo, acelera e freia.
   const walk = (a, tx, ty, dt, t) => {
     const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
@@ -142,55 +155,92 @@ function playAnts(btn) {
     a.gait += step / (a.s * 2.4);
     return d;
   };
-  const grip = a => ({ x: a.cx - Math.cos(a.hd) * 5.5 * a.s, y: a.cy + a.h / 2 + 2.5 * a.s - Math.sin(a.hd) * 5.5 * a.s });
+  // Ponto fixo onde a líder para: a cabeça embaixo do meio da peça, virada para o centro da tela.
+  const grip = p => { const dir = p.side < 0 ? 1 : -1; return { x: p.cx - dir * 5.5 * p.lead.s, y: p.cy + p.h / 2 + 2.5 * p.lead.s }; };
+  const ease = (cur, to, dt, k) => cur + (to - cur) * Math.min(1, dt * k);
 
-  let last = performance.now(), t = 0, stepClock = 0, returning = false, pause = 0;
+  let last = performance.now(), t = 0, stepClock = 0, returning = false, pause = 0, fading = false;
   const frame = now => {
     const dt = Math.min(.08, (now - last) / 1000); last = now; t += dt;
     const sc = scrolled();
     let moving = 0, done = 0;
-    for (const a of ants) {
-      if (a.delay > 0) { a.delay -= dt; continue; }
-      if (a.phase === 'in' || a.phase === 'back') { // vai até a peça (ou volta com ela)
-        const p = grip(a);
-        if (walk(a, p.x, p.y, dt, t) < 10) { a.phase = a.phase === 'in' ? 'grab' : 'drop'; a.wait = .3; a.v = 0; }
-        if (a.y > sc - pad && a.y < sc + H + pad) moving++;
-      } else if (a.phase === 'grab') { // para, toca com as antenas e ergue a peça
-        a.wait -= dt; a.lift = Math.min(1, a.lift + dt / .35); a.gait += dt * 15.5;
-        if (a.wait <= 0 && a.lift >= 1) a.phase = 'out';
-      } else if (a.phase === 'out' || a.phase === 'leave') { // sai da tela, com ou sem a peça
-        if (walk(a, a.exit.x, a.exit.y, dt, t) < 10) a.phase = a.phase === 'out' ? 'away' : 'gone';
-        if (a.y > sc - pad && a.y < sc + H + pad) moving++;
-      } else if (a.phase === 'drop') { // devolve a peça no lugar
-        a.wait -= dt; a.lift = Math.max(0, a.lift - dt / .3); a.gait += dt * 15.5;
-        if (a.wait <= 0 && a.lift <= 0) { a.phase = 'leave'; a.exit = { x: a.cx < W / 2 ? -pad : W + pad, y: a.y + rr(-40, 40) }; }
+    const visible = a => a.y > sc - pad && a.y < sc + H + pad;
+    for (const p of pieces) {
+      const L = p.lead;
+      if (p.delay > 0) { p.delay -= dt; continue; }
+      if (p.phase === 'in' || p.phase === 'back') {
+        // Todas vão até a peça: a líder até a borda de baixo, as ajudantes até as pontas de cima.
+        const gp = grip(p);
+        const dl = walk(L, gp.x, gp.y, dt, t); if (visible(L)) moving++;
+        if (p.phase === 'back') {
+          p.helpers.forEach(a => { const hs = helperSpot(p, a); a.x = hs.x; a.y = hs.y; a.hd = ease(a.hd, L.hd + angDiff(L.hd, L.hd), dt, 6); a.gait = L.gait + a.fx * 3; });
+        } else p.helpers.forEach(a => {
+          const top = { x: p.cx + a.fx * p.w, y: p.cy - p.h / 2 - 1.5 * a.s };
+          if (walk(a, top.x, top.y, dt, t) < 10) a.ready = true; else if (visible(a)) moving++;
+        });
+        p.rot = ease(p.rot, 0, dt, 2);
+        if (dl < 10 && (p.phase === 'back' || p.helpers.every(a => a.ready))) { p.phase = p.phase === 'in' ? 'grab' : 'drop'; p.wait = .35; L.v = 0; }
+      } else if (p.phase === 'grab') { // toca com as antenas, as ajudantes viram de cabeça para baixo e todas erguem
+        p.wait -= dt; p.lift = Math.min(1, p.lift + dt / .45); L.gait += dt * 15.5;
+        p.helpers.forEach(a => { a.flip = ease(a.flip, -1, dt, 6); a.gait += dt * 15.5; if (p.lift > .05) { const hs = helperSpot(p, a); a.x = ease(a.x, hs.x, dt, 10); a.y = ease(a.y, hs.y, dt, 10); } });
+        if (p.wait <= 0 && p.lift >= 1) p.phase = 'out';
+      } else if (p.phase === 'out') { // sai da tela com a peça inteira
+        if (walk(L, p.exit.x, p.exit.y, dt, t) < 10) p.phase = 'away';
+        if (visible(L)) moving++;
+      } else if (p.phase === 'drop') { // devolve a peça no lugar; as ajudantes desviram
+        p.wait -= dt; p.lift = Math.max(0, p.lift - dt / .45); L.gait += dt * 15.5;
+        p.helpers.forEach(a => { a.flip = ease(a.flip, 1, dt, 6); a.gait += dt * 15.5; });
+        if (p.wait <= 0 && p.lift <= 0) {
+          p.phase = 'leave';
+          [L, ...p.helpers].forEach(a => { a.exit = { x: p.side < 0 ? -pad : W + pad, y: a.y + rr(-40, 40) }; a.v = 0; });
+        }
+      } else if (p.phase === 'leave') {
+        let all = true;
+        [L, ...p.helpers].forEach(a => { if (a.done) return; if (walk(a, a.exit.x, a.exit.y, dt, t) < 10) a.done = true; else { all = false; if (visible(a)) moving++; } });
+        if (all) p.phase = 'gone';
       } else done++;
-      placePiece(a, a.lift * a.lift * (3 - 2 * a.lift));
+
+      // Enquanto carregam, a peça inclina de leve no sentido da caminhada, sem tremer.
+      if (p.phase === 'out' || p.phase === 'back') {
+        const lean = Math.max(-.08, Math.min(.08, Math.atan2(Math.sin(L.hd), Math.abs(Math.cos(L.hd))) * .5 + (Math.cos(L.hd) < 0 ? -.035 : .035)));
+        p.rot = ease(p.rot, lean, dt, 1.6);
+        p.helpers.forEach(a => { const hs = helperSpot(p, a); a.x = hs.x; a.y = hs.y; a.hd = L.hd; a.gait = L.gait + a.fx * 3; a.flip = -1; });
+      }
+      placePiece(p);
     }
 
     // Tudo fora da tela: um respiro e elas voltam pelo mesmo lado por onde saíram.
-    if (!returning && done === ants.length) {
+    if (!returning && done === pieces.length) {
       pause += dt;
-      if (pause > .8) {
+      if (pause > .9) {
         returning = true; sfx.whistle();
-        ants.forEach(a => { a.phase = 'back'; a.delay = rr(0, .5); a.v = 0; a.hd = Math.atan2(a.cy - a.y, a.cx - a.x); });
+        pieces.forEach(p => { p.phase = 'back'; p.delay = rr(0, .6); p.lead.v = 0; });
       }
-    } else if (returning && done === ants.length) {
+    } else if (returning && done === pieces.length) {
       return finish();
     }
 
     // Passinhos na terra enquanto alguma anda na parte visível.
     stepClock -= dt;
-    if (moving && stepClock <= 0) { sfx.step(); stepClock = rr(.11, .17) * (moving > 4 ? 1 : 1.5); }
+    if (moving && stepClock <= 0 && !fading) { sfx.step(); stepClock = rr(.11, .17) * (moving > 4 ? 1 : 1.5); }
 
     g.setTransform(dpr, 0, 0, dpr, 0, -sc * dpr); g.clearRect(0, sc, W, H);
-    for (const a of ants) {
-      if (a.delay > 0 || a.phase === 'away' || a.phase === 'gone') continue;
-      if (a.y < sc - pad || a.y > sc + H + pad) continue; // fora da tela: não desenha
-      const flip = Math.cos(a.hd) < 0 ? -1 : 1, nx = -Math.sin(a.hd) * flip, ny = Math.cos(a.hd) * flip;
-      g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(a.x + nx * 2.6 * a.s, a.y + ny * 2.6 * a.s, 6.5 * a.s, 1.6 * a.s, a.hd, 0, TAU); g.fill();
-      const walking = a.phase !== 'grab' && a.phase !== 'drop';
-      drawAnt(g, a.x, a.y, a.hd, a.s, a.gait, walking, null, 'worker', t, { tap: !walking });
+    const draw = (a, walking, tap) => {
+      if (!visible(a)) return;
+      const up = a.flip; // 1 = em pé; -1 = de cabeça para baixo, segurando a borda de cima
+      if (up > .2) {
+        const fl = Math.cos(a.hd) < 0 ? -1 : 1, nx = -Math.sin(a.hd) * fl, ny = Math.cos(a.hd) * fl;
+        g.fillStyle = `rgba(0,0,0,${.22 * up})`; g.beginPath(); g.ellipse(a.x + nx * 2.6 * a.s, a.y + ny * 2.6 * a.s, 6.5 * a.s, 1.6 * a.s, a.hd, 0, TAU); g.fill();
+      }
+      g.save(); g.translate(a.x, a.y); g.scale(1, Math.sign(up) * Math.max(.15, Math.abs(up)));
+      drawAnt(g, 0, 0, up > 0 ? a.hd : (Math.cos(a.hd) < 0 ? Math.PI : 0), a.s, a.gait, walking, null, 'worker', t, { tap });
+      g.restore();
+    };
+    for (const p of pieces) {
+      if (p.delay > 0 || p.phase === 'away' || p.phase === 'gone') continue;
+      const still = p.phase === 'grab' || p.phase === 'drop';
+      p.helpers.forEach(a => { if (!a.done) draw(a, !still, still); });
+      if (!p.lead.done) draw(p.lead, !still, still);
     }
     colony.raf = requestAnimationFrame(frame);
   };
@@ -198,14 +248,22 @@ function playAnts(btn) {
     if (!colony) return;
     cancelAnimationFrame(colony.raf);
     cv.remove();
-    pieces.forEach(el => { el.style.transform = ''; el.style.transition = ''; el.style.willChange = ''; el.style.transformOrigin = ''; }); // a animação de entrada fica desligada: religar faria o conteúdo piscar
+    els.forEach(el => { el.style.transform = ''; el.style.transition = ''; el.style.willChange = ''; el.style.transformOrigin = ''; }); // a animação de entrada fica desligada: religar faria o conteúdo piscar
     btn.classList.remove('is-active'); colony = null;
-    sfx.whistleClose();
+    if (!fading) sfx.whistleClose();
   };
-  colony = { raf: requestAnimationFrame(frame), finish };
-  // Se o case for fechado no meio, tudo volta ao lugar na hora.
+  // Fechar o case no meio: as formigas somem num fade e tudo volta ao lugar.
+  const fadeOut = () => {
+    if (fading) return; fading = true;
+    cv.style.transition = 'opacity .3s ease'; cv.style.opacity = '0';
+    setTimeout(finish, 320);
+  };
+  colony = { raf: requestAnimationFrame(frame), finish, fadeOut };
   dlg.addEventListener('close', () => colony?.finish?.(), { once: true });
 }
+
+// Chamado quando o case começa a fechar.
+export function stopEasterEggs() { colony?.fadeOut?.(); }
 
 /* ---------- Apito do navio: a gravação do museu virtual ---------- */
 let hornBuffer = null, hornLoading = null, hornPlaying = null;

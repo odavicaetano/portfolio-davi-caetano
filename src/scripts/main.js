@@ -1,7 +1,7 @@
 import { projects, categories, statusLabel } from '../data/projects.js';
 import media from '../data/media.js';
 import { openLightbox } from './lightbox.js';
-import { eggButton, bindEasterEggs } from './easter-eggs.js';
+import { eggButton, bindEasterEggs, stopEasterEggs } from './easter-eggs.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -320,6 +320,7 @@ function closeCase() {
   if (!caseDlg.open || closing) return;
   if (reducedMotion) { caseDlg.close(); return; }
   closing = true;
+  stopEasterEggs(); // formigas no meio do caminho somem num fade
   caseDlg.classList.add('is-closing');
   setTimeout(() => { caseDlg.close(); caseDlg.classList.remove('is-closing'); closing = false; }, 360);
 }
