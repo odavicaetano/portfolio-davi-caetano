@@ -1637,3 +1637,36 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 @media(prefers-reduced-motion:reduce){:root.qr-arcade-return,:root.qr-arcade-theme{transition-duration:0s;transition-delay:0s}}
 
 @media(max-width:350px){.qr-arcade-hud{gap:4px;padding-inline:6px;font-size:8px}.qr-arcade-lives{letter-spacing:-.08em}}
+
+/* Pixel Invasion: identidade arcade exclusiva, sem alterar as fontes do portfólio. */
+.qr-arcade{font-family:"Pixelify Sans",var(--font-mono),monospace}
+.qr-arcade button{font-family:inherit}
+.case-egg-ship svg{width:25px;height:25px;shape-rendering:crispEdges}
+.qr-arcade-hud{border:2px solid #008b60;border-radius:0;box-shadow:3px 3px 0 #042d21,inset 0 0 0 2px #071710;background:#081b15f2;gap:15px;padding:8px 12px;color:#72c9a5;font-size:12px;line-height:1}
+.qr-arcade-hud>span{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.qr-arcade-hud b{font-size:19px;line-height:1;font-weight:600;letter-spacing:1px;color:#9effc4}
+.qr-arcade-hud .qr-arcade-lives{display:flex;gap:3px}
+.qr-arcade-lives span{display:flex;color:#00d084}
+.qr-arcade-lives span.is-lost{color:#274b3d}
+.qr-arcade-lives svg{width:12px;height:12px;shape-rendering:crispEdges}
+.qr-arcade-control{border:2px solid #008b60;border-radius:0;background:#0a2119ed;color:#a2f7c6;box-shadow:3px 3px 0 #042d21,inset 0 0 0 2px #071710}
+.qr-arcade-control svg{width:22px;height:22px;shape-rendering:crispEdges}
+.qr-arcade-control:active,.qr-arcade-message button:active{translate:2px 2px;box-shadow:none}
+.qr-arcade-message{border-radius:0;border:2px solid #00b978;box-shadow:5px 5px 0 #034a35,inset 0 0 0 3px #0e3e2e;background:#071b14f2;padding:25px 20px}
+.qr-arcade-message small{font-size:12px;letter-spacing:.08em}
+.qr-arcade-message strong{font-size:clamp(25px,5vw,42px);letter-spacing:.025em;line-height:1.08}
+.qr-arcade-message p{font-size:15px;line-height:1.45}
+.qr-arcade-message button{border:2px solid #85ffbe;border-radius:0;box-shadow:4px 4px 0 #006740,inset 0 -3px #009d61;font-size:17px;letter-spacing:.04em;padding:10px 22px}
+.qr-arcade-hint{font-size:11px;letter-spacing:.06em}
+@media(max-width:600px){
+ .qr-arcade-hud{left:10px;transform:none;max-width:calc(100% - 112px);gap:10px;padding:6px 10px}
+ .qr-arcade-hud>span:not(.qr-arcade-lives){flex-direction:column;align-items:flex-start;gap:2px;font-size:10px}
+ .qr-arcade-hud b{font-size:16px;letter-spacing:.02em}
+ .qr-arcade-hud .qr-arcade-lives{gap:2px}
+ .qr-arcade-lives svg{width:10px;height:10px}
+}
+@media(max-width:350px){
+ .qr-arcade-hud{gap:6px;padding-inline:6px}
+ .qr-arcade-hud b{font-size:14px}
+ .qr-arcade-lives svg{width:8px;height:8px}
+}
