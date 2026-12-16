@@ -1,5 +1,5 @@
 // QR Studio: Pixel Invasion. Independent, temporary arcade layer.
-import {playerSprite, enemySprites, enemySpecs, heartIcon, speakerIcon, powerSpecs, dropSprites} from './qr-arcade-art.js?v=master-shield-20261216';
+import {playerSprite, enemySprites, enemySpecs, heartIcon, speakerIcon, powerSpecs, dropSprites} from './qr-arcade-art.js?v=gold-boss-20261216';
 let active=null;
 export function prepareQRArcade(){
   if(document.getElementById('qr-arcade-font'))return;
@@ -104,13 +104,14 @@ export function startQRArcade(button){
       musicGain.gain.setTargetAtTime(.30,ac.currentTime,.6);
     }catch{}
   });
-  let W=240,H=360,frame=0,last=0,state='ready',elapsed=0,spawn=0,shot=0,nextBoss=300,score=0,kills=0,lives=3,invul=0,level=1,overAt=0;
+  let W=240,H=360,frame=0,last=0,state='ready',elapsed=0,spawn=0,shot=0,nextBoss=260+Math.floor(Math.random()*180),score=0,kills=0,lives=3,invul=0,level=1,overAt=0;
   let player={x:120,y:300,vx:0,bank:0},keys=new Set(),pointer=null,engineClock=0,lastEnemySound=-10;
   let weapon='normal',powers=[],shield=0,shieldFade=0,masterTime=0,lastDrop=-10,menuTarget=null,secretArmed=false,dragId=null,dragOffset=null;
   const enemies=[],bullets=[],hostile=[],particles=[],explosions=[],drops=[],stars=Array.from({length:mobile?32:58},()=>({x:Math.random(),y:Math.random(),v:rand(.035,.16),size:Math.random()<.15?2:1}));
   // Mesma nave desde o primeiro quadro; corpo, inclinação e propulsor separados.
   const sprite=playerSprite(), enemyArt=enemySprites(), dropArt=dropSprites();
   dropArt.shield=dropArt.E;dropArt.master=dropArt.M;
+  const goldSprite=document.createElement('canvas');goldSprite.width=sprite.width;goldSprite.height=sprite.height;const gg=goldSprite.getContext('2d');gg.drawImage(sprite,0,0);const goldPixels=gg.getImageData(0,0,goldSprite.width,goldSprite.height);for(let i=0;i<goldPixels.data.length;i+=4){const v=Math.max(goldPixels.data[i],goldPixels.data[i+1],goldPixels.data[i+2])/255;goldPixels.data[i]=Math.round(v*255);goldPixels.data[i+1]=Math.round(v*210);goldPixels.data[i+2]=Math.round(v*v*115);}gg.putImageData(goldPixels,0,0);
   function resize(){
     menuTarget=null;const r=overlay.getBoundingClientRect(),oldW=W,oldH=H;
     W=mobile?220:Math.min(480,Math.max(260,Math.round(r.width/2.1)));
@@ -156,6 +157,7 @@ export function startQRArcade(button){
   }
   function lose(){
     if(invul>0||state!=='playing')return;
+    if(masterTime>0)return;
     if(shield>0){beep(880,440,.08,.025,'triangle');return;} if(powers.length>1)powers.pop();weapon=powers.at(-1)||'normal';refreshPower();lives--;invul=2;updateHUD();boom(true);burst(player.x,player.y,'#d9ffbd',quiet?5:22);
     if(lives<=0){state='over';overAt=0;title.textContent='GAME OVER';desc.textContent='Pontuação final: '+score+' · '+kills+' alvos';startButton.textContent='JOGAR NOVAMENTE';message.hidden=false;beep(330,85,.6,.1,'triangle')}
   }
@@ -178,7 +180,7 @@ export function startQRArcade(button){
       lives=Math.min(3,lives+1);updateHUD();
       [523,659,784].forEach((f,i)=>beep(f,f,.16,.085,'triangle',i*.075));
       burst(d.x,d.y,'#00d084',quiet?4:12);
-    }else if(d.type==='master'){masterTime=6;shot=0;[330,440,660,880,1320].forEach((f,i)=>beep(f,f*.8,.16,.06,'triangle',i*.045));burst(d.x,d.y,'#ffe28a',18);
+    }else if(d.type==='master'){masterTime=10;shot=0;[330,440,660,880,1320].forEach((f,i)=>beep(f,f*.8,.16,.06,'triangle',i*.045));burst(d.x,d.y,'#ffe28a',18);
     }else if(d.type==='shield'){shield=8;shieldFade=1;refreshPower();[440,660,990].forEach((f,i)=>beep(f,f,.15,.07,'triangle',i*.08));burst(d.x,d.y,'#bcffd6',12);
     }else{
       if(!powerSpecs[d.type])return;weapon=d.type;if(!powers.includes(weapon))powers.push(weapon);
@@ -229,7 +231,7 @@ export function startQRArcade(button){
     if(spawn<=0&&enemies.length<(mobile?13:24)){
       const bossPresent=enemies.some(e=>e.kind===5);
       let kind;
-      if(score>=nextBoss&&!bossPresent){kind=5;nextBoss+=300;beep(175,350,.45,.12,'square')}
+      if(score>=nextBoss&&!bossPresent){kind=5;nextBoss=score+300+Math.floor(Math.random()*240);beep(175,350,.45,.12,'square')}
       else {
         const chance=Math.random(),tier=Math.min(1,(elapsed/45+score/400));
         kind=chance<.36-tier*.13?0:chance<.54?1:chance<.76?2:chance<.89?3:4;
@@ -286,10 +288,10 @@ export function startQRArcade(button){
     // Propulsores são pixels independentes, sem alterar corpo ou silhueta.
     const flame=quiet?5:4+Math.floor(engineClock*15)%4*2;
     for(const x of [-8,5]){
-      rect(x,15,4,flame,'#008b55');rect(x+1,15,2,Math.max(2,flame-2),'#57f0a4');
+      rect(x,15,4,flame,masterTime>0?'#d58b20':'#008b55');rect(x+1,15,2,Math.max(2,flame-2),masterTime>0?'#ffe28a':'#57f0a4');
       rect(x+1,15,2,3,'#bcffd6');
     }
-    ctx.drawImage(sprite,-20,-16,40,32);
+    ctx.drawImage(masterTime>0?goldSprite:sprite,-20,-16,40,32);
     ctx.restore();
   }
   function draw(dt){
@@ -308,10 +310,10 @@ export function startQRArcade(button){
     for(const d of drops){
       const im=dropArt[d.type],w=d.type==='heart'?16:20;
       const y=d.y+(quiet?0:Math.sin(d.age*5)*1.5);
-      if(im&&im.width>0&&im.height>0)ctx.drawImage(im,Math.round(d.x-w/2),Math.round(y-8),w,16);
+      if(d.type==='master'){const pulse=quiet?0:Math.floor(d.age*7)%2;ctx.save();ctx.globalAlpha=pulse?.85:.35;rect(d.x-12,y-10,24,20,'#b58a28');ctx.restore();if(pulse){rect(d.x-13,y-2,2,5,'#fff4bd');rect(d.x+11,y-5,2,5,'#fff4bd');rect(d.x+4,y-12,2,3,'#fff4bd');}if(im)ctx.drawImage(im,Math.round(d.x-w/2),Math.round(y-8),w,16);if(pulse){ctx.save();ctx.globalCompositeOperation='source-atop';ctx.globalAlpha=.24;rect(d.x-w/2,y-8,w,16,'#fff7d0');ctx.restore();}}else if(im&&im.width>0&&im.height>0)ctx.drawImage(im,Math.round(d.x-w/2),Math.round(y-8),w,16);
     }
     for(const b of hostile){rect(b.x-1,b.y,3,5,'#ff626e');rect(b.x,b.y,1,3,'#ffd0c7');}
-    if(state!=='over'&&!(invul>0&&!quiet&&Math.floor(invul*8)%2)){
+    if(state!=='over'&&(masterTime>0||!(invul>0&&!quiet&&Math.floor(invul*8)%2))){
       if(shieldFade>0){ctx.save();ctx.globalAlpha=shieldFade;ctx.fillStyle='rgba(65,173,255,.17)';ctx.beginPath();ctx.arc(player.x,player.y,24,0,Math.PI*2);ctx.fill();if(shield>0){ctx.strokeStyle='#82d9ff';ctx.lineWidth=1.8;ctx.lineCap='round';const half=Math.PI*shield/8;ctx.beginPath();ctx.arc(player.x,player.y,24,-Math.PI/2-half,-Math.PI/2+half);ctx.stroke();}ctx.restore();}drawPlayer();
     }
     for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;rect(p.x,p.y,p.size,p.size,p.color)}
