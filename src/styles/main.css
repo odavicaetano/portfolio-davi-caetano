@@ -952,7 +952,7 @@ dialog { color: var(--text); }
   75% { transform: rotate(0deg); }
 }
 .case-dialog[open] .case-egg-ant.is-active { color: var(--neon); border-color: color-mix(in srgb, var(--paint-glow) 50%, transparent); pointer-events: none; animation: none; transform: none; }
-.case-egg-ant:active { transform: none; }
+.case-egg.case-egg-ant:hover, .case-egg.case-egg-ant:active { transform: none; }
 .case-egg-helm.is-blowing svg { animation: helm-spin 1.6s var(--ease-out); }
 .case-egg-helm.is-blowing { color: var(--neon); border-color: color-mix(in srgb, var(--paint-glow) 50%, transparent); box-shadow: 0 0 0 8px color-mix(in srgb, var(--paint-glow) 7%, transparent), 0 0 26px color-mix(in srgb, var(--paint-glow) 25%, transparent); }
 @keyframes helm-spin { 0% { transform: rotate(0); } 70% { transform: rotate(400deg); } 100% { transform: rotate(360deg); } }
