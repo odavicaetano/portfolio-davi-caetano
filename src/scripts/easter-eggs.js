@@ -52,17 +52,14 @@ function setTheme(next, btn) {
   const quiet = reducedMotion(), root = document.documentElement;
   const morph = !quiet && (prev === 'reurb' || next === 'reurb'); // muda forma e tipografia, não só cor
   const paint = !quiet && (prev === 'minas' || next === 'minas') && btn.dataset.egg === 'minas-palette';
-  const delay = quiet ? 0 : 150, dur = quiet ? 500 : 2200;
-  themeBusy = true;
-  const blend = (wait, duration) => {
-    for (const k of Object.keys(weights)) Object.assign(weights[k], { from: weightNow(weights[k]), to: k === next ? 1 : 0, t0: performance.now() + wait, dur: duration });
-  };
-  if (!morph) blend(delay, dur);
-  if (paint) {
-    btn.classList.remove('is-painting'); void btn.offsetWidth; btn.classList.add('is-painting');
-    setTimeout(() => btn.classList.remove('is-painting'), 900);
-    paintStrokes(btn, next === 'minas' ? MINAS_INK : PETROL_INK);
-  }
+  const delay = quiet ? 0 : 150, dur = quiet ? 500 : morph ? 2600 : 2200;
+  themeBusy = true; setTimeout(() => { themeBusy = false; }, quiet ? 500 : morph ? 3000 : 1500);
+  for (const k of Object.keys(weights)) Object.assign(weights[k], { from: weightNow(weights[k]), to: k === next ? 1 : 0, t0: performance.now() + delay, dur });
+
+  btn.classList.remove('is-painting'); void btn.offsetWidth; btn.classList.add('is-painting');
+  setTimeout(() => btn.classList.remove('is-painting'), 900);
+  if (paint) paintStrokes(btn, next === 'minas' ? MINAS_INK : PETROL_INK);
+  if (morph) loadReurbFonts();
 
   const apply = () => {
     for (const [k, c] of Object.entries(THEME_CLASS)) root.classList.toggle(c, k === next);
@@ -72,14 +69,8 @@ function setTheme(next, btn) {
     document.querySelectorAll('[data-egg="reurb"]').forEach(b => { const on = next === 'reurb'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', houseLabel(on)); b.title = houseLabel(on); });
   };
   const meta = () => { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = THEME_COLOR[next]; };
-  if (morph) {
-    transfigure(next, () => { blend(0, 1150); apply(); meta(); })
-      .finally(() => { themeBusy = false; });
-  } else {
-    setTimeout(apply, delay);
-    setTimeout(meta, quiet ? 0 : dur * .6);
-    setTimeout(() => { themeBusy = false; }, quiet ? 500 : 1500);
-  }
+  if (morph) transfigure(btn, apply).then(meta);
+  else { setTimeout(apply, delay); setTimeout(meta, quiet ? 0 : dur * .6); }
 }
 const toggleMinasPalette = btn => setTheme(minasActive() ? '' : 'minas', btn);
 // Campainha enviada para o REURB: toca diretamente no gesto do visitante.
@@ -100,77 +91,136 @@ const toggleReurb = btn => {
   if (themeBusy) return;
   ringReurbDoorbell();
   const on = !reurbActive();
-  buildHouse(btn);
+  buildHouse(btn, on ? ['#C14423', '#E99B25', '#474170', '#972A27', '#C65B0E', '#EC2F06'] : ['#75C6BB', '#3E8C8F', '#A9DCD4', '#5FAFA5']);
   setTheme(on ? 'reurb' : '', btn);
 };
 
-// Uma resposta discreta ao clique, sem partículas, saltos ou desaparecimento do ícone.
-function buildHouse(btn) {
+// Clique na casinha: a casa se constrói no botão. As paredes são traçadas, o telhado cai e assenta,
+// a porta sobe, a chaminé cresce e solta fumaça; tijolos coloridos (as cores da identidade que vai
+// entrar) saltam do botão e uma moldura quadrada se abre em volta, como um lote sendo marcado.
+function buildHouse(btn, colors) {
   if (reducedMotion()) return;
-  btn.querySelector('svg')?.animate(
-    [{ transform: 'scale(1)' }, { transform: 'scale(.94)', offset: .35 }, { transform: 'scale(1)' }],
-    { duration: 460, easing: 'ease-in-out' }
-  );
+  const svg = btn.querySelector('svg'); if (!svg) return;
+  const part = c => svg.querySelector(c);
+  const ease = 'cubic-bezier(.2,.8,.3,1)', bounce = 'cubic-bezier(.3,1.6,.5,1)';
+  const draw = (el, delay, dur) => {
+    if (!el) return;
+    const len = el.getTotalLength?.() || 30;
+    el.animate([{ strokeDasharray: len, strokeDashoffset: len }, { strokeDasharray: len, strokeDashoffset: 0 }], { duration: dur, delay, easing: ease, fill: 'backwards' });
+  };
+  svg.animate([{ transform: 'scale(1)' }, { transform: 'scale(.82)', offset: .25 }, { transform: 'scale(1.1)', offset: .6 }, { transform: 'scale(1)' }], { duration: 900, easing: 'ease-out' });
+  draw(part('.house-walls'), 0, 460);
+  part('.house-door')?.animate([{ transform: 'translateY(4px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, delay: 380, easing: ease, fill: 'backwards' });
+  part('.house-roof')?.animate([{ transform: 'translateY(-9px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, delay: 260, easing: bounce, fill: 'backwards' });
+  part('.house-chimney')?.animate([{ transform: 'scaleY(0)', transformOrigin: '50% 100%', transformBox: 'fill-box' }, { transform: 'scaleY(1)', transformOrigin: '50% 100%', transformBox: 'fill-box' }], { duration: 300, delay: 600, easing: ease, fill: 'backwards' });
+
+  const host = btn.closest('dialog') || document.body;
+  const r = btn.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const dot = (cls, css) => { const el = document.createElement('span'); el.className = 'house-fx ' + cls; el.setAttribute('aria-hidden', 'true'); Object.assign(el.style, css); host.append(el); return el; };
+  const gone = el => a => a.finished.then(() => el.remove(), () => el.remove());
+  // Moldura do lote.
+  const frame = dot('house-fx-frame', { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderColor: colors[0] });
+  gone(frame)(frame.animate([{ transform: 'scale(1)', opacity: .9 }, { transform: 'scale(2.3)', opacity: 0 }], { duration: 760, delay: 240, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' }));
+  // Tijolos.
+  for (let i = 0; i < 18; i++) {
+    // O botão fica no alto do case: os tijolos se espalham para os lados e para baixo, em leque.
+    const a = Math.PI * rr(-.2, 1.2), d = rr(28, 74), size = rr(5, 9);
+    const el = dot('house-fx-brick', { left: `${cx}px`, top: `${cy}px`, width: `${size}px`, height: `${size * rr(.6, 1)}px`, background: colors[i % colors.length] });
+    const tx = Math.cos(a) * d, ty = Math.sin(a) * d;
+    gone(el)(el.animate([
+      { transform: 'translate(-50%,-50%) scale(.4) rotate(0deg)', opacity: 0 },
+      { transform: `translate(calc(-50% + ${(tx * .55).toFixed(1)}px), calc(-50% + ${(ty * .55).toFixed(1)}px)) scale(1) rotate(${rr(-90, 90).toFixed(0)}deg)`, opacity: 1, offset: .35 },
+      { transform: `translate(calc(-50% + ${tx.toFixed(1)}px), calc(-50% + ${(ty + 26).toFixed(1)}px)) scale(.8) rotate(${rr(-200, 200).toFixed(0)}deg)`, opacity: 0 },
+    ], { duration: rr(700, 950), delay: 260 + rr(0, 90), easing: 'cubic-bezier(.25,.6,.4,1)', fill: 'backwards' }));
+  }
+  // Fumaça da chaminé.
+  const ch = part('.house-chimney')?.getBoundingClientRect();
+  if (ch) for (let i = 0; i < 3; i++) {
+    const el = dot('house-fx-smoke', { left: `${ch.left + ch.width / 2}px`, top: `${ch.top}px`, background: colors[2 % colors.length] });
+    gone(el)(el.animate([
+      { transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 },
+      { transform: `translate(calc(-50% + ${(4 + i * 2)}px), calc(-50% - 8px)) scale(.9)`, opacity: .55, offset: .3 },
+      { transform: `translate(calc(-50% + ${(12 + i * 4)}px), calc(-50% - ${22 + i * 4}px)) scale(1.6)`, opacity: 0 },
+    ], { duration: 1000, delay: 800 + i * 200, easing: 'ease-out', fill: 'backwards' }));
+  }
 }
 
-/* REURB: troca coordenada das composições completas. Fontes são discretas por natureza:
-   o crossfade oculta a troca de métricas sem desfocar nem piscar cada bloco de texto. */
+/* ---------- REURB: o portfólio se reconstrói com a identidade do livreto ----------
+   Uma reação em cadeia que parte da casinha: cada bloco de texto troca de tipografia (Fraunces e
+   Montserrat) com uma breve "transfiguração", e cada forma arredondada vai ficando quadrada, com
+   pequenos intervalos conforme a distância até o botão. As cores se misturam ao mesmo tempo, e os
+   grafismos do projeto (horizonte de casas, linha de telhados) se constroem por último. */
 const REURB_FONTS = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,800;0,9..144,900;1,9..144,600&family=Montserrat:wght@400;500;600;700;800&display=swap';
 let reurbFonts;
 export function loadReurbFonts() {
   if (!reurbFonts) {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = REURB_FONTS; document.head.append(l);
     reurbFonts = new Promise(res => { l.onload = res; l.onerror = res; })
-      .then(() => Promise.all(['600 1em Fraunces', '700 1em Fraunces', '800 1em Fraunces', '900 1em Fraunces', 'italic 600 1em Fraunces', '400 1em Montserrat', '500 1em Montserrat', '600 1em Montserrat', '700 1em Montserrat', '800 1em Montserrat'].map(f => document.fonts.load(f))))
+      .then(() => Promise.all(['800 1em Fraunces', 'italic 600 1em Fraunces', '600 1em Montserrat', '500 1em Montserrat', '700 1em Montserrat'].map(f => document.fonts.load(f))))
       .catch(() => {});
   }
   return reurbFonts;
 }
-async function transfigure(next, apply) {
-  const root = document.documentElement;
-  if (next === 'reurb') {
-    // O case já solicita as fontes ao abrir; dê tempo para elas chegarem antes da troca.
-    await Promise.race([loadReurbFonts(), new Promise(r => setTimeout(r, 1800))]);
+const FONT_VARS = ['--font-display', '--font-body', '--font-mono'];
+const TEXT_UNITS = 'h1, h2, h3, h4, p, li, dt, dd, figcaption, label, summary, blockquote, .btn, .chip, .tag, .badge, .eyebrow, .brand, .main-nav a, .header-cta, .mono, .lead, .card-kicker, .case-head small, a';
+const CORNERS = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'];
+// Raio usado de fato em cada canto (999px numa pílula de 40px vale 20px; 50% vale meia largura).
+const corners = (el, st, r) => CORNERS.map(k => {
+  const v = st[k].split(' ')[0], n = parseFloat(v) || 0, lim = Math.min(r.width, r.height) / 2;
+  return Math.min(v.endsWith('%') ? n / 100 * Math.min(r.width, r.height) : n, lim);
+});
+const inView = r => r.width > 0 && r.height > 0 && r.bottom > -40 && r.top < innerHeight + 40 && r.right > -40 && r.left < innerWidth + 40;
+async function transfigure(btn, apply) {
+  const root = document.documentElement, cs = getComputedStyle(root);
+  const oldFonts = FONT_VARS.map(v => cs.getPropertyValue(v));
+  // A troca espera as fontes do REURB (já pedidas ao abrir o case), no máximo por um instante.
+  await Promise.race([loadReurbFonts(), new Promise(r => setTimeout(r, 900))]);
+
+  const b = btn.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2;
+  const far = Math.hypot(Math.max(bx, innerWidth - bx), Math.max(by, innerHeight - by));
+  const SPREAD = 1.5; // segundos entre o primeiro e o último elemento da cadeia
+  const at = r => .06 + Math.hypot(r.left + r.width / 2 - bx, r.top + r.height / 2 - by) / far * SPREAD + rr(0, .12);
+
+  // Só o que está na tela entra na cadeia; o resto já fica pronto (ninguém vê a troca).
+  const all = [...document.body.querySelectorAll('*')].filter(el => !el.closest('svg, canvas, .paint-stage, .ant-stage, [hidden]'));
+  const shapes = [], texts = [];
+  for (const el of all) {
+    const r = el.getBoundingClientRect();
+    if (!inView(r)) continue;
+    const st = getComputedStyle(el);
+    if (st.visibility === 'hidden' || st.display === 'contents') continue;
+    if (st.borderTopLeftRadius !== '0px' || st.borderBottomRightRadius !== '0px' || el.matches('.card, .project-card, .section-alt')) shapes.push([el, at(r), corners(el, st, r)]);
+    if (el.matches(TEXT_UNITS) && !el.parentElement.closest(TEXT_UNITS)) texts.push([el, at(r), st.fontFamily]);
   }
-  let applied = false;
-  const swap = () => { if (!applied) { apply(); applied = true; } };
-  try {
-    if (typeof document.startViewTransition === 'function') {
-      root.classList.add('rb-swap');
-      try {
-        const vt = document.startViewTransition(swap);
-        await vt.finished;
-        if (applied) return;
-      } catch {
-        if (applied) return;
-      } finally {
-        root.classList.remove('rb-swap');
-      }
-    }
-    // Alternativa para navegadores sem View Transitions: uma única passagem suave,
-    // sem mexer na posição da rolagem nem nas fontes individuais.
-    const surface = document.querySelector('.case-dialog[open]') || document.body;
-    const out = surface.animate([{ opacity: 1 }, { opacity: .12 }], {
-      duration: 320, easing: 'ease-in-out', fill: 'forwards'
-    });
-    try {
-      await out.finished;
-      root.classList.add('rb-swap');
-      swap();
-      void root.offsetWidth;
-      const incoming = surface.animate([{ opacity: .12 }, { opacity: 1 }], {
-        duration: 520, easing: 'ease-in-out', fill: 'backwards'
-      });
-      out.cancel();
-      await incoming.finished;
-    } finally {
-      out.cancel();
-    }
-  } catch {
-    swap();
-  } finally {
-    root.classList.remove('rb-swap');
+  // Os blocos de texto guardam a tipografia antiga até chegar a vez deles: a letra que já usam
+  // (herdada ou não) e as variáveis, para o que estiver dentro deles também esperar.
+  for (const [el, , family] of texts) { el.style.fontFamily = family; FONT_VARS.forEach((v, i) => el.style.setProperty(v, oldFonts[i])); }
+  for (const [el, t] of shapes) el.style.setProperty('--md', `${t.toFixed(2)}s`);
+  for (const [el, t] of texts) if (!el.style.getPropertyValue('--md')) el.style.setProperty('--md', `${t.toFixed(2)}s`);
+
+  root.classList.add('rb-morph');
+  void root.offsetWidth; // as durações escalonadas valem antes da troca de classe
+  apply();
+
+  // Cada canto vai do raio que tinha ao novo, na vez de cada forma (pílulas e círculos viram quadrados
+  // aos poucos, e não de uma vez no fim). Os raios são medidos em pixels reais para a curva ser visível.
+  for (const [el, t, from] of shapes) {
+    const to = corners(el, getComputedStyle(el), el.getBoundingClientRect());
+    if (from.every((v, i) => Math.abs(v - to[i]) < .5)) continue;
+    const kf = c => Object.fromEntries(CORNERS.map((k, i) => [k, `${c[i].toFixed(1)}px`]));
+    el.animate([kf(from), kf(to)], { duration: 950, delay: t * 1000, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'backwards' });
   }
+
+  for (const [el, t] of texts) {
+    // Transfiguração: o bloco perde nitidez por um instante, troca de letra e volta a se firmar.
+    el.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: .28, filter: 'blur(1.6px)', offset: .45 }, { opacity: 1, filter: 'blur(0)' }],
+      { duration: 620, delay: t * 1000, easing: 'cubic-bezier(.45,0,.25,1)' });
+    setTimeout(() => { el.style.removeProperty('font-family'); FONT_VARS.forEach(v => el.style.removeProperty(v)); }, t * 1000 + 280);
+  }
+  const end = (.06 + SPREAD + .12) * 1000 + 1200;
+  await new Promise(r => setTimeout(r, end));
+  root.classList.remove('rb-morph');
+  for (const [el] of [...shapes, ...texts]) { el.style.removeProperty('--md'); el.style.removeProperty('font-family'); FONT_VARS.forEach(v => el.style.removeProperty(v)); }
 }
 
 // Camada de tinta: uma tela por cima de tudo (popover no topo, acima do case aberto).
