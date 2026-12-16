@@ -122,7 +122,7 @@ function buildHouse(btn, colors) {
   const frame = dot('house-fx-frame', { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderColor: colors[0] });
   gone(frame)(frame.animate([{ transform: 'scale(1)', opacity: .9 }, { transform: 'scale(2.3)', opacity: 0 }], { duration: 760, delay: 240, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' }));
   // Confetes de tijolos: saem da casinha e atravessam toda a altura visível.
-  // O canvas fica no top layer para não ser recortado pelas bordas do case.
+  // A camada fica no top layer para não ser recortada pelas bordas do case.
   houseConfetti(btn, cx, cy, colors);
   // Fumaça da chaminé.
   const ch = part('.house-chimney')?.getBoundingClientRect();
@@ -137,69 +137,71 @@ function buildHouse(btn, colors) {
 }
 
 function houseConfetti(btn, cx, cy, colors) {
-  const cv = document.createElement('canvas');
-  cv.className = 'house-confetti-stage';
-  cv.setAttribute('aria-hidden', 'true');
-  Object.assign(cv.style, {
-    position: 'fixed', inset: '0', width: '100vw', height: '100dvh',
+  // Uma camada isolada: as trajetórias são calculadas só uma vez e o compositor
+  // anima transform/opacity, sem redesenhar um canvas de tela cheia a cada quadro.
+  const stage = document.createElement('div');
+  stage.className = 'house-confetti-stage';
+  stage.setAttribute('aria-hidden', 'true');
+  stage.inert = true;
+  const width = innerWidth, height = innerHeight;
+  Object.assign(stage.style, {
+    position: 'fixed', inset: '0', width: width + 'px', height: height + 'px',
     maxWidth: 'none', maxHeight: 'none', margin: '0', padding: '0',
-    border: '0', borderRadius: '0', background: 'transparent',
-    pointerEvents: 'none', zIndex: '2147483000'
+    border: '0', borderRadius: '0', background: 'transparent', overflow: 'hidden',
+    pointerEvents: 'none', zIndex: '2147483000', contain: 'strict'
   });
-  const host = btn.closest('dialog') || document.body;
-  if (typeof cv.showPopover === 'function') {
-    cv.setAttribute('popover', 'manual');
-    host.append(cv);
-    try { cv.showPopover(); } catch { cv.removeAttribute('popover'); }
-  } else host.append(cv);
+  const shadow = stage.attachShadow({ mode: 'open' });
+  const style = document.createElement('style');
+  style.textContent = ':host::backdrop{background:transparent;pointer-events:none} .piece{position:absolute;display:block;pointer-events:none;opacity:0;border-radius:1px;transform-origin:center;will-change:transform,opacity}';
+  shadow.append(style);
 
-  const ctx = cv.getContext('2d');
-  if (!ctx) { cv.remove(); return; }
-  const width = innerWidth, height = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
-  cv.width = Math.round(width * dpr); cv.height = Math.round(height * dpr);
-  ctx.scale(dpr, dpr);
+  const host = btn.closest('dialog') || document.body;
+  if (typeof stage.showPopover === 'function') {
+    stage.setAttribute('popover', 'manual');
+    host.append(stage);
+    try { stage.showPopover(); } catch { stage.removeAttribute('popover'); }
+  } else host.append(stage);
   const count = width < 700 ? 70 : 110;
-  const pieces = Array.from({ length: count }, (_, i) => {
+  const fragment = document.createDocumentFragment(), jobs = [];
+  for (let i = 0; i < count; i++) {
     const target = rr(width * .035, width * .965);
-    return {
-      color: colors[i % colors.length], w: rr(4, 9), h: rr(5, 13),
-      delay: rr(.02, .68), life: rr(2.8, 4.4),
-      target, spread: rr(22, 85), side: target < cx ? -1 : 1,
-      lift: rr(15, 85), wave: rr(7, 24), phase: rr(0, TAU),
-      angle: rr(-Math.PI, Math.PI), spin: rr(-8, 8), flutter: rr(6, 11)
-    };
-  });
-  const start = performance.now();
-  function tick(now) {
-    if (!cv.isConnected) return;
-    ctx.clearRect(0, 0, width, height);
-    const elapsed = (now - start) / 1000;
-    let alive = false;
-    for (const p of pieces) {
-      const t = (elapsed - p.delay) / p.life;
-      if (t >= 1) continue;
-      alive = true;
-      if (t < 0) continue;
-      // Impulso inicial, seguido de uma queda com gravidade leve e balanço de papel.
-      const spread = 1 - (1 - t) ** 2.6;
+    const w = rr(4, 9), h = rr(5, 13);
+    const delay = rr(.02, .68), life = rr(2.8, 4.4);
+    const spread = rr(22, 85), side = target < cx ? -1 : 1;
+    const lift = rr(15, 85), wave = rr(7, 24), phase = rr(0, TAU);
+    const angle = rr(-Math.PI, Math.PI), spin = rr(-8, 8), flutter = rr(6, 11);
+    const el = document.createElement('span');
+    el.className = 'piece';
+    Object.assign(el.style, {
+      left: cx - w / 2 + 'px', top: cy - h / 2 + 'px',
+      width: w + 'px', height: h + 'px', background: colors[i % colors.length]
+    });
+    const frames = [];
+    // Amostras de uma trajetória contínua; o navegador interpola entre elas.
+    const steps = 24;
+    for (let n = 0; n <= steps; n++) {
+      const t = n / steps;
+      const progress = 1 - (1 - t) ** 2.6;
       const impulse = Math.sin(Math.PI * Math.min(1, t / .22));
-      const x = Math.max(4, Math.min(width - 4,
-        cx + (p.target - cx) * spread + p.side * p.spread * impulse
-        + Math.sin(t * 13 + p.phase) * p.wave * Math.sin(Math.PI * t)));
-      const y = cy + (height + 25 - cy) * t ** 1.12 - p.lift * impulse;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(p.angle + p.spin * t);
-      ctx.scale(.35 + .65 * Math.abs(Math.cos(elapsed * p.flutter + p.phase)), 1);
-      ctx.globalAlpha = Math.min(1, t * 25);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-      ctx.restore();
+      const x = Math.max(4, Math.min(width - 4, cx + (target - cx) * progress
+        + side * spread * impulse + Math.sin(t * 13 + phase) * wave * Math.sin(Math.PI * t)));
+      const y = cy + (height + 25 - cy) * t ** 1.12 - lift * impulse;
+      const flip = .35 + .65 * Math.abs(Math.cos(t * life * flutter + phase));
+      frames.push({
+        offset: t, opacity: Math.min(1, t * 25),
+        transform: `translate3d(${(x-cx).toFixed(2)}px,${(y-cy).toFixed(2)}px,0) rotate(${(angle+spin*t).toFixed(4)}rad) scaleX(${flip.toFixed(3)})`
+      });
     }
-    if (alive) requestAnimationFrame(tick);
-    else cv.remove();
+    fragment.append(el);
+    jobs.push({ el, frames, duration: life * 1000, delay: delay * 1000 });
   }
-  requestAnimationFrame(tick);
+  shadow.append(fragment);
+  const animations = jobs.map(({ el, frames, duration, delay }) =>
+    el.animate(frames, { duration, delay, easing: 'linear', fill: 'both' }));
+  const cleanup = () => { stage.remove(); };
+  Promise.allSettled(animations.map(a => a.finished)).then(cleanup);
+  // Também libera a camada caso a página interrompa as animações.
+  setTimeout(cleanup, 5500);
 }
 
 /* ---------- REURB: o portfólio se reconstrói com a identidade do livreto ----------
@@ -240,7 +242,7 @@ async function transfigure(btn, apply) {
   const at = r => .06 + Math.hypot(r.left + r.width / 2 - bx, r.top + r.height / 2 - by) / far * SPREAD + rr(0, .12);
 
   // Só o que está na tela entra na cadeia; o resto já fica pronto (ninguém vê a troca).
-  const all = [...document.body.querySelectorAll('*')].filter(el => !el.closest('svg, canvas, .paint-stage, .ant-stage, [hidden]'));
+  const all = [...document.body.querySelectorAll('*')].filter(el => !el.closest('svg, canvas, .paint-stage, .ant-stage, .house-confetti-stage, [hidden]'));
   const shapes = [], texts = [];
   for (const el of all) {
     const r = el.getBoundingClientRect();
