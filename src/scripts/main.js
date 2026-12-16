@@ -3,7 +3,7 @@ import media from '../data/media.js?v=partitura-20261216';
 import { openLightbox } from './lightbox.js';
 import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=notas-20261216';
 
-import { initReurbSkyline } from './reurb-skyline.js?v=20261216';
+import { initReurbSkyline } from './reurb-skyline.js?v=grafismos-originais-20261216';
 
 initReurbSkyline();
 
