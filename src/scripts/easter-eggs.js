@@ -17,7 +17,20 @@ const ANT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentCo
 // Timão: aro, cubo e oito raios com punhos, nas cores do site.
 const HELM_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="1.7"/><path d="M12 1.8v4M12 18.2v4M1.8 12h4M18.2 12h4M4.8 4.8l2.8 2.8M16.4 16.4l2.8 2.8M19.2 4.8l-2.8 2.8M7.6 16.4l-2.8 2.8"/><path d="M12 7.3v3M12 13.7v3M7.3 12h3M13.7 12h3" stroke-width="1.2" opacity=".7"/></svg>';
 
-export const eggButton = egg => egg === 'formigas'
+// Pincel da paleta de Minas: estado exclusivamente da página atual.
+const BRUSH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 6.5 3-3a2.1 2.1 0 0 1 3 3l-8.6 8.6-3-3Z"/><path d="M9 12.1c-2.7-.5-4.5 1-4.5 3.5 0 1.8-.8 3-2.1 3.9 3.1 1.2 7.9.5 8.7-3 .2-.8.1-1.4-.1-2.2"/></svg>';
+const minasActive = () => document.documentElement.classList.contains('minas-palette');
+function toggleMinasPalette(btn) {
+  const active = document.documentElement.classList.toggle('minas-palette');
+  btn.setAttribute('aria-pressed', String(active));
+  btn.setAttribute('aria-label', active ? 'Restaurar cores originais' : 'Colorir o portfólio com Minas em Fragmentos');
+  btn.title = btn.getAttribute('aria-label');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = active ? '#042040' : '#0B171B';
+}
+export const eggButton = egg => egg === 'minas-palette'
+  ? `<button class="case-egg case-egg-brush" type="button" data-egg="minas-palette" aria-pressed="${minasActive()}" aria-label="${minasActive() ? 'Restaurar cores originais' : 'Colorir o portfólio com Minas em Fragmentos'}" title="${minasActive() ? 'Restaurar cores originais' : 'Colorir o portfólio com Minas em Fragmentos'}">${BRUSH_ICON}</button>`
+  : egg === 'formigas'
   ? `<button class="case-egg case-egg-ant" type="button" data-egg="formigas" aria-label="Chamar as formigas" title="Chamar as formigas">${ANT_ICON}</button>`
   : egg === 'apito'
     ? `<button class="case-egg case-egg-helm" type="button" data-egg="apito" aria-label="Tocar o apito do navio" title="Tocar o apito do navio">${HELM_ICON}</button>`
@@ -285,6 +298,7 @@ export function bindEasterEggs(root) {
     if (!b) return;
     if (b.dataset.egg === 'formigas') playAnts(b);
     else if (b.dataset.egg === 'apito') playWhistle(b);
+    else if (b.dataset.egg === 'minas-palette') toggleMinasPalette(b);
   });
   // O apito começa a carregar quando o mouse chega perto do timão, para tocar sem atraso.
   root.addEventListener('pointerover', e => { if (e.target.closest?.('[data-egg="apito"]') && !hornBuffer) loadHorn(); });
