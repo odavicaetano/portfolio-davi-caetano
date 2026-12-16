@@ -1,5 +1,5 @@
 // QR Studio: Pixel Invasion. Independent, temporary arcade layer.
-import {playerSprite, enemySprites, enemySpecs, heartIcon, speakerIcon, powerSpecs, dropSprites} from './qr-arcade-art.js?v=qr-enemies-20261216';
+import {playerSprite, enemySprites, enemySpecs, heartIcon, speakerIcon, powerSpecs, dropSprites} from './qr-arcade-art.js?v=final-polish-20261216';
 let active=null;
 export function prepareQRArcade(){
   if(document.getElementById('qr-arcade-font'))return;
