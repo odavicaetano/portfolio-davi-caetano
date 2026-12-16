@@ -99,7 +99,7 @@ export const enemySpecs=[
   {name:'Scanner Fighter',size:29,hp:2,points:30,speed:38,rate:1.25,spread:2},
   {name:'Data Bomber',size:32,hp:4,points:40,speed:20,rate:1.4,spread:3},
   {name:'Glitch Eye',size:28,hp:3,points:50,speed:29,rate:1.55,spread:3},
-  {name:'Core Guardian',size:46,hp:15,points:150,speed:15,rate:.85,spread:5}
+  {name:'Core Guardian',size:76,hp:32,points:250,speed:12,rate:1.15,spread:7}
 ];
 export function enemySprites(){
   return enemySpecs.map((spec,k)=>{
@@ -132,10 +132,15 @@ export function enemySprites(){
       r(9,11,14,10,1);r(11,12,10,8,5);r(13,11,6,10,6);r(14,13,4,6,0);
       r(15,14,2,2,7);r(13,5,6,2,4);r(13,25,6,2,4);
     }else{
-      r(4,3,24,24,0);r(1,8,30,17,0);r(3,10,26,13,2);r(6,5,20,22,3);
-      sym(2,11,5,11,4);sym(3,13,3,7,6);qr(7,8,6);qr(18,8,6);
-      r(11,16,10,10,0);r(13,17,6,7,5);r(15,18,2,4,7);
-      sym(6,24,5,5,4);sym(7,25,3,3,7);r(12,4,8,2,7);r(13,28,6,3,5);
+      // Heavy dreadnought: broad armored wings, central reactor and four gun pods.
+      r(12,1,8,30,0);r(8,5,16,24,0);sym(1,8,9,18,0);sym(3,4,5,24,0);
+      sym(2,9,8,14,2);sym(4,5,3,22,3);sym(3,10,5,10,4);
+      r(10,5,12,23,3);r(12,2,8,27,2);r(14,2,4,4,6);
+      sym(8,8,4,16,4);sym(9,9,2,12,6);sym(1,13,3,8,5);
+      r(12,10,8,12,0);r(13,11,6,10,5);r(14,13,4,6,7);
+      sym(5,22,3,7,0);sym(6,23,2,5,6);sym(10,25,3,6,0);sym(11,26,1,4,7);
+      r(13,23,6,5,4);r(15,24,2,3,7);sym(3,7,2,2,7);sym(3,21,2,2,7);
+
     }
     return c;
   });
