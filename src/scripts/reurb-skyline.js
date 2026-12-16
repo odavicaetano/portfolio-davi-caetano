@@ -75,7 +75,7 @@ export function initReurbSkyline() {
   root.classList.add('reurb-skyline-ready');
 
   let active = false, observer, raf = 0;
-  const blocked = () => !!document.querySelector('dialog[open]');
+  const blocked = () => root.classList.contains('rb-swap') || !!document.querySelector('dialog[open]');
   const inView = el => {
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight - Math.min(20, r.height * .15);
