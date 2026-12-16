@@ -332,12 +332,12 @@ p:last-child { margin-bottom: 0; }
 .section-head > div { max-width: 46rem; }
 .section-note { max-width: 36ch; color: var(--muted); font-size: .95rem; line-height: 1.8; margin: 0; }
 .head-meta { margin: 1rem 0 0; }
-/* Numerais vazados de fundo, com leve paralaxe */
+/* Numerais vazados de fundo: permanecem dentro de cada seção. */
 .section-index {
   position: absolute; top: clamp(1rem, 4vw, 3rem); right: var(--gutter); z-index: 0; pointer-events: none; user-select: none;
-  font: 800 clamp(6rem, 3rem + 9vw, 12rem)/.8 var(--font-display); letter-spacing: -.05em;
+  font: 800 clamp(5rem, 3rem + 8vw, 11rem)/1.15 var(--font-display); letter-spacing: -.05em;
   color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--paint-text) 6%, transparent);
-  transform: translateY(var(--py, 0));
+  transform: none;
 }
 .section > .container { z-index: 1; }
 
@@ -372,7 +372,7 @@ p:last-child { margin-bottom: 0; }
 
 /* ---------- Helena 3D ---------- */
 #helena-3d { overflow: hidden; }
-.giant-outline { position: absolute; right: -3vw; top: 1vw; z-index: 0; pointer-events: none; user-select: none; font: 800 clamp(10rem, 26vw, 24rem)/.8 var(--font-display); letter-spacing: -.06em; color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--paint-glow) 6%, transparent); transform: translateY(var(--py, 0)); }
+.giant-outline { position: absolute; right: var(--gutter); top: clamp(1.5rem, 3vw, 3rem); z-index: 0; pointer-events: none; user-select: none; font: 800 clamp(7rem, 19vw, 19rem)/1.12 var(--font-display); letter-spacing: -.06em; color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--paint-glow) 6%, transparent); transform: none; }
 .statue-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: clamp(1.75rem, 4vw, 4rem); align-items: start; }
 .statue-viewer { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius); border: 1px solid var(--border); background: var(--paint-bg2); box-shadow: 0 40px 100px -50px color-mix(in srgb, var(--paint-hover) 50%, transparent); }
 .viewer-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1rem; padding: .9rem 1rem .9rem 1.25rem; border-bottom: 1px solid var(--border-soft); background: color-mix(in srgb, var(--paint-bg) 55%, transparent); }
@@ -712,7 +712,7 @@ dialog { color: var(--text); }
   .scroll-cue { display: none; }
   .pillars { gap: .6rem 1.4rem; }
   .section-head { align-items: flex-start; }
-  .section-index { top: 1rem; font-size: 7rem; }
+  .section-index { top: 1.35rem; font-size: clamp(4rem, 16vw, 6rem); }
   .stats > div { padding: 1.1rem .75rem 1.1rem 0; }
   .stats > div + div { padding-left: .75rem; }
   .stats dt { font-size: .62rem; }
@@ -1306,9 +1306,6 @@ html.reurb-theme .eyebrow-line, html.reurb-theme .case-block h3::before, html.re
 .project-card .card-body::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: linear-gradient(90deg, var(--paint-grad1), var(--paint-grad3) 55%, var(--paint-hover)); transform: scaleX(0); transform-origin: left; transition: transform 1s var(--ease-out) calc(var(--md, 0s) + .3s); pointer-events: none; }
 html.reurb-theme .project-card .card-body::before { transform: scaleX(1); }
 /* Horizonte de casas: sobe do pé da abertura e do contato por último, quando a casa já está montada. */
-.hero::after, .contact::after { content: ''; position: absolute; left: 0; right: 0; height: 40px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='40' viewBox='0 0 240 40'%3E%3Crect fill='%23C14423' x='0' y='14' width='16' height='26'/%3E%3Crect fill='%23F4ECE1' x='3' y='18' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='10' y='18' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='3' y='24' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='10' y='24' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='3' y='30' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='10' y='30' width='3' height='3'/%3E%3Cpath fill='%23972A27' d='M16 32l12 -4v12h-12z'/%3E%3Cpath fill='%23972A27' d='M29 32l12 -4v12h-12z'/%3E%3Cpath fill='%23972A27' d='M43 25h16v15h-16z M42 25l9.0 -7.2l9.0 7.2z'/%3E%3Crect fill='%23F4ECE1' x='49.1' y='34' width='3.8' height='6'/%3E%3Cpath fill='%23C14423' d='M60 23h16v17h-16z M59 23l9.0 -7.2l9.0 7.2z'/%3E%3Crect fill='%23F4ECE1' x='66.1' y='34' width='3.8' height='6'/%3E%3Cpath fill='%23EC2F06' d='M77 27h16v13h-16z M76 27l9.0 -7.2l9.0 7.2z'/%3E%3Crect fill='%23F4ECE1' x='83.1' y='34' width='3.8' height='6'/%3E%3Cpath fill='%23972A27' d='M95 32l12 -4v12h-12z'/%3E%3Cpath fill='%23E99B25' d='M109 32l12 -4v12h-12z'/%3E%3Cpath fill='%23972A27' d='M121 27h20v13h-20z M120 27l11.0 -9.0l11.0 9.0z'/%3E%3Crect fill='%23F4ECE1' x='128.6' y='34' width='4.8' height='6'/%3E%3Cpath fill='%23C14423' d='M142 27h20v13h-20z M141 27l11.0 -9.0l11.0 9.0z'/%3E%3Crect fill='%23F4ECE1' x='149.6' y='34' width='4.8' height='6'/%3E%3Crect fill='%23EC2F06' x='164' y='14' width='14' height='26'/%3E%3Crect fill='%23F4ECE1' x='167' y='18' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='172' y='18' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='167' y='24' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='172' y='24' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='167' y='30' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='172' y='30' width='3' height='3'/%3E%3Cpath fill='%23474170' d='M180 32l12 -4v12h-12z'/%3E%3Crect fill='%23972A27' x='192' y='14' width='14' height='26'/%3E%3Crect fill='%23F4ECE1' x='195' y='18' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='200' y='18' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='195' y='24' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='200' y='24' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='195' y='30' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='200' y='30' width='3' height='3'/%3E%3Cpath fill='%23E99B25' d='M208 23h20v17h-20z M207 23l11.0 -9.0l11.0 9.0z'/%3E%3Crect fill='%23F4ECE1' x='215.6' y='34' width='4.8' height='6'/%3E%3Crect fill='%23E99B25' x='229' y='10' width='16' height='30'/%3E%3Crect fill='%23F4ECE1' x='232' y='14' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='239' y='14' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='232' y='20' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='239' y='20' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='232' y='26' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='239' y='26' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='232' y='32' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='239' y='32' width='3' height='3'/%3E%3C/svg%3E") repeat-x left bottom / 240px 40px; pointer-events: none; opacity: 0; transition: transform 1.4s var(--ease-out) 1.2s, opacity .8s ease 1.2s; }
-.hero::after, .contact::after { bottom: 0; z-index: 0; transform: translateY(100%); }
-html.reurb-theme .hero::after, html.reurb-theme .contact::after { transform: none; opacity: .9; }
 /* A casinha: o telhado assenta quando a identidade do REURB está ativa. */
 .case-egg-house svg { overflow: visible; }
 .case-egg-house .house-roof, .case-egg-house .house-chimney { transition: transform .6s var(--ease-out); }
@@ -1401,25 +1398,9 @@ html.reurb-theme .hero::after, html.reurb-theme .contact::after { transform: non
   --grad: linear-gradient(100deg, var(--paint-grad1) 0%, var(--paint-grad2) 30%, var(--paint-grad3) 60%, var(--paint-grad4) 100%);
 }
 html.reurb-theme .section-alt { border-block-color: transparent; border-bottom-width: 0; }
-/* No REURB, a Fraunces precisa de uma caixa mais alta e posição estável:
-   todos os numerais ficam inteiros, inclusive no mobile, sem recorte pelo paralaxe. */
-html.reurb-theme .section > .section-index {
-  transform: none;
-  top: clamp(2rem, 4.5vw, 3.5rem);
-  line-height: 1.15;
-}
-@media (max-width: 760px) {
-  html.reurb-theme .section > .section-index {
-    top: 1.65rem;
-    font-size: clamp(4.5rem, 20vw, 6.5rem);
-  }
-}
 html.reurb-theme #projetos > .section-index {
   color: color-mix(in srgb, #474170 16%, transparent);
 }
-html.reurb-theme .section-alt::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; z-index: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='40' viewBox='0 0 240 40'%3E%3Crect fill='%23F4ECE1' x='0' y='14' width='16' height='26'/%3E%3Crect fill='%23F4ECE1' x='3' y='18' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='10' y='18' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='3' y='24' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='10' y='24' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='3' y='30' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='10' y='30' width='3' height='3'/%3E%3Cpath fill='%23F4ECE1' d='M16 32l12 -4v12h-12z'/%3E%3Cpath fill='%23F4ECE1' d='M29 32l12 -4v12h-12z'/%3E%3Cpath fill='%23F4ECE1' d='M43 25h16v15h-16z M42 25l9.0 -7.2l9.0 7.2z'/%3E%3Crect fill='%23F4ECE1' x='49.1' y='34' width='3.8' height='6'/%3E%3Cpath fill='%23F4ECE1' d='M60 23h16v17h-16z M59 23l9.0 -7.2l9.0 7.2z'/%3E%3Crect fill='%23F4ECE1' x='66.1' y='34' width='3.8' height='6'/%3E%3Cpath fill='%23F4ECE1' d='M77 27h16v13h-16z M76 27l9.0 -7.2l9.0 7.2z'/%3E%3Crect fill='%23F4ECE1' x='83.1' y='34' width='3.8' height='6'/%3E%3Cpath fill='%23F4ECE1' d='M95 32l12 -4v12h-12z'/%3E%3Cpath fill='%23F4ECE1' d='M109 32l12 -4v12h-12z'/%3E%3Cpath fill='%23F4ECE1' d='M121 27h20v13h-20z M120 27l11.0 -9.0l11.0 9.0z'/%3E%3Crect fill='%23F4ECE1' x='128.6' y='34' width='4.8' height='6'/%3E%3Cpath fill='%23F4ECE1' d='M142 27h20v13h-20z M141 27l11.0 -9.0l11.0 9.0z'/%3E%3Crect fill='%23F4ECE1' x='149.6' y='34' width='4.8' height='6'/%3E%3Crect fill='%23F4ECE1' x='164' y='14' width='14' height='26'/%3E%3Crect fill='%23F4ECE1' x='167' y='18' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='172' y='18' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='167' y='24' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='172' y='24' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='167' y='30' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='172' y='30' width='3' height='3'/%3E%3Cpath fill='%23F4ECE1' d='M180 32l12 -4v12h-12z'/%3E%3Crect fill='%23F4ECE1' x='192' y='14' width='14' height='26'/%3E%3Crect fill='%23F4ECE1' x='195' y='18' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='200' y='18' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='195' y='24' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='200' y='24' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='195' y='30' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='200' y='30' width='3' height='3'/%3E%3Cpath fill='%23F4ECE1' d='M208 23h20v17h-20z M207 23l11.0 -9.0l11.0 9.0z'/%3E%3Crect fill='%23F4ECE1' x='215.6' y='34' width='4.8' height='6'/%3E%3Crect fill='%23F4ECE1' x='229' y='10' width='16' height='30'/%3E%3Crect fill='%23F4ECE1' x='232' y='14' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='239' y='14' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='232' y='20' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='239' y='20' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='232' y='26' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='239' y='26' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='232' y='32' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='239' y='32' width='3' height='3'/%3E%3Crect fill='%23F4ECE1' x='0' y='39' width='240' height='2'/%3E%3C/svg%3E") repeat-x left bottom / 240px 40px; }
-html.reurb-theme .section-alt::after { animation: horizon-up 1.3s var(--ease-out) both; }
-@keyframes horizon-up { from { transform: translateY(100%); } }
 html.reurb-theme .section-index, html.reurb-theme .giant-outline { -webkit-text-stroke: 0; color: color-mix(in srgb, var(--paint-grad1) 16%, transparent); font-weight: 900; letter-spacing: -.03em; }
 html.reurb-theme .section-alt .section-index, html.reurb-theme .section-alt .giant-outline { color: color-mix(in srgb, #E99B25 9%, transparent); }
 html.reurb-theme .kinetic-list span { font-style: italic; font-weight: 600; letter-spacing: -.01em; }
@@ -1428,14 +1409,6 @@ html.reurb-theme .btn-primary, html.reurb-theme .header-cta { background: var(--
 html.reurb-theme .main-nav ul { padding: 0; gap: 0; }
 html.reurb-theme .header-cta { min-height: 46px; }
 /* Carimbo: "O futuro tem endereço certo", batido sobre a abertura no fim da reconstrução. */
-.reurb-stamp { position: absolute; z-index: 3; left: 4%; top: 6%; width: clamp(84px, 8.5vw, 124px); height: auto; color: var(--paint-accent); fill: none; stroke: currentColor; pointer-events: none; opacity: 0; transform: rotate(-14deg) scale(1.7); transition: transform .35s ease, opacity .3s ease; }
-.reurb-stamp .st-ring { stroke-width: 2.2; }
-.reurb-stamp .st-dash { stroke-width: 1; stroke-dasharray: 2 3; }
-.reurb-stamp .st-house { stroke-width: 2.6; stroke-linecap: square; stroke-linejoin: miter; }
-.reurb-stamp .st-text { fill: currentColor; stroke: none; font: 800 8.4px/1 var(--font-body); letter-spacing: .08em; }
-html.reurb-theme .reurb-stamp { opacity: .92; transform: rotate(-14deg); transition: transform .5s cubic-bezier(.3, 1.5, .5, 1) 1.9s, opacity .2s ease 1.9s; }
-@media (max-width: 760px) { .reurb-stamp { left: 2%; top: 4%; width: 78px; } }
-@media (prefers-reduced-motion: reduce) { .reurb-stamp, html.reurb-theme .reurb-stamp { transition: opacity .3s; } html.reurb-theme .section-alt::after { animation: none; } }
 html.reurb-theme .header-cta:hover, html.reurb-theme .btn-primary:hover { border-color: var(--paint-accent); }
 
 /* Notas que saem da partitura do piano (galeria do Titanic), por cima do visualizador. */
@@ -1445,73 +1418,102 @@ html.reurb-theme .lb-caption { color: #E6DCCD; }
 html.reurb-theme .lb-count { color: #B9AEBF; }
 
 
-/* REURB: o horizonte original cresce casa por casa, quando chega à área visível. */
-html.reurb-skyline-ready .hero::after,
-html.reurb-skyline-ready .contact::after,
-html.reurb-skyline-ready.reurb-theme .section-alt::after { content: none; animation: none; }
-.reurb-skyline {
-  position: absolute; inset: auto 0 0; height: 40px; z-index: 0;
-  pointer-events: none; overflow: hidden; visibility: hidden; opacity: 0;
-  transition: opacity .35s ease; line-height: 0;
+
+/* Numerais: mesmo enquadramento seguro nos três temas; decoração atrás do conteúdo. */
+.section { isolation: isolate; }
+.section > .section-index, .section > .giant-outline { z-index: 0; }
+.section > .container { z-index: 2; }
+@media (max-width: 760px) {
+  .section > .giant-outline { top: 1.25rem; font-size: clamp(6rem, 21vw, 10rem); }
 }
-.section-alt > .reurb-skyline { height: 64px; }
+html.reurb-theme .section > .section-index { top: clamp(1.5rem, 4vw, 3rem); }
+@media (max-width: 760px) {
+  html.reurb-theme .section > .section-index { top: 1.35rem; }
+}
+
+/* REURB — módulos SVG proporcionais, com cada construção animada em conjunto. */
+:root {
+  --reurb-city-color-height: clamp(76px, 6vw, 116px);
+  --reurb-city-divider-height: clamp(58px, 4.7vw, 86px);
+}
+.reurb-skyline {
+  position: absolute; inset: auto 0 0; z-index: 1;
+  height: var(--reurb-city-color-height);
+  display: flex; align-items: flex-end; justify-content: flex-start;
+  overflow: hidden; visibility: hidden; opacity: 0; pointer-events: none;
+  line-height: 0; transition: opacity .25s ease;
+}
+.reurb-skyline-indigo, .reurb-skyline-cream { height: var(--reurb-city-divider-height); }
 html.reurb-theme .reurb-skyline { visibility: visible; opacity: 1; }
 .reurb-skyline > svg.reurb-skyline-art {
-  display: block; width: 100%; height: 100%; overflow: hidden;
-  stroke: none; border-radius: 0;
+  display: block; flex: 0 0 var(--city-tile-width, 500px);
+  width: var(--city-tile-width, 500px); min-width: var(--city-tile-width, 500px);
+  height: 100%; max-width: none; overflow: hidden; stroke: none; border-radius: 0;
 }
-.reurb-skyline-art .pp {
-  stroke: none; transform-box: fill-box; transform-origin: 50% 100%;
-  transform: scaleY(0);
+.reurb-skyline-art path { stroke: none; }
+.reurb-skyline-art .city-building {
+  transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0);
 }
-html.reurb-theme .reurb-skyline.is-risen .pp {
+html.reurb-theme .reurb-skyline.is-risen .city-building {
   transform: scaleY(1); transition: transform .9s cubic-bezier(.2,.75,.3,1);
   transition-delay: calc(var(--o, 0) * 1.1s);
 }
-/* A base creme já coincide com a seção de baixo: sem traço ou fresta na junção. */
-.section-alt > .reurb-skyline .pp:last-child { transform: none; }
-@media (max-width: 760px) {
-  .section-alt > .reurb-skyline { height: 52px; }
+.reurb-skyline-art .city-base { transform: none; }
+html.reurb-theme :is(#sobre, #projetos, .section-alt) {
+  padding-bottom: max(var(--section), calc(var(--reurb-city-divider-height) + 1.25rem));
 }
-@media (prefers-reduced-motion: reduce) {
-  .reurb-skyline, html.reurb-theme .reurb-skyline .pp { transition: none; }
-  html.reurb-theme .reurb-skyline .pp { transform: none; }
+html.reurb-theme :is(.hero, .contact, .site-footer) {
+  padding-bottom: max(var(--section), calc(var(--reurb-city-color-height) + 1rem));
 }
+html.reurb-theme .site-footer { border-top-color: transparent; }
 
-
-/* Grafismos originais da apresentação REURB, exclusivos da identidade temporária. */
-.reurb-skyline-indigo { height: 64px; }
-.reurb-skyline-indigo .pp:last-child { transform: none; }
-html.reurb-theme #sobre, html.reurb-theme #projetos { padding-bottom: max(var(--section), 80px); }
+/* Grafismos SVG originais: linhas traçadas e preenchimentos revelados em sequência. */
 .reurb-drawing {
-  position: absolute; z-index: 0; pointer-events: none;
-  visibility: hidden; opacity: 0; transition: opacity .5s ease;
+  position: absolute; z-index: 0; pointer-events: none; visibility: hidden;
+  opacity: 0; transition: opacity .4s ease; line-height: 0;
 }
-.reurb-drawing-blueprint { width: clamp(100px, 19vw, 250px); left: 1.5%; bottom: 76px; }
+.reurb-drawing-blueprint { width: clamp(100px, 19vw, 250px); left: 1.5%; bottom: calc(var(--reurb-city-divider-height) + 12px); }
+.reurb-drawing-lots { width: clamp(120px, 24vw, 320px); right: 1.5%; bottom: calc(var(--reurb-city-divider-height) + 18px); }
 .reurb-drawing-house { width: clamp(80px, 13vw, 155px); right: 4%; top: 12%; }
-.reurb-drawing > svg { display: block; width: 100%; height: auto; fill: none; stroke: none; }
+.reurb-drawing > svg { display: block; width: 100%; height: auto; stroke: none; }
 .reurb-drawing .dr { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.reurb-drawing .pp { transform-box: fill-box; transform-origin: 50% 50%; transform: scale(0); }
 html.reurb-theme .reurb-drawing { visibility: visible; }
-html.reurb-theme .reurb-drawing.is-risen { opacity: .24; }
+html.reurb-theme .reurb-drawing.is-risen { opacity: .23; }
 html.reurb-theme .reurb-drawing.is-risen .dr {
-  stroke-dashoffset: 0; transition: stroke-dashoffset 1.6s var(--ease-out);
+  stroke-dashoffset: 0; transition: stroke-dashoffset 1.6s cubic-bezier(.2,.75,.3,1);
   transition-delay: calc(var(--o, 0) * 1.2s);
 }
-/* Carimbo original: a máscara preserva integralmente os recortes e a tipografia do SVG. */
+html.reurb-theme .reurb-drawing.is-risen .pp {
+  transform: scale(1); transition: transform .7s cubic-bezier(.3,1.6,.5,1);
+  transition-delay: calc(.5s + var(--o, 0) * 1.3s);
+}
+
+/* Selo original da apresentação, com máscara alfa preservando todos os detalhes. */
 .reurb-stamp.reurb-stamp-original {
-  aspect-ratio: 717.5 / 710.92; height: auto;
+  position: absolute; z-index: 3; left: 4%; top: 6%;
+  width: clamp(84px, 8.5vw, 124px); aspect-ratio: 717.5 / 710.92;
+  height: auto; pointer-events: none; visibility: hidden; opacity: 0;
+  transform: rotate(-28deg) scale(2.4);
   background: var(--paint-accent);
   -webkit-mask: url("../../apresentacoes/o-futuro-tem-endereco-certo/assets/img/grafismo-05.svg") center / contain no-repeat;
   mask: url("../../apresentacoes/o-futuro-tem-endereco-certo/assets/img/grafismo-05.svg") center / contain no-repeat;
 }
-html.reurb-theme .reurb-stamp.reurb-stamp-original { transform: rotate(-8deg); }
+html.reurb-theme .reurb-stamp-original { visibility: visible; }
+html.reurb-theme .reurb-stamp-original.is-risen {
+  opacity: .92; transform: rotate(-8deg) scale(1);
+  transition: opacity .25s ease, transform .7s cubic-bezier(.2,1.5,.4,1);
+}
 @media (max-width: 760px) {
-  .reurb-skyline-indigo { height: 52px; }
-  .reurb-drawing-blueprint { bottom: 62px; }
+  :root { --reurb-city-color-height: 72px; --reurb-city-divider-height: 54px; }
   .reurb-drawing-house { right: 1rem; top: 1rem; }
-  html.reurb-theme .reurb-drawing.is-risen { opacity: .14; }
+  html.reurb-theme .reurb-drawing.is-risen { opacity: .15; }
+  .reurb-stamp.reurb-stamp-original { left: 3%; top: 6%; width: 78px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  html.reurb-theme .reurb-drawing .dr { stroke-dashoffset: 0; transition: none; }
-  .reurb-drawing { transition: none; }
+  .reurb-skyline, .reurb-drawing, html.reurb-theme .reurb-stamp-original.is-risen,
+  html.reurb-theme .reurb-skyline.is-risen .city-building,
+  html.reurb-theme .reurb-drawing.is-risen :is(.dr,.pp) { transition: none; }
+  html.reurb-theme .reurb-skyline .city-building, html.reurb-theme .reurb-drawing .pp { transform: none; }
+  html.reurb-theme .reurb-drawing .dr { stroke-dashoffset: 0; }
 }
