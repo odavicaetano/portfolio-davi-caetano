@@ -11,7 +11,9 @@ const LOTS_DRAWING = "<svg class=\"reurb-drawing-art\" viewBox=\"-1.00 -8.00 123
 // Agrupa as partes da mesma construção sem redesenhar os vetores originais.
 // Cada telhado e janela acompanha a base da casa, evitando partes soltas no crescimento.
 function cityTemplate(art, color) {
-  const svg = new DOMParser().parseFromString(art, 'image/svg+xml').documentElement;
+  const template = document.createElement('template');
+  template.innerHTML = art;
+  const svg = template.content.firstElementChild;
   const ns = 'http://www.w3.org/2000/svg';
   const height = color ? 40 : 21.5;
   svg.setAttribute('viewBox', '0 0 300 ' + height);
@@ -90,19 +92,19 @@ export function initReurbSkyline() {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
       const tileWidth = r.height * ratio;
-      const count = Math.ceil(r.width / tileWidth) + 1;
+      const count = Math.ceil(r.width / tileWidth);
       el.style.setProperty('--city-tile-width', tileWidth + 'px');
       while (el.childElementCount > count) el.lastElementChild.remove();
       while (el.childElementCount < count) {
         el.append(document.importNode(svg, true));
       }
-      city.count = count;
+      city.count = count; el._cityWidth = el.clientWidth; el._cityHeight = el.clientHeight;
     }
   }
   function check() {
     raf = 0;
     if (!active || blocked()) return;
-    layoutCities();
+    if (cities.some(({el}) => !el.childElementCount || Math.abs(el.clientWidth - (el._cityWidth || 0)) > 1 || Math.abs(el.clientHeight - (el._cityHeight || 0)) > 1)) layoutCities();
     for (const el of entries) {
       if (el.classList.contains('is-risen')) continue;
       if (quiet.matches || inView(el)) show(el);
