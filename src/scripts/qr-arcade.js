@@ -106,7 +106,7 @@ export function startQRArcade(button){
   });
   let W=240,H=360,frame=0,last=0,state='ready',elapsed=0,spawn=0,shot=0,nextBoss=260+Math.floor(Math.random()*180),score=0,kills=0,lives=3,invul=0,level=1,overAt=0;
   let player={x:120,y:300,vx:0,bank:0},keys=new Set(),pointer=null,engineClock=0,lastEnemySound=-10;
-  let weapon='normal',powers=[],shield=0,shieldFade=0,masterTime=0,lastDrop=-10,menuTarget=null,secretArmed=false,dragId=null,dragOffset=null;
+  let finalBoss=null,won=false;const trophyIcon='<svg viewBox="0 0 24 24" width="72" height="72" shape-rendering="crispEdges"><path fill="#d39732" d="M2 4h5V2h10v2h5v8h-5v3h-3v4h5v3H5v-3h5v-4H7v-3H2z"/><path fill="#fff0a1" d="M7 3h10v8h-2v3H9v-3H7zM3 5h3v5H3zM18 5h3v5h-3z"/></svg>';let weapon='normal',powers=[],shield=0,shieldFade=0,masterTime=0,lastDrop=-10,menuTarget=null,secretArmed=false,dragId=null,dragOffset=null;
   const enemies=[],bullets=[],hostile=[],particles=[],explosions=[],drops=[],stars=Array.from({length:mobile?32:58},()=>({x:Math.random(),y:Math.random(),v:rand(.035,.16),size:Math.random()<.15?2:1}));
   // Mesma nave desde o primeiro quadro; corpo, inclinação e propulsor separados.
   const sprite=playerSprite(), enemyArt=enemySprites(), dropArt=dropSprites();
@@ -125,7 +125,7 @@ export function startQRArcade(button){
     scoreEl.textContent=String(score).padStart(4,'0');killsEl.textContent=kills;livesEl.innerHTML=Array.from({length:3},(_,i)=>'<span class="'+(i<lives?'':'is-lost')+'">'+heartIcon(i>=lives)+'</span>').join('');livesEl.setAttribute('aria-label',lives+' vidas');
   }
   function reset(secret=false){
-    const oldParticles=secret?particles.slice():[],oldX=player.x,oldY=player.y;
+    won=false;finalBoss=null;startButton.innerHTML='JOGAR';startButton.setAttribute('aria-label','Jogar');title.textContent='PIXEL INVASION';desc.textContent=mobile?'Arraste a nave para desviar. Disparo automático.':'Setas ou WASD para mover. Espaço para atirar.';secretArmed=false;const oldParticles=secret?particles.slice():[],oldX=player.x,oldY=player.y;
     score=kills=elapsed=spawn=shot=0;nextBoss=300;lastEnemySound=-10;lastDrop=-10;weapon='normal';powers=[];shield=0;shieldFade=0;masterTime=0;powerHUD.hidden=true;lives=3;level=1;invul=1;player.x=secret?oldX:W/2;player.y=secret?oldY:H-30;player.vx=0;player.bank=0;
     enemies.length=bullets.length=hostile.length=particles.length=explosions.length=drops.length=0;keys.clear();if(!secret){pointer=null;dragId=null;dragOffset=null;}state='playing';message.hidden=true;particles.push(...oldParticles);updateHUD();canvas.focus({preventScroll:true});
     beep(330,660,.22,.09,'triangle');
@@ -209,6 +209,7 @@ export function startQRArcade(button){
       add(0,0,-195);beep(1180,310,.065,.025,'square');beep(620,180,.045,.012,'triangle');
     }
   }
+  function winFinal(){finalBoss=null;enemies.length=hostile.length=bullets.length=drops.length=0;won=true;state='ready';secretArmed=false;pointer=null;dragId=null;dragOffset=null;keys.clear();menuTarget=null;title.textContent='PARABÉNS!';desc.textContent='VOCÊ CONCLUIU O DESAFIO!';startButton.innerHTML=trophyIcon;startButton.setAttribute('aria-label','Troféu');message.hidden=false;milestone();boom(true);}
   function tick(dt){
     if(state==='over'){overAt+=dt;if(overAt>5)close();return}
     if(state!=='playing'&&state!=='ready')return;
@@ -228,7 +229,9 @@ export function startQRArcade(button){
       for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.y+=b.vy*dt;b.x+=b.vx*dt;const m=menuTarget;if(b.x>=m.x&&b.x<=m.x+m.w&&b.y<=m.y+m.h&&b.y-b.vy*dt>=m.y){const r=message.getBoundingClientRect(),c=canvas.getBoundingClientRect();for(let j=0;j<10;j++)burst((r.left-c.left+Math.random()*r.width)*W/c.width,(r.top-c.top+Math.random()*r.height)*H/c.height,'#00d084',4);const br=startButton.getBoundingClientRect(),clone=startButton.cloneNode(true),back=message.cloneNode(true);clone.removeAttribute('data-qa');back.querySelector('button')?.remove();back.removeAttribute('role');back.setAttribute('aria-hidden','true');back.classList.add('qr-arcade-message');back.style.cssText='position:fixed;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;transform:none;margin:0;z-index:8;pointer-events:none';clone.style.cssText='position:fixed;left:'+br.left+'px;top:'+br.top+'px;width:'+br.width+'px;height:'+br.height+'px;z-index:9;pointer-events:none;background:#00d084;color:#05281b;border:2px solid #83ffbd;font:inherit';overlay.append(back,clone);const fly=(el,dir,rect,spin)=>{if(quiet||!el.animate){el.remove();return}const floor=Math.max(30,innerHeight-rect.bottom-8),frames=[];let x=0,y=0,vx=dir*Math.min(420,innerWidth*.52),vy=-Math.min(520,innerHeight*.65),angle=0,av=spin;const duration=1.85,step=1/60;for(let t=0;t<=duration+step/2;t+=step){frames.push({offset:Math.min(1,t/duration),transform:'translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) rotate('+angle.toFixed(1)+'deg)',opacity:t<1.45?1:Math.max(0,(duration-t)/.4)});x+=vx*step;y+=vy*step;vy+=1450*step;angle+=av*step;if(y>floor){y=floor;vy=-Math.abs(vy)*.43;vx*=.68;av*=.58;}vx*=.996;}frames[frames.length-1].offset=1;el.animate(frames,{duration:duration*1000,easing:'linear',fill:'forwards'}).finished.then(()=>el.remove()).catch(()=>el.remove())};fly(clone,1,br,160);fly(back,-1,r,-75);reset(true);spawn=1.65;boom(true);return;}if(b.y<0)bullets.splice(i,1);}return;
     }
     spawn-=dt;
-    if(spawn<=0&&enemies.length<(mobile?13:24)){
+    if(score>=1500&&!finalBoss){enemies.length=hostile.length=0;const n=21,cell=Math.max(3,Math.floor(W*.72/n)),cells=[];for(let y=0;y<n;y++)for(let x=0;x<n;x++){let dark=false,found=false;for(const [fx,fy] of [[0,0],[14,0],[0,14]]){const dx=x-fx,dy=y-fy;if(dx>=0&&dx<7&&dy>=0&&dy<7){found=true;dark=dx===0||dy===0||dx===6||dy===6||(dx>=2&&dx<=4&&dy>=2&&dy<=4);break}}if(!found)dark=Math.random()<.47;if(dark)cells.push({x,y});}finalBoss={n,cell,cells,x:(W-n*cell)/2,y:58,fire:1};beep(110,220,.6,.08,'square');}
+    if(finalBoss){const q=finalBoss;q.fire-=dt;if(q.fire<=0&&hostile.length<24){for(let i=0;i<5;i++)hostile.push({x:q.x+(i+1)*q.n*q.cell/6,y:q.y+q.n*q.cell,vx:(i-2)*15,vy:65});q.fire=1.3;}}
+    if(!finalBoss&&spawn<=0&&enemies.length<(mobile?13:24)){
       const bossPresent=enemies.some(e=>e.kind===5);
       let kind;
       if(score>=nextBoss&&!bossPresent){kind=5;nextBoss=score+300+Math.floor(Math.random()*240);beep(175,350,.45,.12,'square')}
@@ -263,6 +266,7 @@ export function startQRArcade(button){
     }
     for(let i=bullets.length-1;i>=0;i--){
       const b=bullets[i];b.age+=dt;if(b.converge&&b.age>=b.converge)b.vx=0;b.x+=b.vx*dt;b.y+=b.vy*dt;let hit=false;
+      if(finalBoss){const q=finalBoss,ix=Math.floor((b.x-q.x)/q.cell),lo=Math.min(b.y,b.y-b.vy*dt),hi=Math.max(b.y,b.y-b.vy*dt);let best=-1;for(let j=0;j<q.cells.length;j++){const c=q.cells[j],cy=q.y+c.y*q.cell;if(c.x===ix&&cy<=hi&&cy+q.cell>=lo&&(best<0||c.y>q.cells[best].y))best=j;}if(best>=0){const c=q.cells.splice(best,1)[0];burst(q.x+(c.x+.5)*q.cell,q.y+(c.y+.5)*q.cell,'#00d084',4);beep(500,160,.04,.018,'square');hit=true;if(!q.cells.length){for(let k=0;k<20;k++)burst(q.x+Math.random()*q.n*q.cell,q.y+Math.random()*q.n*q.cell,'#ffffff',5);winFinal();return;}}}
       for(let j=enemies.length-1;j>=0;j--){const e=enemies[j];if(Math.abs(b.x-e.x)<enemySpecs[e.kind].size*.42&&Math.abs(b.y-e.y)<enemySpecs[e.kind].size*.42){e.hp-=b.damage;e.hit=.12;hit=true;if(e.hp<=0){enemies.splice(j,1);explodeEnemy(e);boom(e.kind>=3);addScore(enemySpecs[e.kind].points);maybeDrop(e)}else beep(260,110,.045,.018,'triangle');break}}
       if(hit||b.y<0||b.x< -8||b.x>W+8)bullets.splice(i,1);
     }
@@ -299,6 +303,7 @@ export function startQRArcade(button){
     ctx.clearRect(0,0,W,H);
     for(const s of stars){if(!quiet)s.y=(s.y+s.v*dt)%1;rect(s.x*W,s.y*H,s.size,s.size,s.size===2?'#86fbd0':'#32a979')}
     for(const e of enemies)enemy(e);
+    if(finalBoss){const q=finalBoss;rect(q.x-3,q.y-3,q.n*q.cell+6,q.n*q.cell+6,'#ffffff');for(const c of q.cells)rect(q.x+c.x*q.cell,q.y+c.y*q.cell,q.cell,q.cell,'#073b2b');}
     drawExplosions(dt);
     for(const b of bullets){
       if(b.mode==='M'){rect(b.x-2,b.y,4,12,'#ffc85a');rect(b.x-1,b.y,2,9,'#fff5c4');}
@@ -328,7 +333,7 @@ export function startQRArcade(button){
   listen(document,'visibilitychange',()=>{last=0;keys.clear();pointer=null;dragId=null;dragOffset=null;if(ac&&!closed){if(document.hidden)ac.suspend().catch(()=>{});else ac.resume().catch(()=>{})}});
   listen(dialog,'cancel',e=>{e.preventDefault();e.stopImmediatePropagation();close()},{capture:true});
   listen(dialog,'close',()=>close(true));listen(window,'resize',resize);
-  listen(overlay,'click',e=>{const action=e.target.closest('[data-qa]')?.dataset.qa;if(action==='exit')close();if(action==='start')reset();if(action==='mute'){muted=!muted;if(master)master.gain.setTargetAtTime(muted?0:.55,ac.currentTime,.06);const b=e.target.closest('button');b.innerHTML=speakerIcon(muted);b.setAttribute('aria-pressed',String(muted));b.setAttribute('aria-label',muted?'Ativar áudio':'Silenciar áudio')}});
+  listen(overlay,'click',e=>{const action=e.target.closest('[data-qa]')?.dataset.qa;if(action==='exit')close();if(action==='start'&&!won)reset();if(action==='mute'){muted=!muted;if(master)master.gain.setTargetAtTime(muted?0:.55,ac.currentTime,.06);const b=e.target.closest('button');b.innerHTML=speakerIcon(muted);b.setAttribute('aria-pressed',String(muted));b.setAttribute('aria-label',muted?'Ativar áudio':'Silenciar áudio')}});
   function close(immediate=false){
     if(closed)return;if(closing&&!immediate)return;closing=true;cancelAnimationFrame(frame);keys.clear();controller.abort();
     if(master&&ac){try{master.gain.setTargetAtTime(0,ac.currentTime,.09)}catch{}}
