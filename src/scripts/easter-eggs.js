@@ -78,7 +78,14 @@ function paintStrokes(btn, inks) {
     const p3 = [-width * .6, yc + rr(-.9, .9) * band];
     const bend = rr(-1.1, 1.1) * band;
     const p1 = [W * rr(.62, .8), (p0[1] * 2 + yc) / 3 + bend], p2 = [W * rr(.2, .38), (p3[1] * 2 + yc) / 3 - bend];
-    const bristles = Array.from({ length: 26 }, () => ({ off: rr(-.5, .5), lw: rr(.035, .1) * width, a: rr(.16, .5), j: rr(0, TAU), late: rr(0, .08) }));
+    // Cada cerda tem seu próprio avanço: as do meio vão à frente e as das bordas ficam para trás,
+    // com fios soltos adiantados ou atrasados. Assim a ponta e a cauda ficam arredondadas e irregulares.
+    const bristles = Array.from({ length: 30 }, () => {
+      const off = rr(-.5, .5), edge = off * off * 4; // 0 no centro, 1 na borda
+      const stray = Math.random() < .18;
+      return { off, lw: rr(.03, .1) * width * (1 - edge * .35), a: rr(.16, .5) * (1 - edge * .3), j: rr(0, TAU),
+        late: edge * .09 + rr(0, stray ? .14 : .05), lead: -edge * .11 + (stray ? rr(-.12, .06) : rr(-.035, .02)) };
+    });
     return { p: [p0, p1, p2, p3], ink: inks[k % inks.length], start: k * 110 + rr(0, 60), dur: rr(950, 1250), t: 0, bristles, w: width * rr(.85, 1.1) };
   });
   const at = (p, t) => { const u = 1 - t; return [0, 1].map(c => u * u * u * p[0][c] + 3 * u * u * t * p[1][c] + 3 * u * t * t * p[2][c] + t * t * t * p[3][c]); };
@@ -100,11 +107,18 @@ function paintStrokes(btn, inks) {
       if (t1 <= 0) continue;
       g.strokeStyle = s.ink;
       for (const br of s.bristles) {
-        if (t1 <= br.late) continue;
-        g.globalAlpha = br.a; g.lineWidth = br.lw;
-        g.beginPath();
-        for (let k = 0, steps = Math.max(2, Math.ceil((t1 - br.late) * 90)); k <= steps; k++) { const q = pos(s, br.late + (t1 - br.late) * k / steps, br); k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }
-        g.stroke();
+        // A diferença entre as cerdas some no fim, para todas terminarem fora da tela.
+        const tb = Math.min(1, t1 + br.lead * (1 - t1 ** 6));
+        if (tb <= br.late) continue;
+        // Corpo da cerda e, na frente, uma ponta mais fina e mais clara (o pincel perdendo tinta).
+        const tip = Math.min(tb - br.late, .045), seg = (a, b, lw, al) => {
+          if (b <= a) return;
+          g.globalAlpha = al; g.lineWidth = lw; g.beginPath();
+          for (let k = 0, steps = Math.max(2, Math.ceil((b - a) * 90)); k <= steps; k++) { const q = pos(s, a + (b - a) * k / steps, br); k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }
+          g.stroke();
+        };
+        seg(br.late, tb - tip, br.lw, br.a);
+        seg(tb - tip, tb, br.lw * .5, br.a * .7);
       }
       // Respingos que ficam pelo caminho.
       if (u < 1 && Math.random() < .35) { const q = at(s.p, t1); drops.push([q[0] + rr(-.75, .75) * s.w, q[1] + rr(-.75, .75) * s.w, rr(1.5, 4.5), rr(.25, .5), s.ink]); }
