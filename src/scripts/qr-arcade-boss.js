@@ -57,7 +57,7 @@ export function advanceQRBoss(q,dt,w,h){
   q.age+=dt;if(q.age-q.lastImpact<.35)q.shield=Math.max(0,q.shield-dt);q.hit=Math.max(0,q.hit-dt);
   if(q.age>=q.intro&&q.shield<=0){
     const damage=1-q.remaining/q.total;
-    q.phase+=dt*(.52+damage*.9);
+    q.phase+=dt*(.65+damage*1.05);
     q.fire-=dt;
   }
   layoutQRBoss(q,w,h);
@@ -83,7 +83,7 @@ export function hitQRBoss(q,x0,y0,x1,y1){
   // Every white and dark module is independent. A small local shockwave
   // clears nearby modules, so the larger authentic matrix stays playable.
   for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)
-    if(Math.abs(dx)+Math.abs(dy)<=3)breakTile(cx+dx,cy+dy);
+    if(Math.abs(dx)+Math.abs(dy)<=2)breakTile(cx+dx,cy+dy);
   // A few unconnected fragments crumble together rather than prolonging
   // the battle while the player chases isolated one-pixel targets.
   if(q.remaining<=12)for(let y=0;y<q.n;y++)for(let x=0;x<q.n;x++)breakTile(x,y);
