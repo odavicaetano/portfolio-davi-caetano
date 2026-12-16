@@ -1599,12 +1599,7 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
   transition-duration:.8s;transition-delay:0s;
 }
 :root.qr-arcade-return {transition-duration:5s;transition-delay:0s;transition-timing-function:ease-in-out}
-:root.qr-arcade-reset {transition-duration:.75s;transition-delay:0s;transition-timing-function:ease-out}
-:root.qr-arcade-freeze {transition:none!important}
 :root.qr-arcade-theme :is(.case-egg-ship,.case-close,.case-toolbar) {border-color:var(--paint-border)}
-.qr-theme-reset {flex:none;color:var(--paint-accent);animation:qr-reset-enter .25s ease-out both}
-.qr-theme-reset svg {width:20px;height:20px}
-@keyframes qr-reset-enter {from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
 :root.qr-arcade-theme :is(.aurora,.orbit,.contact-ring){animation-play-state:paused!important}
 .qr-arcade-active {overflow:hidden;isolation:isolate}
 .qr-arcade-active::backdrop {background:rgba(3,15,11,.38);backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -1639,4 +1634,4 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 @media(prefers-reduced-motion:reduce){.qr-arcade,.qr-arcade-out,.qr-achieve{animation:none!important}}
 
 @media(max-width:480px){.qr-arcade-hud{left:12px;transform:none;max-width:calc(100% - 72px);gap:9px;padding:12px 13px}.qr-arcade-control{width:40px;height:40px}.qr-arcade-hint{bottom:18px;max-width:calc(100% - 100px);white-space:normal;text-align:center}}
-@media(prefers-reduced-motion:reduce){:root.qr-arcade-return,:root.qr-arcade-reset,:root.qr-arcade-theme{transition-duration:0s;transition-delay:0s}.qr-theme-reset{animation:none}}
+@media(prefers-reduced-motion:reduce){:root.qr-arcade-return,:root.qr-arcade-theme{transition-duration:0s;transition-delay:0s}}
