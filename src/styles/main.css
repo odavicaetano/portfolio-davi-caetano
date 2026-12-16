@@ -1670,3 +1670,14 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
  .qr-arcade-hud b{font-size:14px}
  .qr-arcade-lives svg{width:8px;height:8px}
 }
+
+/* Refined collectibles and compact, noninteractive weapon indicator. */
+.case-egg-ship svg{width:23px;height:23px;shape-rendering:auto}
+.qr-arcade-lives svg{width:15px;height:13px}
+.qr-arcade-hud .qr-arcade-lives{gap:4px}
+.qr-arcade-control svg{width:23px;height:23px}
+.qr-arcade-power{--power-color:#7dffac;position:absolute;z-index:5;top:62px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;min-width:96px;padding:5px 8px 6px;border:1px solid #17634a;background:#081b15e8;box-shadow:2px 2px 0 #042d21;color:var(--power-color);font-size:11px;letter-spacing:.04em;text-align:center;pointer-events:none}
+.qr-arcade-power[hidden]{display:none!important}
+.qr-arcade-power i{height:3px;background:var(--power-color);transform-origin:left center;display:block}
+@media(max-width:600px){.qr-arcade-power{top:64px}.qr-arcade-lives svg{width:12px;height:11px}.qr-arcade-hud .qr-arcade-lives{gap:2px}}
+@media(max-width:350px){.qr-arcade-lives svg{width:10px;height:9px}}
