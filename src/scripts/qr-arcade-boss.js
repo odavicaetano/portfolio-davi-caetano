@@ -37,11 +37,33 @@ const QR_ROWS = [
   "111111101011011111010001100110000"
 ];
 const BORDER=4;
-export const QR_BOSS_DARK='#071d14',QR_BOSS_LIGHT='#ffffff';
+export const QR_BOSS_DARK='#060b10',QR_BOSS_LIGHT='#ffffff';
+// Só os módulos claros mudam de cor. Os tons intermediários também mantêm
+// contraste com os módulos escuros e são calculados uma vez, fora do desenho.
+const hues=[[60,255,136],[73,240,255],[184,159,255],[255,139,206],[255,205,91],[182,255,84]];
+function ramp(from,to){
+  return Array.from({length:32},(_,i)=>{
+    const t=i/31, mix=t*t*(3-2*t);
+    const rgb=from.map((v,k)=>Math.round(v+(to[k]-v)*mix));
+    return 'rgb('+rgb.join(',')+')';
+  });
+}
+const opening=ramp([255,255,255],hues[0]);
+const spectrum=hues.flatMap((color,i)=>ramp(color,hues[(i+1)%hues.length]));
+export function qrBossColor(q,row,quiet=false){
+  const time=q.age-q.intro-.55;
+  if(time<=0)return QR_BOSS_LIGHT;
+  if(quiet)return opening[31];
+  // A cor atravessa as fileiras mesmo antes do primeiro tiro.
+  const step=Math.floor(time*28+q.phase*8-row*18/(q.n-1));
+  if(step<0)return QR_BOSS_LIGHT;
+  if(step<48)return opening[Math.min(31,step)];
+  return spectrum[(step-48)%spectrum.length];
+}
 export function createQRBoss(w,h){
   const n=QR_ROWS.length+2*BORDER,tiles=new Uint8Array(n*n).fill(1);
   QR_ROWS.forEach((row,y)=>[...row].forEach((bit,x)=>{if(bit==='1')tiles[(y+BORDER)*n+x+BORDER]=2}));
-  const q={n,tiles,remaining:tiles.length,total:tiles.length,age:0,intro:1.8,shield:2,lastImpact:-10,phase:0,hit:0,fire:1.4,spark:null};
+  const q={n,tiles,remaining:tiles.length,total:tiles.length,age:0,intro:1.8,shield:2,lastImpact:-10,phase:0,fire:1.4,nextBurst:0,collapse:0};
   layoutQRBoss(q,w,h);
   return q;
 }
@@ -54,7 +76,7 @@ export function layoutQRBoss(q,w,h){
   q.y=Math.round(top+(q.age<q.intro?-(top+q.size+12)*(1-q.age/q.intro)**2:0)+(q.age<q.intro?0:Math.sin(q.phase*1.3)*Math.min(6+damage*12,Math.max(0,h-q.size-top-50))));
 }
 export function advanceQRBoss(q,dt,w,h){
-  q.age+=dt;if(q.age-q.lastImpact<.35)q.shield=Math.max(0,q.shield-dt);q.hit=Math.max(0,q.hit-dt);
+  q.age+=dt;if(q.age-q.lastImpact<.35)q.shield=Math.max(0,q.shield-dt);
   if(q.age>=q.intro&&q.shield<=0){
     const damage=1-q.remaining/q.total;
     q.phase+=dt*(.65+damage*1.05);
@@ -72,7 +94,7 @@ export function hitQRBoss(q,x0,y0,x1,y1){
     if(x>=0&&x<q.n&&y>=0&&y<q.n&&q.tiles[y*q.n+x]){cx=x;cy=y;break;}
   }
   if(cx<0)return [];
-  if(q.shield>0){q.lastImpact=q.age;q.hit=.12;q.spark={x:cx,y:cy};return [{x:cx,y:cy,kind:0}];}
+  if(q.shield>0){q.lastImpact=q.age;return [{x:cx,y:cy,kind:0}];}
   const removed=[];
   function breakTile(x,y){
     if(x<0||x>=q.n||y<0||y>=q.n)return;
@@ -80,14 +102,13 @@ export function hitQRBoss(q,x0,y0,x1,y1){
     if(!kind)return;
     q.tiles[i]=0;q.remaining--;removed.push({x,y,kind});
   }
-  // Every white and dark module is independent. A small local shockwave
-  // clears nearby modules, so the larger authentic matrix stays playable.
+  // O primeiro fragmento marca o ponto de impacto para os efeitos e corações.
+  breakTile(cx,cy);
   for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)
     if(Math.abs(dx)+Math.abs(dy)<=2)breakTile(cx+dx,cy+dy);
   // A few unconnected fragments crumble together rather than prolonging
   // the battle while the player chases isolated one-pixel targets.
   if(q.remaining<=12)for(let y=0;y<q.n;y++)for(let x=0;x<q.n;x++)breakTile(x,y);
-  q.hit=.15;q.spark={x:cx,y:cy};
   return removed;
 }
 export function qrBossPorts(q){

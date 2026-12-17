@@ -1,7 +1,7 @@
 import { projects, categories, statusLabel } from '../data/projects.js?v=qr-arcade-suno-20261216';
 import media from '../data/media.js?v=partitura-20261216';
 import { openLightbox } from './lightbox.js';
-import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=entrada-20261217';
+import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=azul-20261217';
 
 import { initReurbSkyline } from './reurb-skyline.js?v=casas-20261216';
 
