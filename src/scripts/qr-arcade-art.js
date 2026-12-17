@@ -48,16 +48,16 @@ export function playerSprite(){
 }
 // Miniatura da nave, desenhada na grade do botão para preservar a cabine e as asas.
 const shipWing=`
-  <path fill="${P[0]}" d="M14 1h-1v2h-1v3h-1v3h-1v3H9V9H7v4H5v1H3v2H2v2H0v5h6v-1h1v2h5v-2h2Z"/>
-  <path fill="${P[3]}" d="M14 2h-1v4h-1v3h-1v5H9v-3H8v3H5v2H3v2H2v2H1v2h3v-2h5v-1h1v2H8v2h3v-2h3Z"/>
-  <path fill="${P[5]}" d="M13 3h1v4h-1zM11 9h1v6h-1zM8 10h1v5H8zM7 14h2v2H5v-1h2zM3 16h2v2H3zM1 19h1v3H1zM4 20h4v1H4zM9 17h1v2H9zM12 18h2v3h-2z"/>
-  <path fill="${P[1]}" d="M12 8h2v6h-2zM10 15h1v3h-1zM4 17h4v3H4z"/>
-  <path fill="${P[6]}" d="M12 6h1v3h-1zM13 9h1v4h-1zM5 16h3v1H5zM2 18h1v2H2zM8 21h3v1H8zM11 14h3v1h-3z"/>
-  <path fill="${P[7]}" d="M13 2h1v3h-1zM8 10h1v2H8zM13 9h1v2h-1zM6 17h2v2H6zM4 18h1v1H4zM12 16h2v2h-2zM13 18h1v2h-1z"/>`;
+  <path fill="var(--paint-scrim)" d="M14 1h-1v2h-1v3h-1v3h-1v3H9V9H7v4H5v1H3v2H2v2H0v5h6v-1h1v2h5v-2h2Z"/>
+  <path fill="color-mix(in srgb, var(--paint-accent) 55%, var(--paint-scrim))" d="M14 2h-1v4h-1v3h-1v5H9v-3H8v3H5v2H3v2H2v2H1v2h3v-2h5v-1h1v2H8v2h3v-2h3Z"/>
+  <path fill="var(--paint-accent)" d="M13 3h1v4h-1zM11 9h1v6h-1zM8 10h1v5H8zM7 14h2v2H5v-1h2zM3 16h2v2H3zM1 19h1v3H1zM4 20h4v1H4zM9 17h1v2H9zM12 18h2v3h-2z"/>
+  <path fill="color-mix(in srgb, var(--paint-scrim) 84%, var(--paint-accent))" d="M12 8h2v6h-2zM10 15h1v3h-1zM4 17h4v3H4z"/>
+  <path fill="var(--paint-accent2)" d="M12 6h1v3h-1zM13 9h1v4h-1zM5 16h3v1H5zM2 18h1v2H2zM8 21h3v1H8zM11 14h3v1h-3z"/>
+  <path fill="var(--paint-light)" d="M13 2h1v3h-1zM8 10h1v2H8zM13 9h1v2h-1zM6 17h2v2H6zM4 18h1v1H4zM12 16h2v2h-2zM13 18h1v2h-1z"/>`;
 export const shipIcon=`<svg viewBox="0 0 28 28" aria-hidden="true" shape-rendering="crispEdges">
   <g class="ship-jets">
-    <path fill="${P[5]}" d="M8 23h3v3h-1v2H9v-2H8zM17 23h3v3h-1v2h-1v-2h-1z"/>
-    <path fill="${P[7]}" d="M9 23h1v3H9zM18 23h1v3h-1z"/>
+    <path fill="var(--paint-glow)" d="M8 23h3v3h-1v2H9v-2H8zM17 23h3v3h-1v2h-1v-2h-1z"/>
+    <path fill="var(--paint-light)" d="M9 23h1v3H9zM18 23h1v3h-1z"/>
   </g>
   ${shipWing}<g transform="translate(28 0) scale(-1 1)">${shipWing}</g>
 </svg>`;
