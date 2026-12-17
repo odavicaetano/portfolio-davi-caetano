@@ -1633,10 +1633,8 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 .qr-arcade-message button {background:#00d084;color:#071a13;border:0;box-shadow:4px 4px 0 #007e50;font-weight:800;padding:12px 20px;cursor:pointer}
 .qr-arcade-hint {position:absolute;z-index:4;bottom:8px;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:.1em;color:#80b98a;white-space:nowrap;pointer-events:none}
 .qr-achieve {animation:qr-achieve .55s ease-out}
-.qr-arcade-out {animation:qr-arcade-exit .45s ease-in-out both;pointer-events:none}
-@keyframes qr-arcade-exit {from{opacity:1}to{opacity:0}}
 @keyframes qr-achieve {50%{border-color:#dbffa9;box-shadow:0 0 0 4px #6aff882e}}
-@media(prefers-reduced-motion:reduce){.qr-arcade,.qr-arcade-out,.qr-achieve{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.qr-arcade,.qr-achieve{animation:none!important}}
 
 @media(max-width:480px){.qr-arcade-hud{left:10px;transform:none;max-width:calc(100% - 112px);gap:6px;padding:12px 8px;font-size:9px}.qr-arcade-control{width:40px;height:40px}.qr-arcade-sound{right:58px}.qr-arcade-hint{bottom:18px;max-width:calc(100% - 100px);white-space:normal;text-align:center}}
 @media(prefers-reduced-motion:reduce){:root.qr-arcade-return,:root.qr-arcade-theme{transition-duration:0s;transition-delay:0s}}
