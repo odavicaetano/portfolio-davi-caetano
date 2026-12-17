@@ -55,7 +55,7 @@ export function startQRArcade(button){
   overlay.innerHTML='<div class="qr-arcade-hud"><span class="qr-arcade-score">PONTOS <b>0000</b></span><span class="qr-arcade-kills">ALVOS <b>0</b></span><span class="qr-arcade-lives" aria-label="3 vidas">♥ ♥ ♥</span><span class="qr-strength">PODER <b aria-label="Poder 0 de 5">'+Array.from({length:5},(_,i)=>'<i style="--bar:'+i+'"></i>').join('')+'</b></span></div><button class="qr-arcade-control qr-arcade-pause" type="button" data-qa="pause" aria-label="Pausar">'+pauseIcon+'</button><button class="qr-pause-label" data-qa="pause" type="button" hidden aria-label="Continuar jogo">'+pauseIcon+'PAUSE</button><button class="qr-arcade-control qr-arcade-sound" type="button" data-qa="mute" aria-label="Silenciar áudio" aria-pressed="false" title="Som"></button><button class="qr-arcade-control qr-arcade-close" type="button" data-qa="exit" aria-label="Sair do jogo" title="Voltar ao case">×</button><canvas aria-label="Área do jogo" tabindex="0"></canvas><div class="qr-arcade-message" role="status"><small>QR STUDIO / SECRET ARCADE</small><strong>PIXEL INVASION</strong><button type="button" data-qa="start">JOGAR</button></div><div class="qr-arcade-hint"></div>';
   overlay.querySelector('[data-qa="mute"]').innerHTML=speakerIcon(false);
   overlay.querySelector('[data-qa="exit"]').innerHTML=closeIcon;
-  const canvas=overlay.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true});overlay.dataset.build='fase-20261217';
+  const canvas=overlay.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true});overlay.dataset.build='voo-suave-20261217';
   if(!ctx)return;
   const message=overlay.querySelector('.qr-arcade-message'),title=message.querySelector('strong'),startButton=message.querySelector('button'),hud=overlay.querySelector('.qr-arcade-hud'),scoreEl=overlay.querySelector('.qr-arcade-score b'),killsEl=overlay.querySelector('.qr-arcade-kills b'),livesEl=overlay.querySelector('.qr-arcade-lives'),hint=overlay.querySelector('.qr-arcade-hint');
   const route=document.createElement('div');
@@ -64,12 +64,12 @@ export function startQRArcade(button){
   route.setAttribute('aria-label','Progresso da fase');
   route.innerHTML=`
     <div class="qr-stage-track">
-      <svg class="qr-stage-ship" viewBox="0 0 16 14" aria-hidden="true">
+      <div class="qr-stage-marker"><svg class="qr-stage-ship" viewBox="0 0 16 14" aria-hidden="true">
         <path fill="#031610" d="M2 0h5v2h3v2h2v1h4v4h-4v1h-2v2H7v2H2v-3H0V3h2z"/>
         <path fill="#00d084" d="M3 1h3v2h3v2h3v1h3v2h-3v1H9v2H6v2H3v-2h2V9H3V5h2V3H3z"/>
         <path fill="#bcffd6" d="M3 1h2v2H3zM3 11h2v2H3zM9 6h5v2H9zM1 4h2v1H1zM1 9h2v1H1z"/>
         <path fill="#07583b" d="M5 6h3v2H5z"/>
-      </svg>
+      </svg></div>
     </div>
     <svg class="qr-stage-cup" viewBox="0 0 16 16" aria-hidden="true">
       <path fill="#06160f" d="M0 1h3V0h10v1h3v7h-2v1h-3v2h-1v1h3v4H3v-4h3v-1H5V9H2V8H0z"/>
@@ -77,13 +77,30 @@ export function startQRArcade(button){
       <path fill="#fff4b2" d="M4 1h8v1H4zM5 3h2v3H5zM4 13h8v1H4z"/>
     </svg>`;
   hud.append(route);
+  // A meta só muda com o combate. O marcador mantém o embalo entre acertos.
+  let routeTarget=0,routeLead=0,routePosition=0;
+  function paintRoute(){
+    route.style.setProperty('--progress',routePosition/100);
+  }
+  function advanceRoute(dt){
+    if(routePosition===routeTarget||dt<=0)return;
+    const blend=1-Math.exp(-dt*(routeTarget===100?12:2.6));
+    routeLead+=(routeTarget-routeLead)*blend;
+    routePosition+=Math.min(10*dt,(routeLead-routePosition)*blend);
+    if(routeTarget-routePosition<.01)routePosition=routeLead=routeTarget;
+    paintRoute();
+  }
   function updateRoute(){
     const q=finalBoss;
     const percent=won?100:q?100-(100-FLEET_PERCENT)*q.remaining/q.total:
       FLEET_PERCENT*Math.min(1,kills/STAGE_TARGET);
     const value=Math.floor(percent*100)/100;
     if(route.getAttribute('aria-valuenow')===String(value))return;
-    route.style.setProperty('--progress',value+'%');
+    routeTarget=value;
+    if(!value||quiet){
+      routePosition=routeLead=value;
+      paintRoute();
+    }
     route.setAttribute('aria-valuenow',value);
     route.setAttribute('aria-valuetext',value===100?'Fase concluída':
       value>=FLEET_PERCENT?'Chefão final, '+Math.floor((value-FLEET_PERCENT)*100/(100-FLEET_PERCENT))+'% destruído':
@@ -755,6 +772,7 @@ export function startQRArcade(button){
     }
   }
   function draw(dt){
+    advanceRoute(dt);
     engineClock+=dt;
     const covered=mobile&&state==='playing'&&player.y>hintY;
     if(covered!==hintCovered){hintCovered=covered;hint.style.opacity=covered?'0':'';}

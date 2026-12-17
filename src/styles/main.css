@@ -1660,13 +1660,11 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 .qr-stage { position:absolute; top:calc(100% + 6px); inset-inline:0; height:16px; pointer-events:none; }
 .qr-stage svg { display:block; position:absolute; stroke:none; shape-rendering:crispEdges; }
 .qr-stage-track { position:absolute; left:8px; right:25px; top:7px; height:2px; background:#386852; box-shadow:0 0 0 2px #041810ed; }
-.qr-stage-track::before { content:""; display:block; height:100%; width:var(--progress); background:#00d084; }
-.qr-stage .qr-stage-ship { left:var(--progress); top:-6px; margin-left:-8px; width:16px; height:14px; }
+.qr-stage-track::before { content:""; display:block; height:100%; transform-origin:left; transform:scaleX(var(--progress)); background:#00d084; }
+.qr-stage-marker { position:absolute; inset:0; transform:translateX(calc(var(--progress) * 100%)); }
+.qr-stage .qr-stage-ship { left:0; top:-6px; margin-left:-8px; width:16px; height:14px; }
 .qr-stage .qr-stage-cup { right:0; width:16px; height:16px; }
-@media (prefers-reduced-motion:no-preference) {
-  .qr-stage:not([aria-valuenow="0"]) .qr-stage-track::before { transition:width .16s linear; }
-  .qr-stage:not([aria-valuenow="0"]) .qr-stage-ship { transition:left .16s linear; }
-}
+
 .qr-arcade-hud>span{display:flex;align-items:center;gap:7px;white-space:nowrap}
 .qr-arcade-hud b{font-size:19px;line-height:1;font-weight:600;letter-spacing:1px;color:#9effc4}
 .qr-arcade-hud .qr-arcade-lives{display:flex;gap:3px}
