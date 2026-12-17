@@ -1,7 +1,7 @@
 import { projects, categories, statusLabel } from '../data/projects.js?v=qr-arcade-suno-20261216';
 import media from '../data/media.js?v=partitura-20261216';
 import { openLightbox } from './lightbox.js';
-import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=saida-20261217';
+import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=equilibrio-20261217';
 
 import { initReurbSkyline } from './reurb-skyline.js?v=casas-20261216';
 
@@ -173,9 +173,10 @@ function movePill(instant = false) {
   const active = $('.chip.is-active', filtersEl);
   if (!active || !pill) return;
   if (instant) pill.style.transition = 'none';
-  pill.style.width = `${active.offsetWidth}px`;
-  pill.style.height = `${active.offsetHeight}px`;
-  pill.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
+  const { offsetWidth, offsetHeight, offsetLeft, offsetTop } = active;
+  pill.style.width = `${offsetWidth}px`;
+  pill.style.height = `${offsetHeight}px`;
+  pill.style.transform = `translate(${offsetLeft}px, ${offsetTop}px)`;
   if (instant) { void pill.offsetWidth; pill.style.transition = ''; }
 }
 function applyFilter(cat, { animate = false } = {}) {
@@ -520,9 +521,10 @@ function moveNavIndicator(i) {
   if (!navIndicator) return;
   if (i < 0) { navIndicator.style.opacity = '0'; return; }
   const a = navLinks[i];
+  const { offsetWidth, offsetLeft } = a;
   navIndicator.style.opacity = '1';
-  navIndicator.style.width = `${a.offsetWidth}px`;
-  navIndicator.style.transform = `translateX(${a.offsetLeft}px)`;
+  navIndicator.style.width = `${offsetWidth}px`;
+  navIndicator.style.transform = `translateX(${offsetLeft}px)`;
 }
 
 function onScroll() {

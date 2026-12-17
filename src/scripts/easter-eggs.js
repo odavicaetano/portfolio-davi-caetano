@@ -5,7 +5,7 @@
 //               original, para fora da tela. Depois traz tudo de volta.
 //   'apito'     RMS Titanic: o timão gira e toca a gravação do apito usada no museu virtual.
 // Nada aqui altera o conteúdo: só transformações temporárias, desfeitas no fim.
-import { startQRArcade, stopQRArcade, prepareQRArcade } from './qr-arcade.js?v=saida-20261217';
+import { startQRArcade, stopQRArcade, prepareQRArcade } from './qr-arcade.js?v=equilibrio-20261217';
 import { shipIcon } from './qr-arcade-art.js?v=nave-tema-20261217';
 import { drawAnt } from './ant-art.js';
 import portraitMidi from '../data/portrait-midi.js';
@@ -119,6 +119,7 @@ function buildHouse(btn, colors) {
 
   const host = btn.closest('dialog') || document.body;
   const r = btn.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const ch = part('.house-chimney')?.getBoundingClientRect();
   const dot = (cls, css) => { const el = document.createElement('span'); el.className = 'house-fx ' + cls; el.setAttribute('aria-hidden', 'true'); Object.assign(el.style, css); host.append(el); return el; };
   const gone = el => a => a.finished.then(() => el.remove(), () => el.remove());
   // Moldura do lote.
@@ -128,7 +129,6 @@ function buildHouse(btn, colors) {
   // A camada fica no top layer para não ser recortada pelas bordas do case.
   houseConfetti(btn, cx, cy, colors);
   // Fumaça da chaminé.
-  const ch = part('.house-chimney')?.getBoundingClientRect();
   if (ch) for (let i = 0; i < 3; i++) {
     const el = dot('house-fx-smoke', { left: `${ch.left + ch.width / 2}px`, top: `${ch.top}px`, background: colors[2 % colors.length] });
     gone(el)(el.animate([
@@ -276,8 +276,9 @@ const WAVE_FONT_PROPS = ['fontFamily','fontWeight','fontSize','fontStyle','fontS
 function waveRect(node, start, end, singleLine = false) {
   const range = document.createRange();
   range.setStart(node, start); range.setEnd(node, end);
-  if (singleLine && range.getClientRects().length !== 1) return null;
-  const r = range.getBoundingClientRect();
+  const rects = singleLine ? range.getClientRects() : null;
+  if (rects && rects.length !== 1) return null;
+  const r = rects ? rects[0] : range.getBoundingClientRect();
   return r.width && r.height ? r : null;
 }
 function waveStyle(el) {
@@ -289,12 +290,14 @@ function waveStyle(el) {
 // O retângulo de um Range pode existir mesmo dentro de um details fechado
 // ou atrás da barra fixa do case. A animação só pode copiar tinta visível.
 function reurbVisibility(surface) {
-  const cache = new WeakMap();
+  // Cache válido apenas para esta leitura. A troca cria uma nova medição.
+  const cache = new WeakMap(), ancestors = new WeakMap();
+  const width = innerWidth, height = innerHeight;
   const toolbar = surface?.querySelector('.case-toolbar');
   const toolbarBottom = toolbar?.getBoundingClientRect().bottom || 0;
   function clip(el) {
     if (cache.has(el)) return cache.get(el);
-    let r = {left:0,top:0,right:innerWidth,bottom:innerHeight};
+    let r = {left:0,top:0,right:width,bottom:height};
     if (surface && !surface.contains(el)) { cache.set(el,null); return null; }
     if (toolbar && !toolbar.contains(el) && !el.contains(toolbar)) r.top=Math.max(r.top,toolbarBottom);
     for(let p=el;p;p=p.parentElement){
@@ -304,31 +307,39 @@ function reurbVisibility(surface) {
         const summary=[...p.children].find(c=>c.tagName==='SUMMARY');
         if(!summary?.contains(el)){r=null;break;}
       }
-      const st=getComputedStyle(p);
-      if(st.display==='none' || st.visibility!=='visible' || st.contentVisibility==='hidden' || Number(st.opacity)===0){r=null;break;}
-      if(p!==el && (p===surface || /^(auto|scroll|hidden|clip|overlay)$/.test(st.overflowX) || /^(auto|scroll|hidden|clip|overlay)$/.test(st.overflowY))){
-        const q=p.getBoundingClientRect();
-        if(p===surface || /^(auto|scroll|hidden|clip|overlay)$/.test(st.overflowX)){r.left=Math.max(r.left,q.left);r.right=Math.min(r.right,q.right);}
-        if(p===surface || /^(auto|scroll|hidden|clip|overlay)$/.test(st.overflowY)){r.top=Math.max(r.top,q.top);r.bottom=Math.min(r.bottom,q.bottom);}
+      let bounds=ancestors.get(p);
+      if(!bounds){
+        const st=getComputedStyle(p);
+        const clips=/^(auto|scroll|hidden|clip|overlay)$/;
+        const x=p===surface||clips.test(st.overflowX), y=p===surface||clips.test(st.overflowY);
+        const hidden=st.display==='none'||st.visibility!=='visible'||st.contentVisibility==='hidden'||Number(st.opacity)===0;
+        bounds={hidden,x,y,box:!hidden&&(x||y)?p.getBoundingClientRect():null};
+        ancestors.set(p,bounds);
+      }
+      if(bounds.hidden){r=null;break;}
+      const q=bounds.box;
+      if(p!==el&&q){
+        if(bounds.x){r.left=Math.max(r.left,q.left);r.right=Math.min(r.right,q.right);}
+        if(bounds.y){r.top=Math.max(r.top,q.top);r.bottom=Math.min(r.bottom,q.bottom);}
       }
       if(p===surface)break;
     }
     cache.set(el,r);return r;
   }
   return (el,rect,whole=false)=>{
+    if(!rect||rect.width<=0||rect.height<=0||rect.right<=0||rect.bottom<=0||rect.left>=width||rect.top>=height)return false;
     const r=clip(el);
-    if(!r||!rect||rect.width<=0||rect.height<=0||r.right<=r.left||r.bottom<=r.top)return false;
+    if(!r||r.right<=r.left||r.bottom<=r.top)return false;
     return whole
       ? rect.left>=r.left-.5 && rect.right<=r.right+.5 && rect.top>=r.top-.5 && rect.bottom<=r.bottom+.5
       : rect.right>r.left && rect.left<r.right && rect.bottom>r.top && rect.top<r.bottom;
   };
 }
-function collectTypography(texts, surface) {
+function collectTypography(texts, surface, visible) {
   const owners = new Set(texts.map(([el]) => el));
   const result = [], seen = new Set();
   const mobile = reurbMobile();
   let letters = mobile ? 72 : 420, words = mobile ? 100 : 260;
-  const visible = reurbVisibility(surface);
   const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('pt', {granularity:'grapheme'}) : null;
   const priority = el => el.matches('h1,h2,h3,h4,h5,h6') ? 2 : el.matches(BUTTON_UNITS) ? 1 : 0;
   for (const [el,t] of [...texts].sort((a,b)=>priority(b[0])-priority(a[0]))) {
@@ -581,6 +592,10 @@ async function transfigure(btn, apply) {
   // A troca espera as fontes do REURB (já pedidas ao abrir o case), no máximo por um instante.
   await Promise.race([loadReurbFonts(), new Promise(r => setTimeout(r, 900))]);
 
+  // Deixa a casinha e os confetes chegarem à tela antes da medição do texto.
+  if (reurbMobile() && !document.hidden) {
+    await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+  }
   const b = btn.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2;
   const far = Math.hypot(Math.max(bx, innerWidth - bx), Math.max(by, innerHeight - by));
   const SPREAD = 1.5; // segundos entre o primeiro e o último elemento da cadeia
@@ -603,11 +618,10 @@ async function transfigure(btn, apply) {
     if ((!mobile || control || r.width*r.height>=400) && (st.borderTopLeftRadius !== '0px' || st.borderBottomRightRadius !== '0px' || el.matches('.card, .project-card, .section-alt') || control)) shapes.push([el, time, corners(el, st, r)]);
     if (el.matches(TEXT_UNITS) && (!el.parentElement.closest(TEXT_UNITS) || control || el.matches('h1,h2,h3,h4,h5,h6,p,blockquote,figcaption,dt,dd'))) texts.push([el, time, st.fontFamily]);
   }
-  const typography=collectTypography(texts,surface);
+  const typography=collectTypography(texts,surface,visible);
   for (const [el, t] of shapes) el.style.setProperty('--md', `${t.toFixed(2)}s`);
   for (const [el, t] of texts) if (!el.style.getPropertyValue('--md')) el.style.setProperty('--md', `${t.toFixed(2)}s`);
   root.classList.add('rb-morph');
-  void root.offsetWidth;
   buttonLayoutMorph([...controls, ...texts.map(([el]) => el)], () => {
     apply();
     // Mede a geometria final no DOM nativo antes de iniciar os deslocamentos.
@@ -618,8 +632,10 @@ async function transfigure(btn, apply) {
 
   // Cada canto vai do raio que tinha ao novo, na vez de cada forma (pílulas e círculos viram quadrados
   // aos poucos, e não de uma vez no fim). Os raios são medidos em pixels reais para a curva ser visível.
-  for (const [el, t, from] of shapes) {
-    const to = corners(el, getComputedStyle(el), el.getBoundingClientRect());
+  // Não intercalar leituras de layout com a criação das animações.
+  const radii = shapes.map(([el]) => corners(el, getComputedStyle(el), el.getBoundingClientRect()));
+  for (const [index, [el, t, from]] of shapes.entries()) {
+    const to = radii[index];
     if (from.every((v, i) => Math.abs(v - to[i]) < .5)) continue;
     const kf = c => Object.fromEntries(CORNERS.map((k, i) => [k, `${c[i].toFixed(1)}px`]));
     const control = el.matches(BUTTON_UNITS);
