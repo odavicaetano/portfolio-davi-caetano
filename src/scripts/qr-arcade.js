@@ -51,13 +51,17 @@ export function startQRArcade(button){
   const listen=(el,event,fn,options={})=>el.addEventListener(event,fn,{...options,signal});
   const overlay=document.createElement('section');
   overlay.className='qr-arcade qr-cinematic';overlay.setAttribute('aria-label','QR Studio: Pixel Invasion');overlay.setAttribute('role','region');
-  overlay.innerHTML='<div class="qr-arcade-hud"><span class="qr-arcade-score">PONTOS <b>0000</b></span><span class="qr-arcade-kills">ALVOS <b>0</b></span><span class="qr-arcade-lives" aria-label="3 vidas">♥ ♥ ♥</span><span class="qr-strength">PODER <b aria-label="Poder 0 de 5">'+Array.from({length:5},(_,i)=>'<i style="--bar:'+i+'"></i>').join('')+'</b></span></div><button class="qr-arcade-control qr-arcade-pause" type="button" data-qa="pause" aria-label="Pausar">'+pauseIcon+'</button><button class="qr-pause-label" data-qa="pause" type="button" hidden aria-label="Continuar jogo">'+pauseIcon+'PAUSE</button><button class="qr-arcade-control qr-arcade-sound" type="button" data-qa="mute" aria-label="Silenciar áudio" aria-pressed="false" title="Som"></button><button class="qr-arcade-control qr-arcade-close" type="button" data-qa="exit" aria-label="Sair do jogo" title="Voltar ao case">×</button><canvas aria-label="Área do jogo" tabindex="0"></canvas><div class="qr-arcade-message" role="status"><small>QR STUDIO / SECRET ARCADE</small><strong>PIXEL INVASION</strong><p></p><button type="button" data-qa="start">JOGAR</button></div><div class="qr-arcade-hint"></div>';
+  overlay.innerHTML='<div class="qr-arcade-hud"><span class="qr-arcade-score">PONTOS <b>0000</b></span><span class="qr-arcade-kills">ALVOS <b>0</b></span><span class="qr-arcade-lives" aria-label="3 vidas">♥ ♥ ♥</span><span class="qr-strength">PODER <b aria-label="Poder 0 de 5">'+Array.from({length:5},(_,i)=>'<i style="--bar:'+i+'"></i>').join('')+'</b></span></div><button class="qr-arcade-control qr-arcade-pause" type="button" data-qa="pause" aria-label="Pausar">'+pauseIcon+'</button><button class="qr-pause-label" data-qa="pause" type="button" hidden aria-label="Continuar jogo">'+pauseIcon+'PAUSE</button><button class="qr-arcade-control qr-arcade-sound" type="button" data-qa="mute" aria-label="Silenciar áudio" aria-pressed="false" title="Som"></button><button class="qr-arcade-control qr-arcade-close" type="button" data-qa="exit" aria-label="Sair do jogo" title="Voltar ao case">×</button><canvas aria-label="Área do jogo" tabindex="0"></canvas><div class="qr-arcade-message" role="status"><small>QR STUDIO / SECRET ARCADE</small><strong>PIXEL INVASION</strong><button type="button" data-qa="start">JOGAR</button></div><div class="qr-arcade-hint"></div>';
   overlay.querySelector('[data-qa="mute"]').innerHTML=speakerIcon(false);
   overlay.querySelector('[data-qa="exit"]').innerHTML=closeIcon;
-  const canvas=overlay.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true});overlay.dataset.build='controles-20261217';
+  const canvas=overlay.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true});overlay.dataset.build='menu-20261217';
   if(!ctx)return;
-  const message=overlay.querySelector('.qr-arcade-message'),title=message.querySelector('strong'),desc=message.querySelector('p'),startButton=message.querySelector('button'),hud=overlay.querySelector('.qr-arcade-hud'),scoreEl=overlay.querySelector('.qr-arcade-score b'),killsEl=overlay.querySelector('.qr-arcade-kills b'),livesEl=overlay.querySelector('.qr-arcade-lives'),hint=overlay.querySelector('.qr-arcade-hint');
-  desc.textContent=mobile?'Disparo automático.':'Setas ou WASD para mover. Espaço para atirar. Esc para sair.';
+  const message=overlay.querySelector('.qr-arcade-message'),title=message.querySelector('strong'),startButton=message.querySelector('button'),hud=overlay.querySelector('.qr-arcade-hud'),scoreEl=overlay.querySelector('.qr-arcade-score b'),killsEl=overlay.querySelector('.qr-arcade-kills b'),livesEl=overlay.querySelector('.qr-arcade-lives'),hint=overlay.querySelector('.qr-arcade-hint');
+  function showResult(text){
+    const result=message.querySelector('p')||document.createElement('p');
+    result.textContent=text;
+    startButton.before(result);
+  }
   hint.textContent=mobile?'ARRASTE PARA PILOTAR':'WASD / SETAS · ESPAÇO';
   dialog.append(overlay);
   // A camada transparente fica acima do case e da página inteira, sem trocar de rota.
@@ -325,7 +329,7 @@ export function startQRArcade(button){
     if(elapsed<1||invul>0||state!=='playing')return;
     if(masterTime>0)return;
     if(shield>0){beep(880,440,.08,.025,'triangle');return;} if(powers.length>1){powers.pop();weapon=powers.at(-1)||'normal';invul=1.3;}else{lives--;invul=2;}updateHUD();boom(!projectile);if(!projectile)burst(player.x,player.y,'#d9ffbd',quiet?5:22);
-    if(lives<=0){state='over';overAt=0;title.textContent='GAME OVER';desc.textContent='Total: '+score+' · '+kills+' alvos';startButton.textContent='JOGAR NOVAMENTE';message.hidden=false;beep(330,85,.6,.1,'triangle')}
+    if(lives<=0){state='over';overAt=0;title.textContent='GAME OVER';showResult('Total: '+score+' · '+kills+' alvos');startButton.textContent='JOGAR NOVAMENTE';message.hidden=false;beep(330,85,.6,.1,'triangle')}
   }
   function maybeDrop(e){
     if(drops.length>=3||state!=='playing')return;
@@ -442,7 +446,7 @@ export function startQRArcade(button){
     finalBoss=null;enemies.length=hostile.length=bullets.length=drops.length=0;
     won=true;state='ready';secretArmed=false;pointer=null;dragId=null;dragOffset=null;keys.clear();menuTarget=null;
     message.classList.add('qr-victory');
-    title.textContent='PARABÉNS!';desc.textContent='VOCÊ CONCLUIU O DESAFIO!';
+    title.textContent='PARABÉNS!';showResult('VOCÊ CONCLUIU O DESAFIO!');
     startButton.innerHTML='<span class="qr-trophy-sprite" aria-hidden="true"></span>';
     startButton.setAttribute('aria-label','Troféu');
     message.hidden=false;milestone();
