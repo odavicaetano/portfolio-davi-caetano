@@ -67,8 +67,16 @@ export function heartIcon(lost=false){
   heartRows.forEach((row,y)=>[...row].forEach((v,x)=>{if(v!=='.')pixels+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+(lost?(v==='1'?'#23463a':'#17382e'):heartColors[+v])+'"/>'}));
   return '<svg viewBox="0 0 13 11" shape-rendering="crispEdges" aria-hidden="true">'+pixels+'</svg>';
 }
+function controlIcon(body){
+  return '<svg viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true">'+body+'</svg>';
+}
+export const pauseIcon=controlIcon('<rect x="3" y="2" width="5" height="16"/><rect x="12" y="2" width="5" height="16"/>');
+export const playIcon=controlIcon('<path d="M4 2h3v2h3v2h3v2h3v4h-3v2h-3v2H7v2H4z"/>');
+const speaker='<path d="M0 7h4V5h2V3h2V2h2v16H8v-1H6v-2H4v-2H0z"/>';
+const waves='<path d="M12 6h2v2h1v4h-1v2h-2v-2h1V8h-1zM15 3h2v2h2v2h1v6h-1v2h-2v2h-2v-2h2v-2h1V7h-1V5h-2z"/>';
+const silence='<path d="M12 6h2v2h1v1h2V8h1V6h2v2h-2v1h-1v2h1v1h2v2h-2v-2h-1v-1h-2v1h-1v2h-2v-2h2v-1h1V9h-1V8h-2z"/>';
 export function speakerIcon(muted=false){
-  return '<svg viewBox="0 0 20 20" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M2 7h4V5h2V3h3v14H8v-2H6v-2H2z"/><path fill="#00d084" d="M3 8h3v4H3z"/>'+(muted?'<path d="M13 6h2v2h2V6h2v2h-2v4h2v2h-2v-2h-2v2h-2v-2h2V8h-2z"/>':'<path d="M13 6h2v2h1v4h-1v2h-2v-2h1V8h-1zm3-3h2v3h1v8h-1v3h-2v-3h1V6h-1z"/>')+'</svg>';
+  return controlIcon(speaker+(muted?silence:waves));
 }
 export const powerSpecs={
   P:{name:'LEQUE',duration:12,interval:.16,color:'#7dffac'},
