@@ -23,7 +23,7 @@ function returnTheme(){
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a);
 const MAX_LIVES=3,FULL_HEART_POINTS=50;
-const SHIELD_RADIUS=24,RESERVE_RADIUS=28;
+const SHIELD_RADIUS=24,RESERVE_RADIUS=28,SHIELD_HIT_INTERVAL=.16;
 const blues=['#1643cb','#1378ff','#27beff','#86eaff','#dbfaff'];
 // Distância mínima entre as duas naves durante o quadro, inclusive em arrastos rápidos.
 function crossesShield(x0,y0,x1,y1,radius){
@@ -54,7 +54,7 @@ export function startQRArcade(button){
   overlay.innerHTML='<div class="qr-arcade-hud"><span class="qr-arcade-score">PONTOS <b>0000</b></span><span class="qr-arcade-kills">ALVOS <b>0</b></span><span class="qr-arcade-lives" aria-label="3 vidas">♥ ♥ ♥</span><span class="qr-strength">PODER <b aria-label="Poder 0 de 5">'+Array.from({length:5},(_,i)=>'<i style="--bar:'+i+'"></i>').join('')+'</b></span></div><button class="qr-arcade-control qr-arcade-pause" type="button" data-qa="pause" aria-label="Pausar">'+pauseIcon+'</button><button class="qr-pause-label" data-qa="pause" type="button" hidden aria-label="Continuar jogo">'+pauseIcon+'PAUSE</button><button class="qr-arcade-control qr-arcade-sound" type="button" data-qa="mute" aria-label="Silenciar áudio" aria-pressed="false" title="Som"></button><button class="qr-arcade-control qr-arcade-close" type="button" data-qa="exit" aria-label="Sair do jogo" title="Voltar ao case">×</button><canvas aria-label="Área do jogo" tabindex="0"></canvas><div class="qr-arcade-message" role="status"><small>QR STUDIO / SECRET ARCADE</small><strong>PIXEL INVASION</strong><button type="button" data-qa="start">JOGAR</button></div><div class="qr-arcade-hint"></div>';
   overlay.querySelector('[data-qa="mute"]').innerHTML=speakerIcon(false);
   overlay.querySelector('[data-qa="exit"]').innerHTML=closeIcon;
-  const canvas=overlay.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true});overlay.dataset.build='menu-20261217';
+  const canvas=overlay.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true});overlay.dataset.build='shield-20261217';
   if(!ctx)return;
   const message=overlay.querySelector('.qr-arcade-message'),title=message.querySelector('strong'),startButton=message.querySelector('button'),hud=overlay.querySelector('.qr-arcade-hud'),scoreEl=overlay.querySelector('.qr-arcade-score b'),killsEl=overlay.querySelector('.qr-arcade-kills b'),livesEl=overlay.querySelector('.qr-arcade-lives'),hint=overlay.querySelector('.qr-arcade-hint');
   function showResult(text){
@@ -254,9 +254,26 @@ export function startQRArcade(button){
     }
     if(source!=='boss'){kills++;addScore(e.spec.points);if(!e.swarm)maybeDrop(e);}
   }
-  function shieldTouches(e,fromX,fromY){
-    return shield>0&&crossesShield(fromX,fromY,player.x-e.x,player.y-e.y,
-      e.spec.size/2+(shieldReserve?RESERVE_RADIUS:SHIELD_RADIUS));
+  function applyShieldContact(index,fromX,fromY,dt){
+    if(shield<=0)return false;
+    const e=enemies[index],radius=shieldReserve?RESERVE_RADIUS:SHIELD_RADIUS;
+    const dx=e.x-player.x,dy=e.y-player.y;
+    if(!crossesShield(fromX,fromY,-dx,-dy,e.spec.size/2+radius))return false;
+    if(e.kind===3||e.kind===5){
+      // Só o tempo em contato conta para o próximo ponto de dano.
+      e.shieldWait=(e.shieldWait??0)-dt;
+      if(e.shieldWait>1e-8)return true;
+      e.shieldWait+=SHIELD_HIT_INTERVAL;
+      e.hp--;
+      if(e.hp>0){
+        e.hit=.08;
+        const scale=radius/(Math.hypot(dx,dy)||1);
+        impact(player.x+dx*scale,player.y+dy*scale,true,false);
+        return true;
+      }
+    }
+    destroyEnemy(index,'shield');
+    return true;
   }
   function clearBossPath(q,dt,oldX,oldY){
     // A frente do QR atinge primeiro as naves no caminho. As demais explodem
@@ -267,7 +284,7 @@ export function startQRArcade(button){
       if(e.y<H-r)e.y+=e.v*dt*.35;
       const touches=e.x+r>=q.x-9&&e.x-r<=q.x+q.size+9&&e.y+r>=q.y-8&&e.y-r<=q.y+q.size+8;
       if(touches||e.y-r<=sweep||q.age>=q.intro)destroyEnemy(i,'boss');
-      else if(shieldTouches(e,oldX-e.x,fromY))destroyEnemy(i,'shield');
+      else applyShieldContact(i,oldX-e.x,fromY,dt);
     }
   }
   function drawExplosions(dt){
@@ -588,10 +605,7 @@ export function startQRArcade(button){
       if(e.swarm&&masterTime<=0)e.hp=Math.min(e.hp,1+Math.round(afterglow*1.25));
       if(e.kind===1&&!quiet)e.angle+=dt*2.1;
       if(e.kind===5&&e.y>H*.24)e.y=H*.24;
-      if(shieldTouches(e,fromX,fromY)){
-        destroyEnemy(i,'shield');
-        continue;
-      }
+      if(applyShieldContact(i,fromX,fromY,dt))continue;
       if(e.y>H+radius){enemies.splice(i,1);continue}
       if(Math.abs(e.x-player.x)<radius+9&&Math.abs(e.y-player.y)<radius+10){if(e.kind!==5)enemies.splice(i,1);lose();continue}
       if(e.swarm||!e.visible)continue;
