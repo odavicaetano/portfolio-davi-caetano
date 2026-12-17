@@ -125,3 +125,49 @@ export function qrBossPorts(q){
   }
   return ports;
 }
+
+// Acabamento nas faixas de 3 e 4 pixels externas à matriz. Cada seção
+// desaparece junto com o módulo que a sustenta.
+const steel='#25405b',edgeDark='#061322',rimLight='#b5e6ff';
+export function drawBossRim(rect,q,i,top,bottom,tone){
+  const {n,cell,x,y,size,tiles}=q,px=x+i*cell,py=y+i*cell,left=i*n;
+  const seam=i%4===0,vent=i%4===2;
+  if(tiles[i]){
+    rect(px,y-3,cell,3,edgeDark);rect(px,y-2,cell,1,top);
+    rect(px,y-1,cell,1,vent?edgeDark:steel);
+    if(!seam&&!vent)rect(px,y-3,cell,1,steel);
+    if(seam)rect(px,y-3,1,3,rimLight);
+  }
+  if(tiles[(n-1)*n+i]){
+    rect(px,y+size,cell,3,edgeDark);rect(px,y+size+1,cell,1,bottom);
+    if(!vent)rect(px,y+size+2,cell,1,steel);
+    if(seam)rect(px,y+size,1,2,rimLight);
+  }
+  for(let side=-1;side<=1;side+=2){
+    if(!tiles[left+(side<0?0:n-1)])continue;
+    const sx=side<0?x-4:x+size;
+    rect(sx,py,4,cell,edgeDark);rect(sx+1,py,2,cell,steel);
+    rect(sx+(side<0?1:2),py,1,cell,tone);
+    if(seam)rect(sx,py,4,1,rimLight);
+    if(vent)rect(sx+1,py,2,1,edgeDark);
+  }
+}
+const thrust=[5,7,6,8,9,7,8,6];
+export function drawBossJet(rect,x,y,tone,time,phase,quiet){
+  // Carcaça 8 x 12. A luz da turbina acompanha a cor da linha do QR.
+  rect(x+1,y,6,12,edgeDark);rect(x,y+2,8,7,edgeDark);
+  rect(x+2,y+1,4,1,rimLight);rect(x+1,y+2,6,6,steel);
+  rect(x+1,y+2,1,5,rimLight);rect(x+6,y+3,1,5,'#102b46');
+  rect(x+2,y+3,4,4,edgeDark);rect(x+3,y+3,2,3,tone);rect(x+3,y+3,1,1,'#fff');
+  rect(x+1,y+8,6,1,tone);rect(x+2,y+9,4,1,steel);
+  rect(x,y+10,8,2,edgeDark);rect(x+1,y+10,6,1,rimLight);
+  const frame=quiet?0:Math.floor(time*18)+phase;
+  const length=quiet?6:thrust[frame%8];
+  rect(x+1,y+12,6,3,'#1658e6');rect(x+2,y+12,4,length-1,'#208cff');
+  rect(x+3,y+13,2,length,'#5eeaff');rect(x+2,y+12,4,2,'#bffaff');
+  rect(x+3,y+12,2,length-3,'#fff');
+  if(!quiet)for(let p=0;p<3;p++){
+    const age=(frame+p*3)%9;
+    rect(x+1+(p*3+age%2)%6,y+16+age,1,age<4?2:1,age<5?'#99faff':'#2874df');
+  }
+}
