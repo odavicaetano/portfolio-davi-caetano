@@ -1717,6 +1717,25 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 .qr-victory button svg{width:72px;height:72px;image-rendering:pixelated;filter:none}
 .qr-victory .qr-trophy-sprite{animation:none!important;filter:none!important;box-shadow:none!important}
 
+/* Em telas baixas, mantenha a nave livre para acertar o botão ou o troféu. */
+@media (max-height: 540px), (orientation: landscape) and (max-height: 680px) {
+  .qr-arcade-message, .qr-arcade-message.qr-victory {
+    top: 44%;
+    padding-block: clamp(8px, 4dvh - 5px, 20px);
+  }
+  .qr-arcade-message small { display: block; font-size: clamp(10px, 2dvh, 12px); line-height: 1.2; }
+  .qr-arcade-message strong { font-size: clamp(21px, 5.2dvh, 32px); margin: 1dvh 0; }
+  .qr-arcade-message p { font-size: clamp(12px, 2.8dvh, 15px); line-height: 1.25; margin: 0 0 2dvh; }
+  .qr-arcade-message button { font-size: clamp(14px, 3dvh, 17px); padding-block: clamp(6px, 1.5dvh, 10px); }
+  .qr-arcade-message.qr-victory button {
+    display: block;
+    margin-inline: auto;
+    width: clamp(44px, 20dvh - 20px, 104px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+
 .qr-arcade-hud .qr-strength{display:flex;flex-direction:column;gap:2px;align-items:flex-start;font-size:10px;line-height:1}.qr-strength b{display:flex;align-items:flex-end;gap:2px;height:13px}.qr-strength i{display:block;width:4px;height:calc(5px + var(--bar)*2px);background:#164b36;transition:background-color .2s}.qr-strength i.lit{background:#00d084}.qr-strength i.lit:last-child{background:#ffe28a}@media(max-width:480px){.qr-arcade-hud .qr-strength{font-size:8px}.qr-strength b{gap:1px;height:10px}.qr-strength i{width:3px;height:calc(3px + var(--bar)*1.5px)}}
 
 .qr-pause-label{pointer-events:auto;cursor:pointer;min-width:170px;animation:qr-pause-pulse 2s ease-in-out infinite}.qr-pause-label[hidden]{display:none}@keyframes qr-pause-pulse{0%,100%{opacity:1}50%{opacity:.55}}@media(prefers-reduced-motion:reduce){.qr-pause-label{animation:none}}
