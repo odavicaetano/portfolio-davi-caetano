@@ -55,7 +55,7 @@ export function startQRArcade(button){
   overlay.innerHTML='<div class="qr-arcade-hud"><span class="qr-arcade-score">PONTOS <b>0000</b></span><span class="qr-arcade-kills">ALVOS <b>0</b></span><span class="qr-arcade-lives" aria-label="3 vidas">♥ ♥ ♥</span><span class="qr-strength">PODER <b aria-label="Poder 0 de 5">'+Array.from({length:5},(_,i)=>'<i style="--bar:'+i+'"></i>').join('')+'</b></span></div><button class="qr-arcade-control qr-arcade-pause" type="button" data-qa="pause" aria-label="Pausar">'+pauseIcon+'</button><button class="qr-pause-label" data-qa="pause" type="button" hidden aria-label="Continuar jogo">'+pauseIcon+'PAUSE</button><button class="qr-arcade-control qr-arcade-sound" type="button" data-qa="mute" aria-label="Silenciar áudio" aria-pressed="false" title="Som"></button><button class="qr-arcade-control qr-arcade-close" type="button" data-qa="exit" aria-label="Sair do jogo" title="Voltar ao case">×</button><canvas aria-label="Área do jogo" tabindex="0"></canvas><div class="qr-arcade-message" role="status"><small>QR STUDIO / SECRET ARCADE</small><strong>PIXEL INVASION</strong><button type="button" data-qa="start">JOGAR</button></div><div class="qr-arcade-hint"></div>';
   overlay.querySelector('[data-qa="mute"]').innerHTML=speakerIcon(false);
   overlay.querySelector('[data-qa="exit"]').innerHTML=closeIcon;
-  const canvas=overlay.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true});overlay.dataset.build='voo-suave-20261217';
+  const canvas=overlay.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true});overlay.dataset.build='enxame-20261217';
   if(!ctx)return;
   const message=overlay.querySelector('.qr-arcade-message'),title=message.querySelector('strong'),startButton=message.querySelector('button'),hud=overlay.querySelector('.qr-arcade-hud'),scoreEl=overlay.querySelector('.qr-arcade-score b'),killsEl=overlay.querySelector('.qr-arcade-kills b'),livesEl=overlay.querySelector('.qr-arcade-lives'),hint=overlay.querySelector('.qr-arcade-hint');
   const route=document.createElement('div');
@@ -436,15 +436,29 @@ export function startQRArcade(button){
   function resetWaves(){
     wave=streak=swarmWave=swarmClock=afterglow=0;sideSign=1;lastKill=-10;lastSwarmSound=-1;
   }
+  // Cada nave do enxame cruza a borda em um ponto e num instante próprios.
+  function swarmEntry(r,center){
+    const roll=Math.random(),side=roll<.36?1:roll<.72?-1:0;
+    const inset=r+3,spread=Math.min(130,W*.31);
+    const target=rand(Math.max(inset,center-spread),Math.min(W-inset,center+spread));
+    const offset=r+rand(2,35);
+    const x=side?(side>0?-offset:W+offset):rand(inset,W-inset);
+    const y=side?rand(H*.07,H*.29):-offset;
+    const duration=rand(.8,1.22)*Math.min(side?2.15:1.7,H/215);
+    const arc=Math.min(38,W*.12);
+    // Limita o desvio para que a curva não leve a nave de volta para fora.
+    const bend=rand(-Math.min(arc,(target-inset)/Math.PI),Math.min(arc,(W-inset-target)/Math.PI));
+    return {x,y,route:{from:x/W,to:target/W,duration,bend}};
+  }
   function addWave(kind,spec,count,side,curve,mini=false,orbital=false,swarm=false){
     const r=spec.size/2;
     const focus=swarm||count>1||Math.random()<.4;
     const spread=swarm?Math.min(48,W*.14):W*.17;
     const center=focus?clamp(player.x+rand(-spread,spread),r+3,W-r-3):rand(r+3,W-r-3);
     for(let j=0;j<count;j++){
-      const path=entry(W,H,r,side,j,count,center,curve,swarm);
+      const path=swarm?swarmEntry(r,center):entry(W,H,r,side,j,count,center,curve);
       enemies.push({...path,base:rand(0,6.28),age:0,kind,mini,spec,orbital,
-        orbs:orbital?[2,2,2]:null,swarm,visible:0,hp:spec.hp,v:spec.speed+Math.min(level,10)*1.8,
+        orbs:orbital?[2,2,2]:null,swarm,visible:0,hp:spec.hp,v:(spec.speed+Math.min(level,10)*1.8)*(swarm?rand(.81,1.19):1),
         fire:rand(.8,1.7)+j*.18,angle:0,hit:0});
     }
   }
@@ -458,11 +472,10 @@ export function startQRArcade(button){
       swarmClock-=dt;
       const room=(mobile?27:38)-enemies.length-goldWave;
       if(swarmClock<=0&&room>0){
-        const side=[0,1,-1,0,-1,1][swarmWave%6];
         const count=Math.min(room,Math.ceil((4+swarmWave%3+(W>600?1:0))*intensity));
         const kind=swarmWave%3;
         const spec={...enemySpecs[kind],size:16+kind*2,hp:1+Math.ceil(intensity*2),speed:72+kind*6,points:10};
-        addWave(kind,spec,count,side,swarmWave%2===0,true,false,true);
+        addWave(kind,spec,count,0,false,true,false,true);
         swarmWave++;swarmClock=.44+(1-intensity)*.66;
       }
     }

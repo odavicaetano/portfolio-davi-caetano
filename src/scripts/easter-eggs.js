@@ -5,7 +5,7 @@
 //               original, para fora da tela. Depois traz tudo de volta.
 //   'apito'     RMS Titanic: o timão gira e toca a gravação do apito usada no museu virtual.
 // Nada aqui altera o conteúdo: só transformações temporárias, desfeitas no fim.
-import { startQRArcade, stopQRArcade, prepareQRArcade } from './qr-arcade.js?v=voo-suave-20261217';
+import { startQRArcade, stopQRArcade, prepareQRArcade } from './qr-arcade.js?v=enxame-20261217';
 import { shipIcon } from './qr-arcade-art.js?v=nave-tema-20261217';
 import { drawAnt } from './ant-art.js';
 import portraitMidi from '../data/portrait-midi.js';
