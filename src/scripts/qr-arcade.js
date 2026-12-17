@@ -23,6 +23,7 @@ function returnTheme(){
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a);
 const MAX_LIVES=3,FULL_HEART_POINTS=50;
+const STAGE_TARGET=100, FLEET_PERCENT=75;
 const SHIELD_RADIUS=24,RESERVE_RADIUS=28,SHIELD_HIT_INTERVAL=.16;
 const blues=['#1643cb','#1378ff','#27beff','#86eaff','#dbfaff'];
 // Distância mínima entre as duas naves durante o quadro, inclusive em arrastos rápidos.
@@ -54,9 +55,40 @@ export function startQRArcade(button){
   overlay.innerHTML='<div class="qr-arcade-hud"><span class="qr-arcade-score">PONTOS <b>0000</b></span><span class="qr-arcade-kills">ALVOS <b>0</b></span><span class="qr-arcade-lives" aria-label="3 vidas">♥ ♥ ♥</span><span class="qr-strength">PODER <b aria-label="Poder 0 de 5">'+Array.from({length:5},(_,i)=>'<i style="--bar:'+i+'"></i>').join('')+'</b></span></div><button class="qr-arcade-control qr-arcade-pause" type="button" data-qa="pause" aria-label="Pausar">'+pauseIcon+'</button><button class="qr-pause-label" data-qa="pause" type="button" hidden aria-label="Continuar jogo">'+pauseIcon+'PAUSE</button><button class="qr-arcade-control qr-arcade-sound" type="button" data-qa="mute" aria-label="Silenciar áudio" aria-pressed="false" title="Som"></button><button class="qr-arcade-control qr-arcade-close" type="button" data-qa="exit" aria-label="Sair do jogo" title="Voltar ao case">×</button><canvas aria-label="Área do jogo" tabindex="0"></canvas><div class="qr-arcade-message" role="status"><small>QR STUDIO / SECRET ARCADE</small><strong>PIXEL INVASION</strong><button type="button" data-qa="start">JOGAR</button></div><div class="qr-arcade-hint"></div>';
   overlay.querySelector('[data-qa="mute"]').innerHTML=speakerIcon(false);
   overlay.querySelector('[data-qa="exit"]').innerHTML=closeIcon;
-  const canvas=overlay.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true});overlay.dataset.build='nave-tema-20261217';
+  const canvas=overlay.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true});overlay.dataset.build='fase-20261217';
   if(!ctx)return;
   const message=overlay.querySelector('.qr-arcade-message'),title=message.querySelector('strong'),startButton=message.querySelector('button'),hud=overlay.querySelector('.qr-arcade-hud'),scoreEl=overlay.querySelector('.qr-arcade-score b'),killsEl=overlay.querySelector('.qr-arcade-kills b'),livesEl=overlay.querySelector('.qr-arcade-lives'),hint=overlay.querySelector('.qr-arcade-hint');
+  const route=document.createElement('div');
+  route.className='qr-stage';
+  route.setAttribute('role','progressbar');
+  route.setAttribute('aria-label','Progresso da fase');
+  route.innerHTML=`
+    <div class="qr-stage-track">
+      <svg class="qr-stage-ship" viewBox="0 0 16 14" aria-hidden="true">
+        <path fill="#031610" d="M2 0h5v2h3v2h2v1h4v4h-4v1h-2v2H7v2H2v-3H0V3h2z"/>
+        <path fill="#00d084" d="M3 1h3v2h3v2h3v1h3v2h-3v1H9v2H6v2H3v-2h2V9H3V5h2V3H3z"/>
+        <path fill="#bcffd6" d="M3 1h2v2H3zM3 11h2v2H3zM9 6h5v2H9zM1 4h2v1H1zM1 9h2v1H1z"/>
+        <path fill="#07583b" d="M5 6h3v2H5z"/>
+      </svg>
+    </div>
+    <svg class="qr-stage-cup" viewBox="0 0 16 16" aria-hidden="true">
+      <path fill="#06160f" d="M0 1h3V0h10v1h3v7h-2v1h-3v2h-1v1h3v4H3v-4h3v-1H5V9H2V8H0z"/>
+      <path fill="#ffce55" fill-rule="evenodd" d="M1 2h3V1h8v1h3v5h-2v1h-2v1H9v4h3v2H4v-2h3V9H5V8H3V7H1zM2 3v3h2V3zM12 3v3h2V3z"/>
+      <path fill="#fff4b2" d="M4 1h8v1H4zM5 3h2v3H5zM4 13h8v1H4z"/>
+    </svg>`;
+  hud.append(route);
+  function updateRoute(){
+    const q=finalBoss;
+    const percent=won?100:q?100-(100-FLEET_PERCENT)*q.remaining/q.total:
+      FLEET_PERCENT*Math.min(1,kills/STAGE_TARGET);
+    const value=Math.floor(percent*100)/100;
+    if(route.getAttribute('aria-valuenow')===String(value))return;
+    route.style.setProperty('--progress',value+'%');
+    route.setAttribute('aria-valuenow',value);
+    route.setAttribute('aria-valuetext',value===100?'Fase concluída':
+      value>=FLEET_PERCENT?'Chefão final, '+Math.floor((value-FLEET_PERCENT)*100/(100-FLEET_PERCENT))+'% destruído':
+      kills+' de '+STAGE_TARGET+' alvos até o chefão');
+  }
   function showResult(text){
     const result=message.querySelector('p')||document.createElement('p');
     result.textContent=text;
@@ -175,6 +207,7 @@ export function startQRArcade(button){
     Array.from(strength.children).forEach((bar,i)=>bar.classList.toggle('lit',i<n));
   }
   function updateHUD(){
+    updateRoute();
     syncStrength();
     scoreEl.textContent=String(score).padStart(4,'0');killsEl.textContent=kills;
     if(lives===shownLives)return;
@@ -462,6 +495,7 @@ export function startQRArcade(button){
     syncStrength();player.x=W/2;player.y=launchY;player.bank=0;
     finalBoss=null;enemies.length=hostile.length=bullets.length=drops.length=0;
     won=true;state='ready';secretArmed=false;pointer=null;dragId=null;dragOffset=null;keys.clear();menuTarget=null;
+    updateRoute();
     message.classList.add('qr-victory');
     title.textContent='PARABÉNS!';showResult('VOCÊ CONCLUIU O DESAFIO!');
     startButton.innerHTML='<span class="qr-trophy-sprite" aria-hidden="true"></span>';
@@ -565,7 +599,7 @@ export function startQRArcade(button){
         const fly=(el,dir,rect,spin)=>{if(quiet||!el.animate){el.remove();return}const floor=Math.max(30,innerHeight-rect.bottom-8),frames=[];let x=0,y=0,vx=dir*Math.min(420,innerWidth*.52),vy=-Math.min(520,innerHeight*.65),angle=0,av=spin;const duration=1.85,step=1/60;for(let t=0;t<=duration+step/2;t+=step){frames.push({offset:Math.min(1,t/duration),transform:'translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) rotate('+angle.toFixed(1)+'deg)',opacity:t<1.45?1:Math.max(0,(duration-t)/.4)});x+=vx*step;y+=vy*step;vy+=1450*step;angle+=av*step;if(y>floor){y=floor;vy=-Math.abs(vy)*.43;vx*=.68;av*=.58;}vx*=.996;}frames[frames.length-1].offset=1;el.animate(frames,{duration:duration*1000,easing:'linear',fill:'forwards'}).finished.then(()=>el.remove()).catch(()=>el.remove())};fly(clone,1,br,160);fly(back,-1,r,-75);reset(true);spawn=1.65;boom(true);return;}if(b.y<0)bullets.splice(i,1);}return;
     }
     spawn-=dt;
-    if(elapsed>=Math.max(20,trackDuration-40)&&!finalBoss){
+    if(kills>=STAGE_TARGET&&!finalBoss){
       hostile.length=bullets.length=0;
       finalBoss=createQRBoss(W,H);
       beep(110,220,.6,.08,'square');
@@ -640,6 +674,7 @@ export function startQRArcade(button){
       if(finalBoss){
         const q=finalBoss,removed=hitQRBoss(q,b.x-b.vx*dt,b.y-b.vy*dt,b.x,b.y);
         if(removed.length){
+          updateRoute();
           hit=true;
           const impact=removed[0],x=q.x+(impact.x+.5)*q.cell,y=q.y+(impact.y+.5)*q.cell;
           if(!q.remaining){
