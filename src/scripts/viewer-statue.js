@@ -9,7 +9,6 @@ import { createStage, paintTint, loadGLB, normalize, contactShadow, fitDistance 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export async function init(container) {
-  const loaderEl = document.getElementById('statueLoader');
   const bar = document.getElementById('statueProgress');
   const text = document.getElementById('statueLoaderText');
   const hint = document.getElementById('statueHint');
@@ -90,13 +89,17 @@ export async function init(container) {
     start();
   }));
 
+  // Só inicia a transição depois de desenhar a escultura, mesmo com o GLB em cache.
+  scene.onAfterRender = () => {
+    delete scene.onAfterRender;
+    requestAnimationFrame(() => container.classList.add('is-ready'));
+  };
   setFrame(t => {
     // Branco perolado com menos intensidade apenas no REURB; preserva os demais temas.
     pts.material.opacity = .9 - .12 * (globalThis.portfolioPaint?.mix('reurb') || 0);
     if (!reduced && !controls.autoRotate && restUntil && t > restUntil) controls.autoRotate = true;
     controls.update();
   });
-  loaderEl.hidden = true;
 }
 
 

@@ -1,7 +1,7 @@
 import { projects, categories, statusLabel } from '../data/projects.js?v=qr-arcade-suno-20261216';
 import media from '../data/media.js?v=partitura-20261216';
 import { openLightbox } from './lightbox.js';
-import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=menu-impact-20261216';
+import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=entrada-20261217';
 
 import { initReurbSkyline } from './reurb-skyline.js?v=casas-20261216';
 
@@ -749,7 +749,7 @@ const afterLoad = fn => {
 };
 if (webglOk()) {
   afterLoad(() => whenVisible(hero3D, () => import('./viewer-glasses.js?v=reurb-20261216c').then(mod => mod.init(hero3D)).catch(showFallback), '0px'));
-  whenVisible(statue, () => import('./viewer-statue.js?v=reurb-casas-20261216').then(mod => mod.init(statue)).catch(() => {
+  whenVisible(statue, () => import('./viewer-statue.js?v=entrada-20261217').then(mod => mod.init(statue)).catch(() => {
     $('#statueLoaderText').textContent = 'Não foi possível carregar o modelo 3D neste navegador.';
   }));
 } else {
