@@ -1653,7 +1653,8 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 .qr-arcade-hud .qr-arcade-lives{display:flex;gap:3px}
 .qr-arcade-lives span{display:flex;color:#00d084}
 .qr-arcade-lives span.is-lost{color:#274b3d}
-.qr-arcade-lives svg{width:12px;height:12px;shape-rendering:crispEdges}
+/* O contorno global de SVG preencheria o recorte entre as duas metades. */
+.qr-arcade-lives svg { width: 13px; height: 11px; shape-rendering: crispEdges; stroke: none; }
 .qr-arcade-control{border:2px solid #008b60;border-radius:0;background:#0a2119ed;color:#a2f7c6;box-shadow:3px 3px 0 #042d21,inset 0 0 0 2px #071710}
 .qr-arcade-control svg{width:22px;height:22px;shape-rendering:crispEdges}
 .qr-arcade-control:active,.qr-arcade-message button:active{translate:2px 2px;box-shadow:none}
@@ -1668,24 +1669,20 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
  .qr-arcade-hud>span:not(.qr-arcade-lives){flex-direction:column;align-items:flex-start;gap:2px;font-size:10px}
  .qr-arcade-hud b{font-size:16px;letter-spacing:.02em}
  .qr-arcade-hud .qr-arcade-lives{gap:2px}
- .qr-arcade-lives svg{width:10px;height:10px}
 }
 @media(max-width:350px){
  .qr-arcade-hud{gap:6px;padding-inline:6px}
  .qr-arcade-hud b{font-size:14px}
- .qr-arcade-lives svg{width:8px;height:8px}
 }
 
 /* Refined collectibles and compact, noninteractive weapon indicator. */
 .case-egg-ship svg{width:23px;height:23px;shape-rendering:auto}
-.qr-arcade-lives svg{width:15px;height:13px}
 .qr-arcade-hud .qr-arcade-lives{gap:4px}
 .qr-arcade-control svg{width:23px;height:23px}
 .qr-arcade-power{--power-color:#7dffac;position:absolute;z-index:5;top:62px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;min-width:96px;padding:5px 8px 6px;border:1px solid #17634a;background:#081b15e8;box-shadow:2px 2px 0 #042d21;color:var(--power-color);font-size:11px;letter-spacing:.04em;text-align:center;pointer-events:none}
 .qr-arcade-power[hidden]{display:none!important}
 .qr-arcade-power i{height:3px;background:var(--power-color);transform-origin:left center;display:block}
-@media(max-width:600px){.qr-arcade-power{top:64px}.qr-arcade-lives svg{width:12px;height:11px}.qr-arcade-hud .qr-arcade-lives{gap:2px}}
-@media(max-width:350px){.qr-arcade-lives svg{width:10px;height:9px}}
+@media(max-width:600px){.qr-arcade-power{top:64px}.qr-arcade-hud .qr-arcade-lives{gap:2px}}
 
 .qr-arcade-message{clip-path:polygon(0 12px,4px 12px,4px 4px,12px 4px,12px 0,calc(100% - 12px) 0,calc(100% - 12px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 12px,100% 12px,100% calc(100% - 12px),calc(100% - 4px) calc(100% - 12px),calc(100% - 4px) calc(100% - 4px),calc(100% - 12px) calc(100% - 4px),calc(100% - 12px) 100%,12px 100%,12px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 12px),0 calc(100% - 12px));pointer-events:none}.qr-arcade-message button{pointer-events:auto}.qr-arcade-message button{clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px))}
 
@@ -1760,7 +1757,6 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 @media (min-width: 601px) and (pointer: fine) {
   .qr-arcade-hud { font-size: 11px; gap: 12px; padding: 7px 11px; }
   .qr-arcade-hud b { font-size: 17px; }
-  .qr-arcade-lives svg { width: 13px; height: 11px; }
   .qr-arcade-control { width: 40px; height: 40px; }
   .qr-arcade-control svg { width: 21px; height: 21px; }
 }
