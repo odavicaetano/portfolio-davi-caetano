@@ -1646,7 +1646,14 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 /* Pixel Invasion: identidade arcade exclusiva, sem alterar as fontes do portfólio. */
 .qr-arcade{font-family:"Pixelify Sans",var(--font-mono),monospace}
 .qr-arcade button{font-family:inherit}
-.case-egg-ship svg{width:25px;height:25px;shape-rendering:crispEdges}
+.case-egg-ship svg { stroke: none; width: 28px; height: 28px; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .case-egg-ship svg { animation: ship-hover 2.4s steps(2) infinite; }
+  .case-egg-ship .ship-jets { animation: ship-thrust .4s steps(2) infinite; }
+  .case-egg-ship:is(:hover,:focus-visible) .ship-jets { animation-duration: .22s; }
+}
+@keyframes ship-hover { 0%,100% { transform: translateY(1px); } 50% { transform: translateY(-1px); } }
+@keyframes ship-thrust { 50% { transform: translateY(-2px); } }
 .qr-arcade-hud{border:2px solid #008b60;border-radius:0;box-shadow:3px 3px 0 #042d21,inset 0 0 0 2px #071710;background:#081b15f2;gap:15px;padding:8px 12px;color:#72c9a5;font-size:12px;line-height:1}
 .qr-arcade-hud>span{display:flex;align-items:center;gap:7px;white-space:nowrap}
 .qr-arcade-hud b{font-size:19px;line-height:1;font-weight:600;letter-spacing:1px;color:#9effc4}
@@ -1676,7 +1683,6 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 }
 
 /* Refined collectibles and compact, noninteractive weapon indicator. */
-.case-egg-ship svg{width:23px;height:23px;shape-rendering:auto}
 .qr-arcade-hud .qr-arcade-lives{gap:4px}
 .qr-arcade-control svg{width:23px;height:23px}
 .qr-arcade-power{--power-color:#7dffac;position:absolute;z-index:5;top:62px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;min-width:96px;padding:5px 8px 6px;border:1px solid #17634a;background:#081b15e8;box-shadow:2px 2px 0 #042d21;color:var(--power-color);font-size:11px;letter-spacing:.04em;text-align:center;pointer-events:none}
