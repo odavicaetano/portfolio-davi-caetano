@@ -53,7 +53,7 @@ export function startQRArcade(button){
   overlay.innerHTML='<div class="qr-arcade-hud"><span class="qr-arcade-score">PONTOS <b>0000</b></span><span class="qr-arcade-kills">ALVOS <b>0</b></span><span class="qr-arcade-lives" aria-label="3 vidas">♥ ♥ ♥</span><span class="qr-strength">PODER <b aria-label="Poder 0 de 5">'+Array.from({length:5},(_,i)=>'<i style="--bar:'+i+'"></i>').join('')+'</b></span></div><button class="qr-arcade-control qr-arcade-pause" type="button" data-qa="pause" aria-label="Pausar">Ⅱ</button><button class="qr-pause-label" data-qa="pause" type="button" hidden aria-label="Continuar jogo">Ⅱ PAUSE</button><button class="qr-arcade-control qr-arcade-sound" type="button" data-qa="mute" aria-label="Silenciar áudio" aria-pressed="false" title="Som"></button><button class="qr-arcade-control qr-arcade-close" type="button" data-qa="exit" aria-label="Sair do jogo" title="Voltar ao case">×</button><canvas aria-label="Área do jogo" tabindex="0"></canvas><div class="qr-arcade-message" role="status"><small>QR STUDIO / SECRET ARCADE</small><strong>PIXEL INVASION</strong><p></p><button type="button" data-qa="start">JOGAR</button></div><div class="qr-arcade-hint"></div>';
   overlay.querySelector('[data-qa="mute"]').innerHTML=speakerIcon(false);
   overlay.querySelector('[data-qa="exit"]').innerHTML=closeIcon;
-  const canvas=overlay.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true});overlay.dataset.build='trofeu-20261217';
+  const canvas=overlay.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:true});overlay.dataset.build='trofeu-20261217b';
   if(!ctx)return;
   const message=overlay.querySelector('.qr-arcade-message'),title=message.querySelector('strong'),desc=message.querySelector('p'),startButton=message.querySelector('button'),hud=overlay.querySelector('.qr-arcade-hud'),scoreEl=overlay.querySelector('.qr-arcade-score b'),killsEl=overlay.querySelector('.qr-arcade-kills b'),livesEl=overlay.querySelector('.qr-arcade-lives'),hint=overlay.querySelector('.qr-arcade-hint');
   desc.textContent=mobile?'Disparo automático.':'Setas ou WASD para mover. Espaço para atirar. Esc para sair.';
@@ -131,7 +131,7 @@ export function startQRArcade(button){
   });
   let W=240,H=360,frame=0,last=0,state='ready',elapsed=0,spawn=0,shot=0,nextBoss=260+Math.floor(Math.random()*180),score=0,kills=0,lives=MAX_LIVES,invul=0,level=1,overAt=0;
   let player={x:120,y:300,vx:0,bank:0},keys=new Set(),pointer=null,engineClock=0,lastEnemySound=-10;
-  let introTime=0,endingTime=0,goldWave=0,goldDelay=0;let paused=false;let lastTank=-20;let finalBoss=null,won=false;const trophyIcon='<svg viewBox="0 0 24 24" width="72" height="72" shape-rendering="crispEdges"><path fill="#d39732" d="M2 4h5V2h10v2h5v8h-5v3h-3v4h5v3H5v-3h5v-4H7v-3H2z"/><path fill="#fff0a1" d="M7 3h10v8h-2v3H9v-3H7zM3 5h3v5H3zM18 5h3v5h-3z"/></svg>';let weapon='normal',powers=[],shield=0,shieldReserve=0,shieldFade=0,masterTime=0,masterFade=0,lastMaster=-60,lastDrop=-10,menuTarget=null,secretArmed=false,dragId=null,dragOffset=null;
+  let introTime=0,endingStarted=0,endingTime=0,goldWave=0,goldDelay=0;let paused=false;let lastTank=-20;let finalBoss=null,won=false;const trophyIcon='<svg viewBox="0 0 24 24" width="72" height="72" shape-rendering="crispEdges"><path fill="#d39732" d="M2 4h5V2h10v2h5v8h-5v3h-3v4h5v3H5v-3h5v-4H7v-3H2z"/><path fill="#fff0a1" d="M7 3h10v8h-2v3H9v-3H7zM3 5h3v5H3zM18 5h3v5h-3z"/></svg>';let weapon='normal',powers=[],shield=0,shieldReserve=0,shieldFade=0,masterTime=0,masterFade=0,lastMaster=-60,lastDrop=-10,menuTarget=null,secretArmed=false,dragId=null,dragOffset=null;
   const enemies=[],bullets=[],hostile=[],particles=[],explosions=[],drops=[],stars=Array.from({length:mobile?32:58},()=>({x:Math.random(),y:Math.random(),v:rand(.035,.16),size:Math.random()<.15?2:1}));
   // Mesma nave desde o primeiro quadro; corpo, inclinação e propulsor separados.
   const sprite=playerSprite(), enemyArt=enemySprites(), dropArt=dropSprites();
@@ -329,7 +329,7 @@ export function startQRArcade(button){
   }
   function endVictory(){
     if(!won||state!=='ready'||closing||closed)return;
-    state='ending';endingTime=0;bullets.length=0;secretArmed=false;
+    state='ending';endingStarted=performance.now();endingTime=0;bullets.length=0;secretArmed=false;
     pointer=null;dragId=null;dragOffset=null;keys.clear();
     const tr=startButton.getBoundingClientRect(),cr=canvas.getBoundingClientRect(),clone=startButton.cloneNode(true);
     clone.removeAttribute('data-qa');clone.tabIndex=-1;clone.setAttribute('aria-hidden','true');
@@ -363,7 +363,12 @@ export function startQRArcade(button){
       }
       return;
     }
-    if(state==='ending'){endingTime+=dt;if(endingTime>3.2)close();return;}
+    if(state==='ending'){
+      // A saída acompanha os 3,2 s da animação mesmo com poucos quadros por segundo.
+      endingTime=(performance.now()-endingStarted)/1000;
+      if(endingTime>=3.2)close();
+      return;
+    }
     if(state==='over'){overAt+=dt;if(overAt>5)close();return}
     if(state!=='playing'&&state!=='ready')return;
     if(finalBoss&&finalBoss.remaining===0){
