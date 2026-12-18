@@ -82,11 +82,11 @@ p:last-child { margin-bottom: 0; }
 .muted { color: var(--muted); }
 .small { font-size: .78rem; }
 
-/* Textura de grão: dá matéria à superfície escura sem custo de animação */
-.grain {
-  position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: .055; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
+/* Grão pré-renderizado com a opacidade final. A textura rola com a
+   superfície, sem um filtro SVG fixo sobre a janela inteira. */
+:root { --grain: url("./grain.png"); }
+:root.titanic-theme { --grain: url("./paper.png"); }
+body, .site-footer { background-image: var(--grain); }
 
 /* Barra de progresso de leitura */
 .scroll-progress { position: fixed; inset: 0 0 auto; height: 2px; z-index: 80; pointer-events: none; }
@@ -327,7 +327,7 @@ p:last-child { margin-bottom: 0; }
 
 /* ---------- Seções ---------- */
 .section { position: relative; padding-block: var(--section); overflow: clip; }
-.section-alt { background: linear-gradient(180deg, var(--bg-2), var(--paint-bg)); border-block: 1px solid var(--border-soft); }
+.section-alt { background-image: var(--grain), linear-gradient(180deg, var(--bg-2), var(--paint-bg)); border-block: 1px solid var(--border-soft); }
 .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem 4rem; flex-wrap: wrap; padding-bottom: var(--gap-m); margin-bottom: var(--gap-l); border-bottom: 1px solid var(--border-soft); }
 .section-head > div { max-width: 46rem; }
 .section-note { max-width: 36ch; color: var(--muted); font-size: .95rem; line-height: 1.8; margin: 0; }
@@ -547,7 +547,7 @@ p:last-child { margin-bottom: 0; }
 .social .arrow { color: var(--neon); }
 
 /* ---------- Rodapé ---------- */
-.site-footer { position: relative; overflow: hidden; background: var(--bg-2); border-top: 1px solid var(--border-soft); padding: 0 0 2rem; }
+.site-footer { position: relative; overflow: hidden; background-color: var(--bg-2); border-top: 1px solid var(--border-soft); padding: 0 0 2rem; }
 .footer-word {
   font: 800 7.7vw/.95 var(--font-display); letter-spacing: -.055em; text-align: center; white-space: nowrap;
   padding-top: var(--section); margin-bottom: var(--gap-m); user-select: none;
@@ -1308,7 +1308,7 @@ html { -webkit-tap-highlight-color: transparent; }
   transition-timing-function: cubic-bezier(.45, .05, .25, 1);
 }
 /* Cantos retos, como as faixas e os blocos de cor do livreto (as formas decorativas desfocadas ficam). */
-html.reurb-theme :where(body *):not(.aurora, .hero-object-glow, .hero-object-sheen, .spotlight, .grain, .pal-ring > li, .paint-stage, .ant-stage, .house-fx-smoke) { border-radius: 2px; }
+html.reurb-theme :where(body *):not(.aurora, .hero-object-glow, .hero-object-sheen, .spotlight, .pal-ring > li, .paint-stage, .ant-stage, .house-fx-smoke) { border-radius: 2px; }
 html.reurb-theme .aurora { opacity: .22; }
 html.reurb-theme .project-card:hover { box-shadow: 0 30px 60px -36px color-mix(in srgb, var(--paint-text) 45%, transparent); }
 html.reurb-theme .eyebrow, html.reurb-theme .card-kicker { font-weight: 700; }
@@ -1833,7 +1833,7 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
   :root.press-changing .case-dialog :is(.case-gallery,.case-single,.case-video) :is(img,video),
   :root.press-changing .case-egg svg { transition:filter 1.4s ease; }
   :root.press-changing .case-dialog::after,
-  :root.press-changing .grain { transition:opacity 1.6s ease; }
+  :root.press-changing .lightbox::after { transition:opacity 1.6s ease; }
 }
 /* Não filtrar o documento inteiro. Isso deslocaria elementos fixos, menus
    e popovers e exigiria rasterizar novamente a página a cada rolagem. */
@@ -1842,21 +1842,14 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 :root.titanic-theme :is(.qr-arcade,img,video,iframe,canvas,.pal-ring>li,.score-note,.case-egg svg,.ant-stage,.paint-stage):not(:where(.qr-arcade *, #hero3DContainer canvas)) {
   filter:grayscale(1) sepia(.46) contrast(1.09) brightness(.945);
 }
-:root:is(.press-changing,.titanic-theme) {
-  --paper-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.48 .81' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .24 0 0 0 0 .14 0 0 0 0 .04 1.2 .6 .3 0 -.87'/%3E%3C/filter%3E%3Cpath filter='url(%23p)' d='M0 0h220v220H0z'/%3E%3C/svg%3E");
+/* A textura do diálogo fica limitada ao próprio painel. */
+:root:is(.press-changing,.titanic-theme) :is(.case-dialog,.lightbox)::after {
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:18;
+  background:url("./paper.png"),radial-gradient(ellipse at 49% 45%,transparent 46%,#79522412 100%),
+    repeating-linear-gradient(2deg,#71451c03 0 1px,transparent 1px 4px);
+  opacity:0;
 }
-:root:is(.press-changing,.titanic-theme) .case-dialog::after,
-:root:is(.press-changing,.titanic-theme) .lightbox::after,
-:root:is(.press-changing,.titanic-theme) .grain {
-  content:""; position:fixed; inset:0; pointer-events:none; z-index:90;
-  background:var(--paper-grain),radial-gradient(ellipse at 49% 45%,transparent 46%,#7952244a 100%),
-    repeating-linear-gradient(2deg,#71451c0c 0 1px,transparent 1px 4px);
-  mix-blend-mode:normal; opacity:0;
-}
-:root.titanic-theme .case-dialog::after,
-:root.titanic-theme .lightbox::after,
-:root.titanic-theme .grain { opacity:.245; }
-:root:is(.press-changing,.titanic-theme) .case-dialog::after { position:absolute; z-index:18; }
+:root.titanic-theme :is(.case-dialog,.lightbox)::after { opacity:1; }
 :root.titanic-theme :is(.monogram,.icon-btn,.btn,.chip,.case-egg,.badge,.tag,.filter-pill,.filters,
   .project-card,.card-media,.img-button,.card-media img,.case-single img,.case-gallery img,.case-dialog,
   .side-card,.statue-viewer,.now-card,.about-feature,.case-video video,.case-refs,.ref-group,.mobile-menu,
@@ -1982,9 +1975,15 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 }
 
 /* Mesmo orçamento de composição no celular com "site para computador".
-   Evita combinar a textura fixa com desfoques de tela inteira a cada rolagem. */
+   Limita desfoques durante a rolagem e a troca de paleta. */
 @media (any-pointer:coarse), (max-width:700px) {
-  :root:not(.titanic-theme,.press-changing) .grain { mix-blend-mode:normal; opacity:.022; }
+  /* O próprio gradiente faz a difusão, sem superfícies de blur maiores que a tela. */
+  .aurora, .hero-object-glow { filter:none; will-change:auto; }
+  .aurora-a { background:radial-gradient(circle, color-mix(in srgb,var(--paint-hover) 30%,transparent),transparent 72%); }
+  .aurora-b { background:radial-gradient(circle, color-mix(in srgb,var(--paint-glow) 17%,transparent),transparent 72%); }
+  :is(.btn-ghost,.tag,.mobile-menu,.badge,.now-card,.viewer-hint,.to-top,.toast,.case-gallery .img-button::after) {
+    -webkit-backdrop-filter:none; backdrop-filter:none;
+  }
   .case-dialog:not(.qr-arcade-active)::backdrop {
     -webkit-backdrop-filter:none; backdrop-filter:none;
     background:color-mix(in srgb,var(--paint-scrim) 89%,transparent);
