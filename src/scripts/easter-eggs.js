@@ -1264,6 +1264,9 @@ const themeColor = name => getComputedStyle(document.documentElement).getPropert
 const noteColor = m => `hsl(${(m % 12) * 30 + 8}, 82%, 62%)`;
 function flashKey(img, k, color, opacity, fade = 280) {
   if (!color) { color = themeColor(k[1] ? '--paint-glow' : '--paint-accent') || '#75C6BB'; opacity = k[1] ? .55 : .45; }
+  // O destaque é um SVG sobre a foto. Use papel nas pretas e tinta nas brancas,
+  // tanto ao tocar manualmente quanto durante a reprodução da partitura.
+  if (pressActive()) color = themeColor(k[1] ? '--paint-light' : '--paint-text');
   flashQuad(img, k.slice(2), color, opacity, fade);
 }
 function flashQuad(img, q, color, opacity, fade) {

@@ -1833,7 +1833,9 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 }
 /* Não filtrar o documento inteiro. Isso deslocaria elementos fixos, menus
    e popovers e exigiria rasterizar novamente a página a cada rolagem. */
-:root:is(.press-changing,.titanic-theme) :is(img,video,iframe,canvas,.pal-ring>li,.score-note,.case-egg svg,.ant-stage,.paint-stage) {
+/* Uma única passagem na camada do jogo inclui menus e HUD sem tingir a nave duas vezes. */
+:root.titanic-theme .qr-arcade-active::backdrop { background:rgba(39,32,22,.38); }
+:root:is(.press-changing,.titanic-theme) :is(.qr-arcade,img,video,iframe,canvas,.pal-ring>li,.score-note,.case-egg svg,.ant-stage,.paint-stage):not(:where(.qr-arcade *)) {
   filter:grayscale(var(--newsprint)) sepia(calc(var(--newsprint)*.46)) contrast(calc(1 + var(--newsprint)*.09)) brightness(calc(1 - var(--newsprint)*.055));
 }
 :root:is(.press-changing,.titanic-theme) {
