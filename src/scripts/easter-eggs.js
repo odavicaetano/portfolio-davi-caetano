@@ -77,6 +77,13 @@ function rollFilm(btn) {
   }
   // O diálogo modal ocupa a camada superior do navegador.
   (btn.closest('dialog[open]') || document.body).append(film);
+  // Em telas de toque, somente os fios estreitos recebem animação.
+  // Não crie uma superfície translúcida animada do tamanho do diálogo.
+  if (reurbMobile()) {
+    film.classList.add('lines-only');
+    setTimeout(() => film.remove(), 2850);
+    return;
+  }
   const reel = film.animate([{opacity:0},{opacity:1,offset:.22},{opacity:.8,offset:.6},{opacity:0}],
     {duration:2850, easing:'ease-in-out', fill:'both'});
   reel.finished.then(() => film.remove(), () => film.remove());

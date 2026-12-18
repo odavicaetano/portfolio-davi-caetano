@@ -1989,6 +1989,11 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
     -webkit-backdrop-filter:none; backdrop-filter:none;
     background:color-mix(in srgb,var(--paint-bg) 96%,transparent);
   }
-  .press-film::before { animation:none; opacity:.04; }
-  .press-film i { animation-timing-function:linear; }
 }
+.press-film.lines-only::before { content:none; }
+.press-film.lines-only i {
+  animation:press-scratch 2s linear both;
+  animation-delay:.15s !important;
+}
+.press-film.lines-only i:nth-child(even) { animation-delay:.53s !important; }
+.press-film.lines-only i:nth-child(3n) { animation-delay:.78s !important; }
