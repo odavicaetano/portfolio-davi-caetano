@@ -1,7 +1,7 @@
 import { projects, categories, statusLabel } from '../data/projects.js?v=qr-arcade-suno-20261216';
 import media from '../data/media.js?v=partitura-20261216';
 import { openLightbox } from './lightbox.js';
-import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=extra-20261217b';
+import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=leitura-20261217c';
 
 import { initReurbSkyline } from './reurb-skyline.js?v=casas-20261216';
 
@@ -238,7 +238,17 @@ document.addEventListener('click', e => {
 const caseDlg = $('#caseDialog');
 const caseContent = $('#caseContent');
 const sectionTitles = { contexto: 'Apresentação', conceito: 'Conceito', composicao: 'Composição', desafio: 'Desafio', papel: 'Meu papel', processo: 'Processo', entregas: 'Entregas', recursos: 'O que dá para fazer', resultados: 'Resultados' };
-let lastFocus = null;
+let lastFocus = null, returnCard = null;
+// A tipografia de jornal muda a altura das seções anteriores ao projeto.
+// Guarde a posição do cartão na janela em vez de uma coordenada da página.
+function alignReturnCard() {
+  if (!returnCard || !returnCard.card.isConnected) return;
+  const { card, top } = returnCard;
+  const rect = card.getBoundingClientRect();
+  if (!rect.height) return;
+  const delta = rect.top - top;
+  if (Math.abs(delta) > .5) window.scrollBy({ top:delta, behavior:'instant' });
+}
 
 function teachingGroup(title, items) {
   return `<section class="teaching-case-group"><h3>${title}</h3><div class="case-gallery">${items.map(([id, c]) => `<figure><button class="img-button" data-gallery="docencia" data-start="${id}" aria-label="Ampliar ${c}">${thumbImage(m('docencia', id), c)}</button><figcaption>${c}</figcaption></figure>`).join('')}</div></section>`;
@@ -423,9 +433,20 @@ function openCase(id) {
   setupGalleryRows(caseContent);
   setupPaletteWheel(caseContent);
   caseDlg.classList.remove('is-closing');
-  if (!caseDlg.open) { lastFocus = document.activeElement; caseDlg.showModal(); }
+  if (!caseDlg.open) {
+    lastFocus = document.activeElement;
+    const card = id === 'titanic' && grid.querySelector('[data-id="titanic"]');
+    if (card && card.offsetHeight) {
+      const rect = card.getBoundingClientRect();
+      const inView = rect.top < innerHeight && rect.bottom > 0;
+      returnCard = { card, top:inView ? rect.top : Math.max(84, (innerHeight - rect.height) / 2) };
+      if (!inView) alignReturnCard();
+      if (!card.contains(lastFocus)) lastFocus = card.querySelector('[data-case]');
+    }
+    caseDlg.showModal();
+  }
   caseDlg.querySelector('.case-shell').scrollTop = 0;
-  $('#caseClose').focus();
+  $('#caseClose').focus({ preventScroll:true });
   document.body.classList.add('no-scroll');
   document.title = `${p.title} | Davi Caetano Portfólio Digital`;
   return true;
@@ -435,6 +456,7 @@ let closing = false;
 // Fecha com uma saída curta; sem movimento, fecha na hora.
 function closeCase() {
   if (!caseDlg.open || closing) return;
+  if (location.hash.startsWith('#/projeto/')) alignReturnCard();
   if (reducedMotion) { caseDlg.close(); return; }
   closing = true;
   stopEasterEggs(); // formigas no meio do caminho somem num fade
@@ -443,9 +465,12 @@ function closeCase() {
 }
 caseDlg.addEventListener('cancel', e => { e.preventDefault(); closeCase(); });
 caseDlg.addEventListener('close', () => {
+  const restore = location.hash.startsWith('#/projeto/');
   document.title = baseTitle;
-  if (location.hash.startsWith('#/projeto/')) history.pushState(null, '', location.pathname + location.search + '#projetos');
+  if (restore) history.pushState(null, '', location.pathname + location.search + '#projetos');
   if (!document.querySelector('dialog[open]')) document.body.classList.remove('no-scroll');
+  if (restore) alignReturnCard();
+  returnCard = null;
   (lastFocus && document.contains(lastFocus) ? lastFocus : grid.querySelector('[data-case]'))?.focus({ preventScroll: true });
 });
 $('#caseClose').addEventListener('click', closeCase);
@@ -535,7 +560,7 @@ const navIndicator = $('#navIndicator');
 const sections = navLinks.map(a => document.querySelector(a.getAttribute('href')));
 const timeline = $('#timeline');
 const tlFill = $('#tlProgress');
-const tlItems = $$('.tl-item');
+const tlDates = $$('.tl-date');
 let lastY = scrollY, ticking = false, currentNav = -2;
 
 function moveNavIndicator(i) {
@@ -571,11 +596,15 @@ function onScroll() {
   }
 
   if (timeline) {
-    const r = timeline.getBoundingClientRect();
+    const r = tlFill.parentElement.getBoundingClientRect();
     const mark = innerHeight * .6;
     const p = Math.min(1, Math.max(0, (mark - r.top) / r.height));
     tlFill.style.setProperty('--p', p.toFixed(4));
-    tlItems.forEach(item => item.classList.toggle('is-passed', item.getBoundingClientRect().top + 30 < mark));
+    const centers = tlDates.map(date => {
+      const box = date.getBoundingClientRect();
+      return box.top + box.height / 2;
+    });
+    tlDates.forEach((date,i) => date.parentElement.classList.toggle('is-passed', centers[i] <= mark));
   }
 
   ticking = false;

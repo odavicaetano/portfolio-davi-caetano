@@ -12,7 +12,7 @@ import portraitMidi from '../data/portrait-midi.js';
 import { ANT_ICON, walkAnt } from './ant-icon.js?v=reurb-20261216';
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const reurbMobile = () => matchMedia('(max-width: 1024px) and (pointer: coarse), (max-width: 700px)').matches;
+const reurbMobile = () => matchMedia('(any-pointer: coarse), (max-width: 700px)').matches;
 const rr = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
