@@ -755,7 +755,12 @@ dialog { color: var(--text); }
   .case-gallery, .teaching-case-group .case-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem .9rem; }
   .lb-prev, .lb-next { top: auto; bottom: 1rem; transform: none; }
   .lb-prev:hover, .lb-next:hover { transform: scale(1.06); }
-  .lb-caption { padding: .75rem 4rem 0; font-size: .82rem; }
+  .lightbox[open] { grid-template-rows:minmax(0,1fr) auto auto; }
+  .lb-stage { grid-template: minmax(0,1fr) / minmax(0,1fr); }
+  .lb-stage img { max-height:100%; }
+  .lb-caption { padding:.5rem 1.6rem 0; font-size:.82rem; transform:translateY(calc(-1 * var(--caption-lift,0px))); max-height:25dvh; overflow:auto; }
+  .lb-count { padding:0 4.5rem env(safe-area-inset-bottom,0px); min-height:calc(4.75rem + env(safe-area-inset-bottom,0px)); display:grid; place-items:center; }
+  .lb-prev,.lb-next { bottom:calc(1rem + env(safe-area-inset-bottom,0px)); }
 }
 @media (max-width: 420px) {
   .brand-sub { display: none; }
@@ -1232,10 +1237,10 @@ html { -webkit-tap-highlight-color: transparent; }
 /* Ao clicar, o pincel "molha" e dá a primeira pincelada. */
 .case-egg-brush.is-painting svg { animation: brush-dip .85s var(--ease-out); }
 @keyframes brush-dip { 0% { transform: rotate(0); } 30% { transform: rotate(18deg) translate(1px, 1px); } 65% { transform: rotate(-24deg) translate(-1px, 0); } 100% { transform: rotate(0); } }
-/* Camada das pinceladas: acima de tudo (popover), sem bloquear cliques. A tinta seca e some. */
+/* Camada das pinceladas: dentro do diálogo, sem bloquear cliques. A tinta seca e some. */
 .paint-stage { position: fixed; inset: 0; width: 100vw; height: 100vh; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; pointer-events: none; z-index: 2147483000; opacity: .74; transition: opacity 1.5s cubic-bezier(.4, 0, .2, 1); }
 .paint-stage.is-drying { opacity: 0; }
-.paint-stage::backdrop { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
   :root { transition-duration: .5s; transition-delay: 0s; }
   .case-egg-brush.is-painting svg { animation: none; }

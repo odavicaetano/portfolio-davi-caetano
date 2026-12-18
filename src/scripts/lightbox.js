@@ -9,6 +9,15 @@ const err = document.getElementById('lbError');
 const prev = document.getElementById('lbPrev');
 const next = document.getElementById('lbNext');
 
+// Divide igualmente o espaço livre entre a foto e o contador no celular.
+// Observa a caixa da foto, que muda com a proporção e a rotação do aparelho.
+const captionLayout = new ResizeObserver(() => {
+  if (!dlg.open) return;
+  const gap = img.offsetHeight ? stage.clientHeight - img.offsetTop - img.offsetHeight : 0;
+  cap.style.setProperty('--caption-lift', Math.max(0, (gap - 8) / 2) + 'px');
+});
+[stage, img, cap].forEach(el => captionLayout.observe(el));
+
 let items = [];
 let index = 0;
 let returnFocus = null;

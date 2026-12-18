@@ -183,7 +183,7 @@ function buildHouse(btn, colors) {
   const frame = dot('house-fx-frame', { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderColor: colors[0] });
   gone(frame)(frame.animate([{ transform: 'scale(1)', opacity: .9 }, { transform: 'scale(2.3)', opacity: 0 }], { duration: 760, delay: 240, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' }));
   // Confetes de tijolos: saem da casinha e atravessam toda a altura visível.
-  // A camada fica no top layer para não ser recortada pelas bordas do case.
+  // A camada acompanha o próprio diálogo sem abrir outra janela sobre ele.
   houseConfetti(btn, cx, cy, colors);
   // Fumaça da chaminé.
   if (ch) for (let i = 0; i < 3; i++) {
@@ -203,24 +203,23 @@ function houseConfetti(btn, cx, cy, colors) {
   stage.className = 'house-confetti-stage';
   stage.setAttribute('aria-hidden', 'true');
   stage.inert = true;
-  const width = innerWidth, height = innerHeight;
+  const host = btn.closest('dialog') || document.body;
+  const box = host.getBoundingClientRect();
+  const width = host.clientWidth, height = host === document.body ? innerHeight : host.clientHeight;
+  if (host !== document.body) {
+    cx -= box.left + host.clientLeft;
+    cy -= box.top + host.clientTop;
+  }
   Object.assign(stage.style, {
-    position: 'fixed', inset: '0', width: width + 'px', height: height + 'px',
-    maxWidth: 'none', maxHeight: 'none', margin: '0', padding: '0',
-    border: '0', borderRadius: '0', background: 'transparent', overflow: 'hidden',
-    pointerEvents: 'none', zIndex: '2147483000', contain: 'strict'
+    position:host === document.body ? 'fixed' : 'absolute', inset:'0', overflow:'hidden',
+    pointerEvents:'none', zIndex:'30', contain:'strict'
   });
   const shadow = stage.attachShadow({ mode: 'open' });
   const style = document.createElement('style');
-  style.textContent = ':host::backdrop{background:transparent;pointer-events:none} .piece{position:absolute;display:block;pointer-events:none;opacity:0;border-radius:1px;transform-origin:center;will-change:transform,opacity}';
+  style.textContent = ' .piece{position:absolute;display:block;pointer-events:none;opacity:0;border-radius:1px;transform-origin:center}';
   shadow.append(style);
 
-  const host = btn.closest('dialog') || document.body;
-  if (typeof stage.showPopover === 'function') {
-    stage.setAttribute('popover', 'manual');
-    host.append(stage);
-    try { stage.showPopover(); } catch { stage.removeAttribute('popover'); }
-  } else host.append(stage);
+  host.append(stage);
   const mobile = reurbMobile();
   const count = mobile ? 48 : 110;
   const fragment = document.createDocumentFragment(), jobs = [];
@@ -480,25 +479,20 @@ function playTypography(groups, surface) {
   stage.className = 'rb-type-stage';
   stage.setAttribute('aria-hidden','true');
   stage.inert = true;
+  // Os Range são medidos na janela. Posicione as cópias na caixa do
+  // diálogo, já na camada superior, sem popover ou máscara de tela cheia.
+  const box = surface?.getBoundingClientRect();
+  const originX = surface ? box.left + surface.clientLeft : 0;
+  const originY = surface ? box.top + surface.clientTop : 0;
   Object.assign(stage.style,{
-    position:'fixed',inset:'0',width:'100vw',height:'100vh',maxWidth:'none',maxHeight:'none',
-    margin:'0',padding:'0',border:'0',borderRadius:'0',background:'transparent',
-    overflow:'hidden',pointerEvents:'none',zIndex:'2147482000',contain:'strict'
+    position:surface ? 'absolute' : 'fixed', inset:'0', overflow:'hidden',
+    pointerEvents:'none', zIndex:'25', contain:'strict'
   });
-  if (surface) {
-    const r = surface.getBoundingClientRect();
-    stage.style.clipPath = `inset(${Math.max(0,r.top)}px ${Math.max(0,innerWidth-r.right)}px ${Math.max(0,innerHeight-r.bottom)}px ${Math.max(0,r.left)}px)`;
-  }
   const shadow = stage.attachShadow({mode:'open'});
   const css = document.createElement('style');
-  css.textContent = ':host::backdrop{background:transparent;pointer-events:none}.glyph{position:absolute;display:block;white-space:pre;pointer-events:none;box-sizing:content-box;transform-origin:center;line-height:normal}';
+  css.textContent = '.glyph{position:absolute;display:block;white-space:pre;pointer-events:none;box-sizing:content-box;transform-origin:center;line-height:normal}';
   shadow.append(css);
   (surface || document.body).append(stage);
-  if (surface) {
-    if (typeof stage.showPopover !== 'function') { stage.remove(); return {end:0,cleanup:()=>{}}; }
-    stage.setAttribute('popover','manual');
-    try { stage.showPopover(); } catch { stage.remove(); return {end:0,cleanup:()=>{}}; }
-  }
   const fragment = document.createDocumentFragment(), jobs = [], colorTracks = new Map(), graphicTracks = new Map();
   const mobile = reurbMobile();
   // Cada cópia permanece na sua posição medida: a antiga na linha antiga,
@@ -553,8 +547,8 @@ function playTypography(groups, surface) {
     }
     [old,next].forEach((el,j)=>{
       const r=j===0?u.from:u.to;
-      el.style.left=(r.left+offsets[k][j].x)+'px';
-      el.style.top=(r.top+offsets[k][j].y)+'px';
+      el.style.left=(r.left-originX+offsets[k][j].x)+'px';
+      el.style.top=(r.top-originY+offsets[k][j].y)+'px';
     });
     let incoming=outEnd+20;
     for(const other of jobs) if(intersects(other.u.from,u.to)) incoming=Math.max(incoming,other.outEnd+20);
@@ -710,15 +704,19 @@ async function transfigure(btn, apply, fonts) {
 function paintStrokes(btn, inks) {
   const cv = document.createElement('canvas');
   cv.className = 'paint-stage'; cv.setAttribute('aria-hidden', 'true');
-  const top = 'showPopover' in cv;
-  if (top) { cv.setAttribute('popover', 'manual'); document.body.append(cv); cv.showPopover(); }
-  else (btn.closest('dialog') || document.body).append(cv);
-  const W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  const host = btn.closest('dialog') || document.body;
+  const local = host !== document.body;
+  const box = host.getBoundingClientRect();
+  const W = local ? host.clientWidth : innerWidth, H = local ? host.clientHeight : innerHeight;
+  const dpr = Math.min(reurbMobile() ? 1.25 : 2, devicePixelRatio || 1);
+  if (local) Object.assign(cv.style,{position:'absolute',width:'100%',height:'100%'});
+  host.append(cv);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   const g = cv.getContext('2d'); g.scale(dpr, dpr); g.lineCap = 'round'; g.lineJoin = 'round';
 
   // Pinceladas largas que saem do pincel e varrem a tela em faixas, cada uma numa cor.
-  const b = btn.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2;
+  const b = btn.getBoundingClientRect(), bx = b.left + b.width / 2 - (local ? box.left + host.clientLeft : 0),
+    by = b.top + b.height / 2 - (local ? box.top + host.clientTop : 0);
   const n = W < 700 ? 5 : 7, band = H / n, width = band * 1.75;
   const order = [...Array(n).keys()].sort((i, j) => Math.abs(i * band - by) - Math.abs(j * band - by)); // perto do pincel primeiro
   const strokes = order.map((i, k) => {
@@ -778,7 +776,7 @@ function paintStrokes(btn, inks) {
   requestAnimationFrame(tick);
   // A tinta "seca" e some enquanto as cores do site terminam de assentar.
   setTimeout(() => cv.classList.add('is-drying'), 1250);
-  setTimeout(() => { if (top) try { cv.hidePopover(); } catch {} cv.remove(); }, 1250 + 1500);
+  setTimeout(() => { cv.remove(); }, 1250 + 1500);
 }
 // Casinha do REURB: telhado, paredes e porta em traço fino, como a "moldura em forma de casa" do livreto.
 const HOUSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path class="house-roof" d="M3.5 11.2 12 4.2l8.5 7"/><path class="house-walls" d="M5.8 9.6V19.8h12.4V9.6"/><path class="house-door" d="M10.3 19.8v-4.6h3.4v4.6"/><path class="house-chimney" d="M15.8 7.2V4.9h1.9v3.9"/></svg>';

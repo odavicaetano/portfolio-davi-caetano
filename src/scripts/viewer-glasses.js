@@ -2,7 +2,7 @@
 // Rotação lenta automática, arraste horizontal para girar (a rolagem vertical da página continua livre)
 // e um "aceno" ao tocar duas vezes.
 import { DirectionalLight, Group, Mesh, MeshStandardMaterial, PlaneGeometry, Vector3, SRGBColorSpace } from '../vendor/three-bundle.min.js';
-import { createStage, paintTint, loadGLB, normalize, contactShadow, fitDistance } from './three-common.js?v=reurb-20261216';
+import { createStage, paintTint, loadGLB, normalize, contactShadow, fitDistance } from './three-common.js?v=contraste-17e';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 

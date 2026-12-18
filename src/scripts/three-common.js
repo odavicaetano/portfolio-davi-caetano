@@ -11,12 +11,14 @@ import {
 // peças (o bronze da estátua, a textura dos óculos) não entram aqui.
 const tints = [];
 export function paintTint(color, targets) {
+  // Um modelo carregado depois da troca precisa receber a paleta já ativa.
+  lastKey = '';
   tints.push({ color, a: color.clone(), to: Object.entries(targets).map(([k, hex]) => [k, color.clone().setHex(hex)]) });
 }
 let lastKey = '';
 function applyTints() {
   const mix = k => globalThis.portfolioPaint?.mix(k) ?? 0;
-  const w = { minas: mix('minas'), reurb: mix('reurb') }, key = `${w.minas.toFixed(4)}|${w.reurb.toFixed(4)}`;
+  const w = { minas: mix('minas'), reurb: mix('reurb'), titanic: mix('titanic') }, key = `${w.minas.toFixed(4)}|${w.reurb.toFixed(4)}|${w.titanic.toFixed(4)}`;
   if (key === lastKey) return;
   lastKey = key;
   for (const t of tints) {

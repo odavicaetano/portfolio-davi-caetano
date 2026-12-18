@@ -4,7 +4,7 @@ import {
   DirectionalLight, HemisphereLight, MeshStandardMaterial, MeshBasicMaterial, PointsMaterial, Points,
   Vector3, OrbitControls, Box3, Sphere,
 } from '../vendor/three-bundle.min.js';
-import { createStage, paintTint, loadGLB, normalize, contactShadow, fitDistance } from './three-common.js?v=reurb-20261216';
+import { createStage, paintTint, loadGLB, normalize, contactShadow, fitDistance } from './three-common.js?v=contraste-17e';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -45,7 +45,7 @@ export async function init(container) {
   // Identidades dos cases: luzes de contorno, malha e pontos acompanham a interface; o bronze não muda.
   paintTint(hemi.color, { minas: 0xfce9d6, reurb: 0xfff5e8 }); paintTint(hemi.groundColor, { minas: 0x12365b, reurb: 0xd9c6b0 });
   paintTint(rim.color, { minas: 0xe10369, reurb: 0x474170 }); paintTint(kick.color, { minas: 0xffc301, reurb: 0xc65b0e });
-  paintTint(wire.color, { minas: 0xffc301, reurb: 0xc14423 }); paintTint(pts.material.color, { minas: 0xf7db94, reurb: 0xe3dfea });
+  paintTint(wire.color, { minas: 0xffc301, reurb: 0xc14423, titanic: 0x624831 }); paintTint(pts.material.color, { minas: 0xf7db94, reurb: 0xe3dfea, titanic: 0x64472f });
   mesh.parent.add(pts);
   pts.position.copy(mesh.position); pts.quaternion.copy(mesh.quaternion); pts.scale.copy(mesh.scale);
   mesh.material = solid;
@@ -127,8 +127,10 @@ export async function init(container) {
     requestAnimationFrame(() => container.classList.add('is-ready'));
   };
   setFrame(t => {
-    // Branco perolado com menos intensidade apenas no REURB; preserva os demais temas.
-    pts.material.opacity = .9 - .12 * (globalThis.portfolioPaint?.mix('reurb') || 0);
+    const ink = globalThis.portfolioPaint?.mix('titanic') || 0;
+    wire.opacity = .35 - .18 * ink;
+    // Na edição em papel, as linhas sobrepostas acumulam tinta nas áreas densas.
+    pts.material.opacity = .9 - .48 * ink - .12 * (globalThis.portfolioPaint?.mix('reurb') || 0);
     if (returning) {
       const r = returning;
       const u = Math.max(0, Math.min(1, (t - r.start) / r.duration));
