@@ -1799,3 +1799,134 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 }
 .qr-pause-label:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .qr-arcade .qr-pause-label svg { width: 30px; height: 30px; }
+
+/* Titanic · edição especial do portfólio. A tinta usa as mesmas transições
+   das demais identidades, inclusive nos painéis e nas seções alternadas. */
+@property --newsprint { syntax:"<number>"; inherits:true; initial-value:0; }
+.press-masthead { display:none; }
+:root.titanic-theme {
+  --paint-bg:#efe5cf; --paint-bg2:#e7dbc2; --paint-surface:#f4ead4;
+  --paint-surface2:#f9f1df; --paint-surface3:#dfd0b2; --paint-border:#857761;
+  --paint-text:#231e17; --paint-text2:#393024; --paint-muted:#62533f;
+  --paint-accent:#513d27; --paint-accent2:#483623; --paint-hover:#362a1d;
+  --paint-glow:#684a2a; --paint-ok:#3b3527; --paint-warn:#754621; --paint-light:#fff6dd;
+  --paint-fade1:#352b20; --paint-fade2:#493720; --paint-index:#887556;
+  --paint-canvas:#e2d3b7; --paint-filter:#574635; --paint-line:#9d8b6f;
+  --paint-video:#382c20; --paint-scrim:#251e16; --paint-modal:#e9ddc4;
+  --paint-grad1:#2e241b; --paint-grad2:#483422; --paint-grad3:#563f29;
+  --paint-grad4:#382717; --paint-onfill:#fff5de;
+  --font-display:'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-body:Georgia, 'Times New Roman', serif;
+  --font-mono:'Times New Roman', Georgia, serif;
+  --radius:1px;
+  --border-soft:color-mix(in srgb,var(--paint-text) 32%,transparent);
+}
+:root.titanic-theme body { --newsprint:1; }
+@media (prefers-reduced-motion:no-preference) {
+  :root.press-changing body { transition:--newsprint 1.85s .16s cubic-bezier(.4,.03,.22,1); }
+}
+/* Não filtrar o documento inteiro. Isso deslocaria elementos fixos, menus
+   e popovers e exigiria rasterizar novamente a página a cada rolagem. */
+:root:is(.press-changing,.titanic-theme) :is(img,video,iframe,canvas,.pal-ring>li,.score-note,.case-egg svg,.ant-stage,.paint-stage) {
+  filter:grayscale(var(--newsprint)) sepia(calc(var(--newsprint)*.46)) contrast(calc(1 + var(--newsprint)*.09)) brightness(calc(1 - var(--newsprint)*.055));
+}
+:root:is(.press-changing,.titanic-theme) {
+  --paper-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.48 .81' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .24 0 0 0 0 .14 0 0 0 0 .04 1.2 .6 .3 0 -.87'/%3E%3C/filter%3E%3Cpath filter='url(%23p)' d='M0 0h220v220H0z'/%3E%3C/svg%3E");
+}
+:root:is(.press-changing,.titanic-theme) .case-dialog::after,
+:root:is(.press-changing,.titanic-theme) .lightbox::after,
+:root:is(.press-changing,.titanic-theme) .grain {
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:90;
+  background:var(--paper-grain),radial-gradient(ellipse at 49% 45%,transparent 46%,#7952244a 100%),
+    repeating-linear-gradient(2deg,#71451c0c 0 1px,transparent 1px 4px);
+  mix-blend-mode:multiply; opacity:calc(.245 * var(--newsprint));
+}
+:root:is(.press-changing,.titanic-theme) .case-dialog::after { position:absolute; z-index:18; }
+:root.titanic-theme :is(.monogram,.icon-btn,.btn,.chip,.case-egg,.badge,.tag,.filter-pill,.filters,
+  .project-card,.card-media,.img-button,.card-media img,.case-single img,.case-gallery img,.case-dialog,
+  .side-card,.statue-viewer,.now-card,.about-feature,.case-video video,.case-refs,.ref-group,.mobile-menu,
+  .contact-card,.social a,.lb-stage img,.to-top,.viewer-hint,.header-cta,.nav-indicator,.toast,.site-header .main-nav ul) {
+  border-radius:1px; box-shadow:none;
+}
+:root.titanic-theme :is(.case-dialog,.statue-viewer,.side-card,.now-card,.about-feature,.project-card,.case-refs) {
+  outline:1px solid var(--border); outline-offset:-1px;
+}
+:root.titanic-theme :is(.site-header,.case-toolbar,.marquee,.viewer-toolbar) {
+  border-bottom:3px double var(--border); background-color:var(--surface);
+}
+:root.titanic-theme .press-name {
+  font-family:'UnifrakturMaguntia',Georgia,serif; font-weight:400; text-transform:capitalize;
+  letter-spacing:0; color:var(--text);
+}
+:root.titanic-theme .brand-name { font-size:1.16rem; line-height:1.05; letter-spacing:.065em; font-weight:900; }
+:root.titanic-theme .brand-sub { font-weight:700; letter-spacing:.1em; }
+:root.titanic-theme .monogram { border:3px double var(--text); color:var(--text); background:transparent; }
+:root.titanic-theme :is(.hero-object-sheen,.hero-grid-lines,.aurora,.spotlight) { opacity:0; }
+:root.titanic-theme .project-card::before { opacity:0; }
+:root.titanic-theme .hero .display { font-weight:900; line-height:.98; letter-spacing:-.04em; }
+:root.titanic-theme .hero-head { border-block:4px double var(--text); padding-block:.8rem 1.25rem; }
+:root.titanic-theme .hero-object { top:1rem; }
+:root.titanic-theme .hero .badge { padding-inline:0; border:0; font-weight:700; background:none; }
+:root.titanic-theme :is(.hero-foot,.site-footer,.marquee) { border-top:4px double var(--border); }
+:root.titanic-theme :is(.section-head,.case-head) { border-bottom:4px double var(--border); }
+:root.titanic-theme :is(.h2,.card-title,.case-head h2,.display-sm) { font-weight:900; line-height:1.07; }
+:root.titanic-theme :is(.h2 em,.shine,.kinetic-list span,.case-head .lead,figcaption,.lb-caption) { font-style:italic; }
+:root.titanic-theme :is(.eyebrow,.case-block h3,.card-kicker,.case-toolbar-label,.refs-title,.case-meta,.tag,.chip,.btn,.link-action) {
+  font-weight:700;
+}
+:root.titanic-theme :is(.card-kicker,.case-block h3,.eyebrow,.case-toolbar-label,.refs-title) { letter-spacing:.12em; font-size:.79rem; }
+:root.titanic-theme .case-toolbar-label { display:flex; gap:.7em; align-items:center; }
+:root.titanic-theme .case-toolbar-label::before { content:"✦"; }
+:root.titanic-theme .case-body { padding-top:clamp(1rem,2vw,1.65rem); gap:clamp(1.5rem,3vw,2.35rem); }
+:root.titanic-theme .case-head { text-align:center; padding-bottom:1.5rem; }
+:root.titanic-theme .case-head .card-kicker { padding:0; margin-bottom:.6rem; }
+:root.titanic-theme .case-head h2 { max-width:24ch; margin-inline:auto; font-size:clamp(2rem,5.1vw,4.3rem); text-wrap:balance; }
+:root.titanic-theme .case-head .lead { margin-inline:auto; max-width:58ch; font-size:clamp(1.08rem,2vw,1.35rem); line-height:1.45; }
+:root.titanic-theme :is(.case-meta,.case-links) { justify-content:center; }
+:root.titanic-theme .case-head .case-meta { width:fit-content; margin-inline:auto; border-block:1px solid var(--border); padding:.32rem 1.1rem; }
+:root.titanic-theme .press-masthead { display:block; margin-bottom:1.25rem; }
+:root.titanic-theme .press-name { font-size:clamp(2.6rem,6.4vw,4.7rem); line-height:1.1; }
+.press-edition {
+  display:grid; grid-template-columns:minmax(0,1fr) clamp(6rem,18vw,12rem) minmax(0,1fr);
+  align-items:center; gap:1em; margin-top:.35rem; padding:.3rem 0;
+  border-top:1px solid var(--text); border-bottom:4px double var(--text);
+  font:700 clamp(.66rem,1.25vw,.83rem)/1.3 var(--font-mono);
+  letter-spacing:.16em; text-transform:uppercase;
+}
+.press-edition svg { width:100%; height:auto; fill:currentColor; stroke:none; }
+.press-edition span:first-child { text-align:left; }
+.press-edition span:last-child { text-align:right; }
+:root.titanic-theme .case-block p { font-size:1.075rem; line-height:1.58; }
+:root.titanic-theme .case-block h3 { padding-block:.5rem; border-block:1px solid var(--border); }
+:root.titanic-theme .case-block h3::before { content:"◆"; width:auto; height:auto; background:none; font-size:.7em; }
+:root.titanic-theme :is(.case-cols>div,.about-copy) > :first-child > p:first-of-type::first-letter {
+  float:left; font:900 3.6em/.86 var(--font-display); margin:.04em .09em 0 0; color:var(--text);
+}
+:root.titanic-theme :is(.case-gallery,.case-single,.teaching-case-group) .img-button {
+  outline:1px solid var(--border); outline-offset:3px;
+}
+:root.titanic-theme :is(.lb-caption,.lb-count,.lightbox button) { color:var(--text); }
+:root.titanic-theme .lightbox button { background:var(--surface); border:1px solid var(--text); }
+:root.titanic-theme :is(.dot,.now-dot,.vision-dot,.pill-dot,.orbit-node) { animation:none; box-shadow:none; background:var(--accent); }
+:root.titanic-theme :is(.btn,.chip,.nav-indicator,.filter-pill,.header-cta,.social a,.icon-btn,.case-egg) { border-color:var(--border); }
+@media (min-width:761px) {
+  :root.titanic-theme .case-aside { border-left:1px solid var(--border); padding-left:clamp(1rem,2.5vw,2rem); }
+  :root.titanic-theme .case-cols>div p { text-align:justify; hyphens:auto; }
+}
+@media (max-width:760px) {
+  :root.titanic-theme .brand-name { font-size:1rem; }
+  :root.titanic-theme .hero-object { top:0; }
+  :root.titanic-theme .case-head h2 { font-size:clamp(1.7rem,7.5vw,2.65rem); }
+  :root.titanic-theme .press-masthead { margin-bottom:1rem; }
+  .press-edition { letter-spacing:.055em; gap:.45rem; grid-template-columns:1fr 29% 1fr; text-wrap:balance; }
+  .press-edition span { max-width:10ch; }
+  .press-edition span:last-child { justify-self:end; }
+  :root.titanic-theme .press-name { font-size:clamp(2.15rem,10.8vw,3.6rem); }
+  :root.titanic-theme .case-toolbar-label { font-size:.7rem; }
+  :root.titanic-theme .case-head .card-kicker { font-size:.7rem; }
+  :root.titanic-theme .case-head .lead { text-wrap:pretty; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  :root.titanic-theme .press-masthead { animation:press-imprint 1s .55s both; }
+  @keyframes press-imprint { from { opacity:0; transform:translateY(-7px); } to { opacity:1; transform:none; } }
+}

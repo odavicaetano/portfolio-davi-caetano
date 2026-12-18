@@ -1,7 +1,7 @@
 import { projects, categories, statusLabel } from '../data/projects.js?v=qr-arcade-suno-20261216';
 import media from '../data/media.js?v=partitura-20261216';
 import { openLightbox } from './lightbox.js';
-import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=equilibrio-20261217';
+import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=gazeta-20261217';
 
 import { initReurbSkyline } from './reurb-skyline.js?v=casas-20261216';
 
@@ -244,6 +244,26 @@ function teachingGroup(title, items) {
   return `<section class="teaching-case-group"><h3>${title}</h3><div class="case-gallery">${items.map(([id, c]) => `<figure><button class="img-button" data-gallery="docencia" data-start="${id}" aria-label="Ampliar ${c}">${thumbImage(m('docencia', id), c)}</button><figcaption>${c}</figcaption></figure>`).join('')}</div></section>`;
 }
 
+// Vinheta tipográfica da edição especial. O casco e as chaminés usam a tinta do tema.
+const pressMasthead = `<div class="press-masthead" aria-hidden="true">
+  <div class="press-name">Davi Caetano</div>
+  <div class="press-edition">
+    <span>Edição especial</span>
+    <svg viewBox="0 0 240 62" fill="currentColor" stroke="none" focusable="false">
+      <g fill="none" stroke="currentColor" stroke-width="1">
+        <path d="M41 40V6m-3 11h6M199 39V3m-4 14h8M12 41 41 12Q112 27 199 10l32 27M24 40l17-21 26 17m105 0 27-21 14 23M40 13l9 23m151-22-10 21"/>
+        <path d="M7 56h42m8 1h102m10-1h64M34 59h36m7 1h42m17-1h66M5 53h229"/>
+      </g>
+      <path d="M41 6 29 8l12 3M199 4l-14 2 14 3M6 38l25 2h153l46-4-12 16H24zM48 34h143v5H48zM58 29h119v4H58zM167 26h14v3h-14z"/>
+      <path d="M71 29l-4-17h10l4 17zm30 0-4-17h10l4 17zm30 0-4-17h10l4 17zm30 0-4-17h10l4 17z"/>
+      <g stroke="var(--surface)" fill="none" stroke-linecap="butt">
+        <path d="M25 43h187M67 17h11m19 0h11m19 0h11m19 0h11"/>
+        <path stroke-dasharray="2 3" stroke-width="1.6" d="M31 47h175M52 36h137M62 31h111"/>
+      </g>
+    </svg>
+    <span>Abril de 1912</span>
+  </div>
+</div>`;
 function caseHtml(p) {
   const blocks = Object.entries(p.sections).filter(([k]) => k !== 'papel' && k !== 'bastidores').map(([k, v]) => `
     <div class="case-block"><h3>${sectionTitles[k] || k}</h3>${Array.isArray(v) ? `<ul>${v.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : `<p>${esc(v)}</p>`}</div>`).join('');
@@ -270,6 +290,7 @@ function caseHtml(p) {
   return `
     <div class="case-body">
       <header class="case-head">
+        ${p.id === 'titanic' ? pressMasthead : ''}
         <p class="card-kicker">${esc(p.kicker)}</p>
         <h2 id="caseTitle">${esc(p.title)}</h2>
         <p class="case-meta"><span class="case-status case-status-${p.status}">${statusLabel[p.status]}</span>${p.period ? `<span>${esc(p.period)}</span>` : ''}</p>
@@ -751,7 +772,7 @@ const afterLoad = fn => {
 };
 if (webglOk()) {
   afterLoad(() => whenVisible(hero3D, () => import('./viewer-glasses.js?v=reurb-20261216c').then(mod => mod.init(hero3D)).catch(showFallback), '0px'));
-  whenVisible(statue, () => import('./viewer-statue.js?v=entrada-20261217').then(mod => mod.init(statue)).catch(() => {
+  whenVisible(statue, () => import('./viewer-statue.js?v=retorno-20261217').then(mod => mod.init(statue)).catch(() => {
     $('#statueLoaderText').textContent = 'Não foi possível carregar o modelo 3D neste navegador.';
   }));
 } else {

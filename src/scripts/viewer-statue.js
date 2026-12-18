@@ -61,20 +61,52 @@ export async function init(container) {
   controls.autoRotateSpeed = 1.2;
   controls.minPolarAngle = 0.25;
   controls.maxPolarAngle = Math.PI / 2 + 0.15;
-  const home = () => {
+  const homePosition = () => {
     const d = fitDistance(camera, sphere.radius, 1.05);
     controls.minDistance = d * 0.35;
     controls.maxDistance = d * 1.8;
-    camera.position.set(0.25 * d, 0.12 * d, d);
-    controls.target.copy(target);
-    controls.update();
+    return new Vector3(.25 * d, .12 * d, d);
   };
-  home();
-  let restUntil = 0;
-  controls.addEventListener('start', () => { controls.autoRotate = false; hint.classList.add('is-hidden'); });
+  camera.position.copy(homePosition());
+  controls.target.copy(target);
+  controls.update();
+  let restUntil = 0, returning = null;
+  controls.addEventListener('start', () => {
+    returning = null;
+    restUntil = 0;
+    controls.autoRotate = false;
+    hint.classList.add('is-hidden');
+  });
   controls.addEventListener('end', () => { restUntil = performance.now() + 3000; });
 
-  document.getElementById('statueReset').addEventListener('click', () => { home(); restUntil = 0; start(); });
+  function resetView() {
+    const from = camera.position.clone(), to = homePosition();
+    controls.autoRotate = false;
+    restUntil = 0;
+    // Consome a inércia do último gesto sem exibir esse quadro intermediário.
+    controls.enableDamping = false;
+    controls.update();
+    controls.enableDamping = true;
+    camera.position.copy(from);
+    controls.target.copy(target);
+    controls.update();
+    const azimuth = Math.atan2(from.x, from.z);
+    const delta = Math.atan2(to.x, to.z) - azimuth;
+    const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
+    const polar = v => Math.atan2(Math.hypot(v.x, v.z), v.y);
+    const tilt = polar(to) - polar(from);
+    const zoom = Math.log(to.length() / from.length());
+    const duration = Math.min(1250, 520 + Math.hypot(turn, tilt, zoom) * 240);
+    returning = { start: performance.now(), duration, azimuth, turn, polar: polar(from),
+      tilt, radius: from.length(), zoom, to };
+    if (reduced) {
+      camera.position.copy(to);
+      controls.update();
+      returning = null;
+    }
+    start();
+  }
+  document.getElementById('statueReset').addEventListener('click', resetView);
   document.querySelectorAll('[data-mode]').forEach(btn => btn.addEventListener('click', () => {
     const mode = btn.dataset.mode;
     document.querySelectorAll('[data-mode]').forEach(b => {
@@ -97,7 +129,19 @@ export async function init(container) {
   setFrame(t => {
     // Branco perolado com menos intensidade apenas no REURB; preserva os demais temas.
     pts.material.opacity = .9 - .12 * (globalThis.portfolioPaint?.mix('reurb') || 0);
-    if (!reduced && !controls.autoRotate && restUntil && t > restUntil) controls.autoRotate = true;
+    if (returning) {
+      const r = returning;
+      const u = Math.max(0, Math.min(1, (t - r.start) / r.duration));
+      const k = u * u * u * (10 + u * (-15 + 6 * u));
+      // Percorre o arco da órbita, sem atravessar o modelo quando visto de costas.
+      camera.position.setFromSphericalCoords(r.radius * Math.exp(r.zoom * k),
+        r.polar + r.tilt * k, r.azimuth + r.turn * k);
+      if (u === 1) {
+        camera.position.copy(r.to);
+        returning = null;
+        restUntil = t + 3000;
+      }
+    } else if (!reduced && !controls.autoRotate && restUntil && t > restUntil) controls.autoRotate = true;
     controls.update();
   });
 }

@@ -31,9 +31,25 @@ const PETROL_INK = ['#75C6BB', '#3E8C8F', '#A9DCD4', '#2F7A80', '#CFEFEA', '#152
 const PAINT_MS = 2600; // casa com as durações e atrasos das variáveis --paint-* em main.css
 // Identidades que os cases podem vestir no portfólio inteiro. Só uma por vez; a classe fica no <html>
 // e nada é guardado: recarregar a página volta sempre ao azul-petróleo.
-const THEME_CLASS = { minas: 'minas-palette', reurb: 'reurb-theme' };
-const THEME_COLOR = { minas: '#042040', reurb: '#F4ECE1', '': '#0B171B' };
+const THEME_CLASS = { minas: 'minas-palette', reurb: 'reurb-theme', titanic: 'titanic-theme' };
+const THEME_COLOR = { minas: '#042040', reurb: '#F4ECE1', titanic: '#efe5cf', '': '#0B171B' };
 const currentTheme = () => Object.keys(THEME_CLASS).find(k => document.documentElement.classList.contains(THEME_CLASS[k])) || '';
+const pressActive = () => currentTheme() === 'titanic';
+const pressLabel = on => on ? 'Tocar o apito e restaurar o portfólio' : 'Tocar o apito e abrir a edição de jornal do Titanic';
+let pressFonts;
+function loadPressFonts() {
+  if (!pressFonts) {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=UnifrakturMaguntia&display=optional';
+    pressFonts = new Promise(resolve => {
+      link.onload = link.onerror = resolve;
+      document.head.append(link);
+    }).then(() => Promise.all(['900 42px "Playfair Display"', '700 24px "Playfair Display"',
+      '36px UnifrakturMaguntia'].map(font => document.fonts.load(font)))).catch(() => {});
+  }
+  return pressFonts;
+}
 const minasActive = () => currentTheme() === 'minas';
 const reurbActive = () => currentTheme() === 'reurb';
 const brushLabel = on => on ? 'Restaurar as cores originais' : 'Pintar o portfólio com Minas em Fragmentos';
@@ -53,7 +69,8 @@ function setTheme(next, btn) {
   const prev = currentTheme();
   if (themeBusy || next === prev) return;
   const quiet = reducedMotion(), root = document.documentElement;
-  const morph = !quiet && (prev === 'reurb' || next === 'reurb'); // muda forma e tipografia, não só cor
+  const press = prev === 'titanic' || next === 'titanic';
+  const morph = !quiet && (press || prev === 'reurb' || next === 'reurb'); // muda forma e tipografia, não só cor
   const paint = !quiet && (prev === 'minas' || next === 'minas') && btn.dataset.egg === 'minas-palette';
   const delay = quiet ? 0 : 150, dur = quiet ? 500 : morph ? 2600 : 2200;
   themeBusy = true; if (!morph) setTimeout(() => { themeBusy = false; }, quiet ? 500 : 1500);
@@ -62,17 +79,31 @@ function setTheme(next, btn) {
   btn.classList.remove('is-painting'); void btn.offsetWidth; btn.classList.add('is-painting');
   setTimeout(() => btn.classList.remove('is-painting'), 900);
   if (paint) paintStrokes(btn, next === 'minas' ? MINAS_INK : PETROL_INK);
-  if (morph) loadReurbFonts();
+  const fonts = next === 'titanic' ? loadPressFonts() : next === 'reurb' ? loadReurbFonts() : Promise.resolve();
+  if (press && morph) root.classList.add('press-changing');
+  const masthead = morph && prev === 'titanic' && btn.closest('dialog')?.querySelector('.press-masthead');
+  const retract = masthead?.isConnected
+    ? masthead.animate([{opacity:1},{opacity:0,transform:'translateY(-6px)'}],
+        {duration:280,easing:'ease-in',fill:'forwards'}) : null;
 
   const apply = () => {
     for (const [k, c] of Object.entries(THEME_CLASS)) root.classList.toggle(c, k === next);
-    root.style.colorScheme = next === 'reurb' ? 'light' : '';
+    root.style.colorScheme = next === 'reurb' || next === 'titanic' ? 'light' : '';
+    document.querySelectorAll('[data-egg="apito"]').forEach(b => {
+      b.setAttribute('aria-pressed', pressActive());
+      b.setAttribute('aria-label', pressLabel(pressActive()));
+      b.title = pressLabel(pressActive());
+    });
     // Os botões do case refletem o estado (o pincel e a casinha podem estar no mesmo portfólio).
     document.querySelectorAll('[data-egg="minas-palette"]').forEach(b => { const on = next === 'minas'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', brushLabel(on)); b.title = brushLabel(on); });
     document.querySelectorAll('[data-egg="reurb"]').forEach(b => { const on = next === 'reurb'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', houseLabel(on)); b.title = houseLabel(on); });
   };
   const meta = () => { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = THEME_COLOR[next]; };
-  if (morph) transfigure(btn, apply).then(meta).finally(() => { themeBusy = false; });
+  if (morph) transfigure(btn, apply, retract ? retract.finished.catch(() => {}) : fonts).then(meta).finally(() => {
+    retract?.cancel();
+    root.classList.remove('press-changing');
+    themeBusy = false;
+  });
   else { setTimeout(apply, delay); setTimeout(meta, quiet ? 0 : dur * .6); }
 }
 const toggleMinasPalette = btn => setTheme(minasActive() ? '' : 'minas', btn);
@@ -587,10 +618,10 @@ function playTypography(groups, surface) {
   timer=setTimeout(cleanup,end+35);
   return {end,cleanup};
 }
-async function transfigure(btn, apply) {
+async function transfigure(btn, apply, fonts) {
   const root = document.documentElement;
-  // A troca espera as fontes do REURB (já pedidas ao abrir o case), no máximo por um instante.
-  await Promise.race([loadReurbFonts(), new Promise(r => setTimeout(r, 900))]);
+  // A troca espera as fontes do tema (já pedidas ao abrir o case), no máximo por um instante.
+  await Promise.race([fonts, new Promise(r => setTimeout(r, 900))]);
 
   // Deixa a casinha e os confetes chegarem à tela antes da medição do texto.
   if (reurbMobile() && !document.hidden) {
@@ -734,7 +765,7 @@ export const eggButton = egg => (egg === 'reurb' && loadReurbFonts(), egg === 'r
   : egg === 'qr-arcade'
     ? (prepareQRArcade(), `<button class="case-egg case-egg-ship" type="button" data-egg="qr-arcade" aria-pressed="false" aria-label="Jogar Pixel Invasion" title="Jogar Pixel Invasion">${shipIcon}</button>`)
   : egg === 'apito'
-    ? `<button class="case-egg case-egg-helm" type="button" data-egg="apito" aria-label="Tocar o apito do navio" title="Tocar o apito do navio">${HELM_ICON}</button>`
+    ? (loadPressFonts(), `<button class="case-egg case-egg-helm" type="button" data-egg="apito" aria-pressed="${pressActive()}" aria-label="${pressLabel(pressActive())}" title="${pressLabel(pressActive())}">${HELM_ICON}</button>`)
     : '';
 
 /* ---------- Sons do jogo (js/audio.js do Meu, Formigueiro): assovio e passinhos ---------- */
@@ -1107,7 +1138,10 @@ export function bindEasterEggs(root) {
     const b = e.target.closest('[data-egg]');
     if (!b) return;
     if (b.dataset.egg === 'formigas') playAnts(b);
-    else if (b.dataset.egg === 'apito') playWhistle(b);
+    else if (b.dataset.egg === 'apito') {
+      playWhistle(b);
+      setTheme(pressActive() ? '' : 'titanic', b);
+    }
     else if (b.dataset.egg === 'minas-palette') toggleMinasPalette(b);
     else if (b.dataset.egg === 'reurb') toggleReurb(b);
     else if (b.dataset.egg === 'qr-arcade') startQRArcade(b);
