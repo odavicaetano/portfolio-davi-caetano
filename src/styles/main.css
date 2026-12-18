@@ -1942,23 +1942,12 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
     64% { opacity:.86; transform:translate(-2%,-1px); }
     to { opacity:1; transform:none; }
   }
-  .press-film { position:fixed; inset:0; z-index:2147483646; overflow:hidden; pointer-events:none; contain:strict; }
-  .press-film::before { content:""; position:absolute; inset:0;
+  .press-light { position:fixed; inset:0; z-index:2147483646; overflow:hidden; pointer-events:none; contain:strict; }
+  .press-light::before { content:""; position:absolute; inset:0;
     background:radial-gradient(ellipse at 44% 40%,#fff3ce 0%,#ffdfa080 55%,transparent 100%);
     animation:press-lamp 2.4s ease-in-out both; }
   @keyframes press-lamp {
     0%,100% {opacity:0} 32% {opacity:.06} 54% {opacity:.035} 73% {opacity:.055}
-  }
-  .press-film i { position:absolute; top:-35%; height:170%; width:1px;
-    background:linear-gradient(transparent,#fff7d9 26%,transparent 48%,#fff7d9 52%,#fff7d9 84%,transparent);
-    box-shadow:1px 0 #32170866; animation:press-scratch 1.27s steps(13) infinite; }
-  .press-film i:nth-child(even) { animation-duration:1.83s; background:#37241088; }
-  .press-film i:nth-child(3n) { box-shadow:4px 0 #fff6d887; }
-  @keyframes press-scratch {
-    0%,46%,100% { opacity:0; transform:translate(0,10%); }
-    12%,60% { opacity:.3; transform:translate(2px,-8%); }
-    19%,76% { opacity:.12; transform:translate(-1px,0); }
-    34%,85% { opacity:.46; transform:translate(1px,-16%); }
   }
 }
 /* Filetes de impressão, com pontas espelhadas e florão central. */
@@ -1995,10 +1984,3 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
     background:color-mix(in srgb,var(--paint-bg) 96%,transparent);
   }
 }
-.press-film.lines-only::before { content:none; }
-.press-film.lines-only i {
-  animation:press-scratch 2s linear both;
-  animation-delay:.15s !important;
-}
-.press-film.lines-only i:nth-child(even) { animation-delay:.53s !important; }
-.press-film.lines-only i:nth-child(3n) { animation-delay:.78s !important; }

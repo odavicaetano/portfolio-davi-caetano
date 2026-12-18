@@ -64,26 +64,13 @@ globalThis.portfolioPaint = {
   mix: (name = 'minas') => weights[name] ? weightNow(weights[name]) : 0,
 };
 
-// Película temporária. Só se anima a composição, sem ruído calculado por quadro.
-function rollFilm(btn) {
+// Luz suave apenas no desktop. Nenhum risco sobre o conteúdo.
+function pressLight(btn) {
+  if (reurbMobile()) return;
   const film = document.createElement('div');
-  film.className = 'press-film';
+  film.className = 'press-light';
   film.setAttribute('aria-hidden', 'true');
-  for (const left of [6, 21, 39, 68, 83, 94]) {
-    const line = document.createElement('i');
-    line.style.left = left + '%';
-    line.style.animationDelay = -Math.random() * 2 + 's';
-    film.append(line);
-  }
-  // O diálogo modal ocupa a camada superior do navegador.
   (btn.closest('dialog[open]') || document.body).append(film);
-  // Em telas de toque, somente os fios estreitos recebem animação.
-  // Não crie uma superfície translúcida animada do tamanho do diálogo.
-  if (reurbMobile()) {
-    film.classList.add('lines-only');
-    setTimeout(() => film.remove(), 2850);
-    return;
-  }
   const reel = film.animate([{opacity:0},{opacity:1,offset:.22},{opacity:.8,offset:.6},{opacity:0}],
     {duration:2850, easing:'ease-in-out', fill:'both'});
   reel.finished.then(() => film.remove(), () => film.remove());
@@ -106,14 +93,10 @@ function setTheme(next, btn) {
   if (paint) paintStrokes(btn, next === 'minas' ? MINAS_INK : PETROL_INK);
   const fonts = next === 'titanic' ? loadPressFonts() : next === 'reurb' ? loadReurbFonts() : Promise.resolve();
   if (press && morph) root.classList.add('press-changing');
-  const masthead = morph && prev === 'titanic' && btn.closest('dialog')?.querySelector('.press-masthead');
-  const retract = masthead?.isConnected
-    ? masthead.animate([{opacity:1},{opacity:0,transform:'translateY(-6px)'}],
-        {duration:510,easing:'ease-in',fill:'forwards'}) : null;
-
+  const returnToPortfolio = prev === 'titanic' && !next;
   const apply = () => {
     for (const [k, c] of Object.entries(THEME_CLASS)) root.classList.toggle(c, k === next);
-    if (press && morph) rollFilm(btn);
+    if (press && morph) pressLight(btn);
     root.style.colorScheme = next === 'reurb' || next === 'titanic' ? 'light' : '';
     document.querySelectorAll('[data-egg="apito"]').forEach(b => {
       b.setAttribute('aria-pressed', pressActive());
@@ -125,8 +108,7 @@ function setTheme(next, btn) {
     document.querySelectorAll('[data-egg="reurb"]').forEach(b => { const on = next === 'reurb'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', houseLabel(on)); b.title = houseLabel(on); });
   };
   const meta = () => { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = THEME_COLOR[next]; };
-  if (morph) transfigure(btn, apply, retract ? retract.finished.catch(() => {}) : fonts).then(meta).finally(() => {
-    retract?.cancel();
+  if (morph) transfigure(btn, apply, fonts, returnToPortfolio).then(meta).finally(() => {
     root.classList.remove('press-changing');
     themeBusy = false;
   });
@@ -638,7 +620,32 @@ function playTypography(groups, surface) {
   timer=setTimeout(cleanup,end+35);
   return {end,cleanup};
 }
-async function transfigure(btn, apply, fonts) {
+// Na volta do jornal, o cabeçalho desaparece e os parágrafos mudam de
+// alinhamento e de linha. Anime os blocos reais, inclusive quando uma palavra
+// fica em duas linhas e não há uma posição final única para cada fragmento.
+function pressTextWave(surface, entering) {
+  const items = surface.querySelectorAll(
+    '.case-toolbar-label, .case-head > *, .case-block > *, .case-aside > :not(.case-block), figcaption, .refs-head'
+  );
+  const rows = [...items]
+    .map(el => ({el, box:el.getBoundingClientRect()}))
+    .filter(({box}) => inView(box))
+    .sort((a,b) => a.box.top - b.box.top);
+  return rows.map(({el}, i) => {
+    const masthead = el.matches('.press-masthead');
+    const rest = {opacity:1, transform:'translateY(0)'};
+    const away = {opacity:0, transform:'translateY(-10px)'};
+    const arrive = {opacity:0, transform:'translateY(14px)'};
+    return el.animate(entering ? [arrive,rest] : [rest,away], {
+      duration:entering ? 760 : masthead ? 420 : 310,
+      delay:Math.min(i,8) * (entering ? 65 : 24),
+      easing:entering ? 'cubic-bezier(.19,.8,.25,1)' : 'ease-in-out',
+      fill:entering ? 'backwards' : 'forwards'
+    });
+  });
+}
+
+async function transfigure(btn, apply, fonts, returnToPortfolio = false) {
   const root = document.documentElement;
   // A troca espera as fontes do tema (já pedidas ao abrir o case), no máximo por um instante.
   await Promise.race([fonts, new Promise(r => setTimeout(r, 900))]);
@@ -654,6 +661,13 @@ async function transfigure(btn, apply, fonts) {
 
   // Só o que está na tela entra na cadeia; o resto já fica pronto (ninguém vê a troca).
   const surface=btn.closest('dialog[open]');
+  const returning = returnToPortfolio && surface;
+  const exit = returning ? pressTextWave(surface, false) : [];
+  if (exit.length) {
+    await Promise.allSettled(exit.map(a => a.finished));
+    // Cancela e troca no mesmo quadro, sem expor a fonte intermediária.
+    exit.forEach(a => a.cancel());
+  }
   const visible=reurbVisibility(surface);
   const all = [...(surface || document.body).querySelectorAll('*')].filter(el => !el.closest('svg, canvas, .paint-stage, .ant-stage, .house-confetti-stage, [hidden]'));
   const mobile=reurbMobile();
@@ -669,15 +683,16 @@ async function transfigure(btn, apply, fonts) {
     if ((!mobile || control || r.width*r.height>=400) && (st.borderTopLeftRadius !== '0px' || st.borderBottomRightRadius !== '0px' || el.matches('.card, .project-card, .section-alt') || control)) shapes.push([el, time, corners(el, st, r)]);
     if (el.matches(TEXT_UNITS) && (!el.parentElement.closest(TEXT_UNITS) || control || el.matches('h1,h2,h3,h4,h5,h6,p,blockquote,figcaption,dt,dd'))) texts.push([el, time, st.fontFamily]);
   }
-  const typography=collectTypography(texts,surface,visible);
+  const typography=returning ? [] : collectTypography(texts,surface,visible);
   for (const [el, t] of shapes) el.style.setProperty('--md', `${t.toFixed(2)}s`);
   for (const [el, t] of texts) if (!el.style.getPropertyValue('--md')) el.style.setProperty('--md', `${t.toFixed(2)}s`);
   root.classList.add('rb-morph');
-  buttonLayoutMorph([...controls, ...texts.map(([el]) => el)], () => {
+  buttonLayoutMorph(returning ? controls : [...controls, ...texts.map(([el]) => el)], () => {
     apply();
     // Mede a geometria final no DOM nativo antes de iniciar os deslocamentos.
     captureTypographyDestination(typography,surface);
   });
+  if (returning && surface.open) pressTextWave(surface, true);
   const wave=playTypography(typography,surface);
   const waveEnd=wave.end;
 
