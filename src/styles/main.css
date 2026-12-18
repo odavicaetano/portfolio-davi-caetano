@@ -1808,7 +1808,6 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 
 /* Titanic · edição especial do portfólio. A tinta usa as mesmas transições
    das demais identidades, inclusive nos painéis e nas seções alternadas. */
-@property --newsprint { syntax:"<number>"; inherits:true; initial-value:0; }
 .press-masthead { display:none; }
 :root.titanic-theme {
   --paint-bg:#efe5cf; --paint-bg2:#e7dbc2; --paint-surface:#f4ead4;
@@ -1827,16 +1826,20 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
   --radius:1px;
   --border-soft:color-mix(in srgb,var(--paint-text) 32%,transparent);
 }
-:root.titanic-theme body { --newsprint:1; }
+/* Evita recalcular um filtro animado herdado pelo documento inteiro. */
+:root.press-changing .case-shell { overflow-anchor:none; }
 @media (prefers-reduced-motion:no-preference) {
-  :root.press-changing body { transition:--newsprint 1.85s .16s cubic-bezier(.4,.03,.22,1); }
+  :root.press-changing .case-dialog :is(.case-gallery,.case-single,.case-video) :is(img,video),
+  :root.press-changing .case-egg svg { transition:filter 1.4s ease; }
+  :root.press-changing .case-dialog::after,
+  :root.press-changing .grain { transition:opacity 1.6s ease; }
 }
 /* Não filtrar o documento inteiro. Isso deslocaria elementos fixos, menus
    e popovers e exigiria rasterizar novamente a página a cada rolagem. */
 /* Uma única passagem na camada do jogo inclui menus e HUD sem tingir a nave duas vezes. */
 :root.titanic-theme .qr-arcade-active::backdrop { background:rgba(39,32,22,.38); }
-:root:is(.press-changing,.titanic-theme) :is(.qr-arcade,img,video,iframe,canvas,.pal-ring>li,.score-note,.case-egg svg,.ant-stage,.paint-stage):not(:where(.qr-arcade *)) {
-  filter:grayscale(var(--newsprint)) sepia(calc(var(--newsprint)*.46)) contrast(calc(1 + var(--newsprint)*.09)) brightness(calc(1 - var(--newsprint)*.055));
+:root.titanic-theme :is(.qr-arcade,img,video,iframe,canvas,.pal-ring>li,.score-note,.case-egg svg,.ant-stage,.paint-stage):not(:where(.qr-arcade *)) {
+  filter:grayscale(1) sepia(.46) contrast(1.09) brightness(.945);
 }
 :root:is(.press-changing,.titanic-theme) {
   --paper-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.48 .81' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .24 0 0 0 0 .14 0 0 0 0 .04 1.2 .6 .3 0 -.87'/%3E%3C/filter%3E%3Cpath filter='url(%23p)' d='M0 0h220v220H0z'/%3E%3C/svg%3E");
@@ -1847,8 +1850,11 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
   content:""; position:fixed; inset:0; pointer-events:none; z-index:90;
   background:var(--paper-grain),radial-gradient(ellipse at 49% 45%,transparent 46%,#7952244a 100%),
     repeating-linear-gradient(2deg,#71451c0c 0 1px,transparent 1px 4px);
-  mix-blend-mode:normal; opacity:calc(.245 * var(--newsprint));
+  mix-blend-mode:normal; opacity:0;
 }
+:root.titanic-theme .case-dialog::after,
+:root.titanic-theme .lightbox::after,
+:root.titanic-theme .grain { opacity:.245; }
 :root:is(.press-changing,.titanic-theme) .case-dialog::after { position:absolute; z-index:18; }
 :root.titanic-theme :is(.monogram,.icon-btn,.btn,.chip,.case-egg,.badge,.tag,.filter-pill,.filters,
   .project-card,.card-media,.img-button,.card-media img,.case-single img,.case-gallery img,.case-dialog,
@@ -1886,7 +1892,7 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 :root.titanic-theme .case-toolbar-label { display:flex; gap:.7em; align-items:center; }
 :root.titanic-theme .case-toolbar-label::before { content:"✦"; }
 :root.titanic-theme .case-body { padding-top:clamp(1rem,2vw,1.65rem); gap:clamp(1.5rem,3vw,2.35rem); }
-:root.titanic-theme .case-head { text-align:center; padding-bottom:1.5rem; }
+:root.titanic-theme .case-head { text-align:center; padding-bottom:0; }
 :root.titanic-theme .case-head .card-kicker { padding:0; margin-bottom:.6rem; }
 :root.titanic-theme .case-head h2 { max-width:24ch; margin-inline:auto; font-size:clamp(2rem,5.1vw,4.3rem); text-wrap:balance; }
 :root.titanic-theme .case-head .lead { margin-inline:auto; max-width:58ch; font-size:clamp(1.08rem,2vw,1.35rem); line-height:1.45; }
@@ -1944,13 +1950,6 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
     64% { opacity:.86; transform:translate(-2%,-1px); }
     to { opacity:1; transform:none; }
   }
-  .press-light { position:fixed; inset:0; z-index:2147483646; overflow:hidden; pointer-events:none; contain:strict; }
-  .press-light::before { content:""; position:absolute; inset:0;
-    background:radial-gradient(ellipse at 44% 40%,#fff3ce 0%,#ffdfa080 55%,transparent 100%);
-    animation:press-lamp 2.4s ease-in-out both; }
-  @keyframes press-lamp {
-    0%,100% {opacity:0} 32% {opacity:.06} 54% {opacity:.035} 73% {opacity:.055}
-  }
 }
 /* Filetes de impressão, com pontas espelhadas e florão central. */
 :root.titanic-theme {
@@ -1967,6 +1966,14 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
   mask:var(--fleuron) center/72px 18px no-repeat,
     linear-gradient(black,black) left center/calc(50% - 36px) 1px no-repeat,
     linear-gradient(black,black) right center/calc(50% - 36px) 1px no-repeat;
+}
+/* O florão ocupa uma linha própria, sempre abaixo das ações do case. */
+:root.titanic-theme .case-head::after {
+  display:block; position:static; margin-top:1.25rem;
+}
+@media (prefers-reduced-motion:no-preference) {
+  :root.titanic-theme .case-head::after { animation:press-divider .55s 1.25s both; }
+  @keyframes press-divider { from {opacity:0} to {opacity:1} }
 }
 :root.titanic-theme .case-block h3::after {
   content:""; flex:1; min-width:1.5em; height:1em; background:currentColor;

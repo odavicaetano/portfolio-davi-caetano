@@ -64,18 +64,6 @@ globalThis.portfolioPaint = {
   mix: (name = 'minas') => weights[name] ? weightNow(weights[name]) : 0,
 };
 
-// Luz suave apenas no desktop. Nenhum risco sobre o conteúdo.
-function pressLight(btn) {
-  if (reurbMobile()) return;
-  const film = document.createElement('div');
-  film.className = 'press-light';
-  film.setAttribute('aria-hidden', 'true');
-  (btn.closest('dialog[open]') || document.body).append(film);
-  const reel = film.animate([{opacity:0},{opacity:1,offset:.22},{opacity:.8,offset:.6},{opacity:0}],
-    {duration:2850, easing:'ease-in-out', fill:'both'});
-  reel.finished.then(() => film.remove(), () => film.remove());
-}
-
 let themeBusy = false;
 function setTheme(next, btn) {
   const prev = currentTheme();
@@ -93,10 +81,8 @@ function setTheme(next, btn) {
   if (paint) paintStrokes(btn, next === 'minas' ? MINAS_INK : PETROL_INK);
   const fonts = next === 'titanic' ? loadPressFonts() : next === 'reurb' ? loadReurbFonts() : Promise.resolve();
   if (press && morph) root.classList.add('press-changing');
-  const returnToPortfolio = prev === 'titanic' && !next;
   const apply = () => {
     for (const [k, c] of Object.entries(THEME_CLASS)) root.classList.toggle(c, k === next);
-    if (press && morph) pressLight(btn);
     root.style.colorScheme = next === 'reurb' || next === 'titanic' ? 'light' : '';
     document.querySelectorAll('[data-egg="apito"]').forEach(b => {
       b.setAttribute('aria-pressed', pressActive());
@@ -108,7 +94,7 @@ function setTheme(next, btn) {
     document.querySelectorAll('[data-egg="reurb"]').forEach(b => { const on = next === 'reurb'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', houseLabel(on)); b.title = houseLabel(on); });
   };
   const meta = () => { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = THEME_COLOR[next]; };
-  if (morph) transfigure(btn, apply, fonts, returnToPortfolio).then(meta).finally(() => {
+  if (morph) transfigure(btn, apply, fonts, press).then(meta).finally(() => {
     root.classList.remove('press-changing');
     themeBusy = false;
   });
@@ -620,14 +606,16 @@ function playTypography(groups, surface) {
   timer=setTimeout(cleanup,end+35);
   return {end,cleanup};
 }
-// Na volta do jornal, o cabeçalho desaparece e os parágrafos mudam de
+// Ao entrar e sair do jornal, o cabeçalho e os parágrafos mudam de
 // alinhamento e de linha. Anime os blocos reais, inclusive quando uma palavra
 // fica em duas linhas e não há uma posição final única para cada fragmento.
 function pressTextWave(surface, entering) {
   const items = surface.querySelectorAll(
-    '.case-toolbar-label, .case-head > *, .case-block > *, .case-aside > :not(.case-block), figcaption, .refs-head'
+    '.case-toolbar-label, .case-head > :not(.press-masthead), .case-block > *, .case-aside > :not(.case-block), figcaption, .refs-head'
   );
-  const rows = [...items]
+  // Na entrada, a vinheta já tem a própria animação de impressão.
+  const masthead = surface.querySelector('.press-masthead');
+  const rows = [...items, ...(!entering && masthead ? [masthead] : [])]
     .map(el => ({el, box:el.getBoundingClientRect()}))
     .filter(({box}) => inView(box))
     .sort((a,b) => a.box.top - b.box.top);
@@ -645,7 +633,7 @@ function pressTextWave(surface, entering) {
   });
 }
 
-async function transfigure(btn, apply, fonts, returnToPortfolio = false) {
+async function transfigure(btn, apply, fonts, press) {
   const root = document.documentElement;
   // A troca espera as fontes do tema (já pedidas ao abrir o case), no máximo por um instante.
   await Promise.race([fonts, new Promise(r => setTimeout(r, 900))]);
@@ -661,8 +649,8 @@ async function transfigure(btn, apply, fonts, returnToPortfolio = false) {
 
   // Só o que está na tela entra na cadeia; o resto já fica pronto (ninguém vê a troca).
   const surface=btn.closest('dialog[open]');
-  const returning = returnToPortfolio && surface;
-  const exit = returning ? pressTextWave(surface, false) : [];
+  const journal = press && surface;
+  const exit = journal ? pressTextWave(surface, false) : [];
   if (exit.length) {
     await Promise.allSettled(exit.map(a => a.finished));
     // Cancela e troca no mesmo quadro, sem expor a fonte intermediária.
@@ -683,16 +671,20 @@ async function transfigure(btn, apply, fonts, returnToPortfolio = false) {
     if ((!mobile || control || r.width*r.height>=400) && (st.borderTopLeftRadius !== '0px' || st.borderBottomRightRadius !== '0px' || el.matches('.card, .project-card, .section-alt') || control)) shapes.push([el, time, corners(el, st, r)]);
     if (el.matches(TEXT_UNITS) && (!el.parentElement.closest(TEXT_UNITS) || control || el.matches('h1,h2,h3,h4,h5,h6,p,blockquote,figcaption,dt,dd'))) texts.push([el, time, st.fontFamily]);
   }
-  const typography=returning ? [] : collectTypography(texts,surface,visible);
+  const typography=journal ? [] : collectTypography(texts,surface,visible);
   for (const [el, t] of shapes) el.style.setProperty('--md', `${t.toFixed(2)}s`);
   for (const [el, t] of texts) if (!el.style.getPropertyValue('--md')) el.style.setProperty('--md', `${t.toFixed(2)}s`);
   root.classList.add('rb-morph');
-  buttonLayoutMorph(returning ? controls : [...controls, ...texts.map(([el]) => el)], () => {
+  // Com o jornal, o conteúdo muda de altura. Cada bloco reaparece no
+  // próprio fluxo e só os controles fixos da barra precisam de deslocamento.
+  const targets = journal ? controls.filter(el => el.closest('.case-toolbar'))
+    : [...controls, ...texts.map(([el]) => el)];
+  buttonLayoutMorph(targets, () => {
     apply();
     // Mede a geometria final no DOM nativo antes de iniciar os deslocamentos.
     captureTypographyDestination(typography,surface);
   });
-  if (returning && surface.open) pressTextWave(surface, true);
+  if (journal && surface.open) pressTextWave(surface, true);
   const wave=playTypography(typography,surface);
   const waveEnd=wave.end;
 
