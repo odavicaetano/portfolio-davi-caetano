@@ -1829,6 +1829,18 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 }
 /* Evita recalcular um filtro animado herdado pelo documento inteiro. */
 :root.press-changing .case-shell { overflow-anchor:none; }
+/* Na volta do jornal, a base já é a cor final. Só o papel perde
+   opacidade, sem repintar o fundo do diálogo a cada quadro do texto. */
+:root.press-return .case-dialog {
+  isolation:isolate;
+  background-color:#15262c;
+}
+:root.press-return .case-dialog::before {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background-color:#f4ead4;
+  opacity:0; transition:opacity 2s cubic-bezier(.45,.05,.25,1) .25s;
+}
+:root.press-return.titanic-theme .case-dialog::before { opacity:1; }
 @media (prefers-reduced-motion:no-preference) {
   :root.press-changing .case-dialog :is(.case-gallery,.case-single,.case-video) :is(img,video),
   :root.press-changing .case-egg svg { transition:filter 1.4s ease; }

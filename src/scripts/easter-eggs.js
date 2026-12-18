@@ -87,6 +87,7 @@ function setTheme(next, btn) {
   if (paint) paintStrokes(btn, next === 'minas' ? MINAS_INK : PETROL_INK);
   const fonts = next === 'titanic' ? loadPressFonts() : next === 'reurb' ? loadReurbFonts() : Promise.resolve();
   if (press && morph) root.classList.add('press-changing');
+  if (morph && prev === 'titanic' && !next) root.classList.add('press-return');
   const apply = () => {
     // Uma identidade escolhida pelo visitante encerra a cor temporária do arcade.
     root.classList.remove('qr-arcade-theme', 'qr-arcade-return');
@@ -103,7 +104,7 @@ function setTheme(next, btn) {
   };
   const meta = () => { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = THEME_COLOR[next]; };
   if (morph) transfigure(btn, apply, fonts, press).then(meta).finally(() => {
-    root.classList.remove('press-changing');
+    root.classList.remove('press-changing', 'press-return');
     finishTheme();
   });
   else { setTimeout(apply, delay); setTimeout(meta, quiet ? 0 : dur * .6); }
