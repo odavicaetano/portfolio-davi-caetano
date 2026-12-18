@@ -615,12 +615,36 @@ function playTypography(groups, surface) {
   timer=setTimeout(cleanup,end+35);
   return {end,cleanup};
 }
+// Mova a faixa inteira para preservar o recorte e o encaixe horizontal das fotos.
+const PRESS_MEDIA = '.case-gallery, .case-single, .case-video video';
+function visibleMedia(surface) {
+  const shell = surface.querySelector('.case-shell');
+  const start = surface.querySelector('.case-toolbar').getBoundingClientRect().bottom;
+  const end = shell.getBoundingClientRect().bottom;
+  for (const el of surface.querySelectorAll(PRESS_MEDIA)) {
+    const {top, bottom} = el.getBoundingClientRect();
+    if (bottom > start && top < end) return {shell, el, top};
+  }
+}
+
+function restoreMediaPosition({shell, el, top}) {
+  if (!el.isConnected) return;
+  const body = el.closest('.case-body');
+  body.style.removeProperty('margin-bottom');
+  const target = Math.round(shell.scrollTop + el.getBoundingClientRect().top - top);
+  // No fim do case, o espaço menor entre a galeria e os créditos pode
+  // limitar a rolagem. Compense só a diferença de acabamento do rodapé.
+  const extra = Math.ceil(target - (shell.scrollHeight - shell.clientHeight));
+  if (extra > 0 && extra <= 40) body.style.marginBottom = extra + 'px';
+  shell.scrollTop = target;
+}
+
 // Ao entrar e sair do jornal, o cabeçalho e os parágrafos mudam de
 // alinhamento e de linha. Anime os blocos reais, inclusive quando uma palavra
 // fica em duas linhas e não há uma posição final única para cada fragmento.
-function pressTextWave(surface, entering) {
+function pressWave(surface, entering) {
   const items = surface.querySelectorAll(
-    '.case-toolbar-label, .case-head > :not(.press-masthead), .case-block > *, .case-aside > :not(.case-block), figcaption, .refs-head'
+    '.case-toolbar-label, .case-head > :not(.press-masthead), .case-block > *, .case-aside > :not(.case-block), figcaption, .refs-head, ' + PRESS_MEDIA
   );
   // Na entrada, a vinheta já tem a própria animação de impressão.
   const masthead = surface.querySelector('.press-masthead');
@@ -659,12 +683,14 @@ async function transfigure(btn, apply, fonts, press) {
   // Só o que está na tela entra na cadeia; o resto já fica pronto (ninguém vê a troca).
   const surface=btn.closest('dialog[open]');
   const journal = press && surface;
-  const exit = journal ? pressTextWave(surface, false) : [];
+  const exit = journal ? pressWave(surface, false) : [];
   if (exit.length) {
     await Promise.allSettled(exit.map(a => a.finished));
     // Cancela e troca no mesmo quadro, sem expor a fonte intermediária.
     exit.forEach(a => a.cancel());
   }
+  // Meça após cancelar a subida de saída e antes de trocar as fontes.
+  const anchor = journal && surface.open && visibleMedia(surface);
   const visible=reurbVisibility(surface);
   const all = [...(surface || document.body).querySelectorAll('*')].filter(el => !el.closest('svg, canvas, .paint-stage, .ant-stage, .house-confetti-stage, [hidden]'));
   const mobile=reurbMobile();
@@ -674,6 +700,8 @@ async function transfigure(btn, apply, fonts, press) {
     if (!visible(el,r)) continue;
     const st = getComputedStyle(el);
     if (st.visibility === 'hidden' || st.display === 'contents') continue;
+    // A moldura e o filtro mudam com a foto oculta. Não anime os cantos de novo.
+    if (journal && el.closest(PRESS_MEDIA)) continue;
     const control = el.matches(BUTTON_UNITS);
     if (control) controls.push(el);
     const time = control ? .06 + Math.hypot(r.left + r.width / 2 - bx, r.top + r.height / 2 - by) / far * SPREAD : at(r);
@@ -690,10 +718,11 @@ async function transfigure(btn, apply, fonts, press) {
     : [...controls, ...texts.map(([el]) => el)];
   buttonLayoutMorph(targets, () => {
     apply();
+    if (anchor) restoreMediaPosition(anchor);
     // Mede a geometria final no DOM nativo antes de iniciar os deslocamentos.
     captureTypographyDestination(typography,surface);
   });
-  if (journal && surface.open) pressTextWave(surface, true);
+  if (journal && surface.open) pressWave(surface, true);
   const wave=playTypography(typography,surface);
   const waveEnd=wave.end;
 

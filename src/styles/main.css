@@ -1842,7 +1842,6 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 }
 :root.press-return.titanic-theme .case-dialog::before { opacity:1; }
 @media (prefers-reduced-motion:no-preference) {
-  :root.press-changing .case-dialog :is(.case-gallery,.case-single,.case-video) :is(img,video),
   :root.press-changing .case-egg svg { transition:filter 1.4s ease; }
   :root.press-changing .case-dialog::after,
   :root.press-changing .lightbox::after { transition:opacity 1.6s ease; }
