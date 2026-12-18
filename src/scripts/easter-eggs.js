@@ -103,7 +103,7 @@ function setTheme(next, btn) {
     document.querySelectorAll('[data-egg="reurb"]').forEach(b => { const on = next === 'reurb'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', houseLabel(on)); b.title = houseLabel(on); });
   };
   const meta = () => { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = THEME_COLOR[next]; };
-  if (morph) transfigure(btn, apply, fonts, press).then(meta).finally(() => {
+  if (morph) animateTheme(btn, apply, fonts).then(meta).finally(() => {
     root.classList.remove('press-changing', 'press-return');
     finishTheme();
   });
@@ -244,24 +244,18 @@ function houseConfetti(btn, cx, cy, colors) {
   setTimeout(cleanup, 5500);
 }
 
-/* ---------- REURB: o portfólio se reconstrói com a identidade do livreto ----------
-   Uma reação em cadeia que parte da casinha: cada bloco de texto troca de tipografia (Fraunces e
-   Montserrat) com uma breve "transfiguração", e cada forma arredondada vai ficando quadrada, com
-   pequenos intervalos conforme a distância até o botão. As cores se misturam ao mesmo tempo, e os
-   grafismos do projeto (horizonte de casas, linha de telhados) se constroem por último. */
-const REURB_FONTS = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,800;0,9..144,900;1,9..144,600&family=Montserrat:wght@400;500;600;700;800&display=swap';
+/* ---------- REURB: fontes e formas do livreto ---------- */
+const REURB_FONTS = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,800;0,9..144,900;1,9..144,600&family=Montserrat:wght@400;500;600;700;800&display=optional';
 let reurbFonts;
 export function loadReurbFonts() {
   if (!reurbFonts) {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = REURB_FONTS; document.head.append(l);
-    reurbFonts = new Promise(res => { l.onload = res; l.onerror = res; })
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = REURB_FONTS;
+    reurbFonts = new Promise(res => { l.onload = res; l.onerror = res; document.head.append(l); })
       .then(() => Promise.all(['600 1em Fraunces','700 1em Fraunces','800 1em Fraunces','900 1em Fraunces','italic 600 1em Fraunces','400 1em Montserrat','500 1em Montserrat','600 1em Montserrat','700 1em Montserrat','800 1em Montserrat'].map(f => document.fonts.load(f))))
       .catch(() => {});
   }
   return reurbFonts;
 }
-const FONT_VARS = ['--font-display', '--font-body', '--font-mono'];
-const TEXT_UNITS = 'h1, h2, h3, h4, h5, h6, p, li, dt, dd, figcaption, label, summary, blockquote, button, [role="button"], .btn, .chip, .tag, .badge, .eyebrow, .brand, .main-nav a, .header-cta, .mono, .lead, .card-kicker, .case-head small, .section-index, .giant-outline, .stat-number, .kinetic-list span, a';
 const BUTTON_UNITS = 'button, [role="button"], .btn, .chip, .header-cta, .main-nav a, .link-action, .icon-btn, .case-egg, .filter-pill, .to-top, .social a';
 const CORNERS = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'];
 // Raio usado de fato em cada canto (999px numa pílula de 40px vale 20px; 50% vale meia largura).
@@ -301,27 +295,6 @@ function buttonLayoutMorph(controls, change) {
   document.dispatchEvent(new Event('portfolio:button-morph'));
 }
 
-// Captura a tipografia no DOM real, sem inserir palavras inline-block nem
-// modificar as quebras. Cada unidade mantém a posição inicial até a animação.
-const WAVE_FONT_PROPS = ['fontFamily','fontWeight','fontSize','fontStyle','fontStretch',
-  'lineHeight','letterSpacing','wordSpacing','textTransform','fontFeatureSettings',
-  'fontVariationSettings','fontKerning','direction'];
-function waveRect(node, start, end, singleLine = false) {
-  const range = document.createRange();
-  range.setStart(node, start); range.setEnd(node, end);
-  const rects = singleLine ? range.getClientRects() : null;
-  if (rects && rects.length !== 1) return null;
-  const r = rects ? rects[0] : range.getBoundingClientRect();
-  return r.width && r.height ? r : null;
-}
-function waveStyle(el) {
-  const cs = getComputedStyle(el), style = {};
-  for (const prop of WAVE_FONT_PROPS) style[prop] = cs[prop];
-  style.color = cs.color;
-  return style;
-}
-// O retângulo de um Range pode existir mesmo dentro de um details fechado
-// ou atrás da barra fixa do case. A animação só pode copiar tinta visível.
 function reurbVisibility(surface) {
   // Cache válido apenas para esta leitura. A troca cria uma nova medição.
   const cache = new WeakMap(), ancestors = new WeakMap();
@@ -359,292 +332,58 @@ function reurbVisibility(surface) {
     }
     cache.set(el,r);return r;
   }
-  return (el,rect,whole=false)=>{
+  return (el,rect)=>{
     if(!rect||rect.width<=0||rect.height<=0||rect.right<=0||rect.bottom<=0||rect.left>=width||rect.top>=height)return false;
     const r=clip(el);
     if(!r||r.right<=r.left||r.bottom<=r.top)return false;
-    return whole
-      ? rect.left>=r.left-.5 && rect.right<=r.right+.5 && rect.top>=r.top-.5 && rect.bottom<=r.bottom+.5
-      : rect.right>r.left && rect.left<r.right && rect.bottom>r.top && rect.top<r.bottom;
+    return rect.right>r.left && rect.left<r.right && rect.bottom>r.top && rect.top<r.bottom;
   };
-}
-function collectTypography(texts, surface, visible) {
-  const owners = new Set(texts.map(([el]) => el));
-  const result = [], seen = new Set();
-  const mobile = reurbMobile();
-  let letters = mobile ? 72 : 420, words = mobile ? 100 : 260;
-  const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('pt', {granularity:'grapheme'}) : null;
-  const priority = el => el.matches('h1,h2,h3,h4,h5,h6') ? 2 : el.matches(BUTTON_UNITS) ? 1 : 0;
-  for (const [el,t] of [...texts].sort((a,b)=>priority(b[0])-priority(a[0]))) {
-    if (surface && !surface.contains(el)) continue;
-    // Links com legenda auxiliar (ex.: Behance) mantêm o texto no próprio botão.
-    // A expansão FLIP continua, mas nenhuma cópia solta pode ultrapassar sua borda.
-    if (el.closest('.case-links') && (el.matches(BUTTON_UNITS) || el.closest(BUTTON_UNITS))) continue;
-    const fine = !!priority(el);
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) {
-      const node = walker.currentNode, parent = node.parentElement;
-      if (seen.has(node) || !node.textContent.trim() ||
-          parent.closest('svg,canvas,script,style,[aria-hidden="true"],.shine,.giant-outline,.section-index')) continue;
-      let owner = parent;
-      while (owner && !owners.has(owner)) owner = owner.parentElement;
-      if (owner !== el) continue;
-      const raw = node.textContent;
-      if (!visible(parent,waveRect(node,0,raw.length),true)) continue;
-      const cs = getComputedStyle(parent);
-      if (cs.visibility !== 'visible' || Number(cs.opacity) === 0 || cs.color === 'transparent' || cs.color === 'rgba(0, 0, 0, 0)') continue;
-      const chunks = [...raw.matchAll(/\S+/gu)];
-      const count = chunks.reduce((n,m)=>n+Array.from(m[0]).length,0);
-      const useLetters = fine && count <= letters && (!mobile || count <= 18);
-      if (!useLetters && !mobile && chunks.length > words) continue;
-      const oldStyle = waveStyle(parent), units = [];
-      for (const m of chunks) {
-        const parts = useLetters
-          ? (segmenter ? [...segmenter.segment(m[0])].map(x=>x.segment) : Array.from(m[0]))
-          : [m[0]];
-        let start = m.index;
-        for (const value of parts) {
-          const end = start + value.length, rect = waveRect(node,start,end,true);
-          if (visible(parent,rect,true)) units.push({value,start,end,from:rect});
-          start = end;
-        }
-      }
-      if (!units.length || units.map(u=>u.value).join('') !== raw.replace(/\s+/gu,'')) continue;
-      if (mobile && !useLetters && !fine) {
-        // Agrupa até quatro palavras da mesma linha. Conserva o texto e a
-        // cascata, mas reduz cópias, animações e camadas gráficas no telefone.
-        const grouped=[];
-        for(const u of units){
-          const prev=grouped[grouped.length-1];
-          if(prev && prev.count<4 && Math.abs(prev.from.top-u.from.top)<1 &&
-             u.start>=prev.end && u.from.left>=prev.from.left){
-            const rect=waveRect(node,prev.start,u.end,true);
-            if(visible(parent,rect,true)){
-              prev.end=u.end;prev.value=raw.slice(prev.start,u.end);prev.from=rect;prev.count++;
-              continue;
-            }
-          }
-          grouped.push({...u,count:1});
-        }
-        units.splice(0,units.length,...grouped);
-      }
-      if (!useLetters && units.length > words) continue;
-      if (useLetters) letters -= count; else words -= units.length;
-      seen.add(node);
-      result.push({node,parent,oldStyle,units,t,owner:el});
-    }
-  }
-  // Se um elemento contém nós que não couberam no orçamento, não esconda
-  // parcialmente o texto desse elemento.
-  return result.filter(group => [...group.parent.childNodes].every(n =>
-    n.nodeType !== 3 || !n.textContent.trim() || seen.has(n)));
-}
-function captureTypographyDestination(groups, surface) {
-  const visible = reurbVisibility(surface);
-  for (const g of groups) {
-    g.newStyle = waveStyle(g.parent);
-    for (const unit of g.units) {
-      const rect=waveRect(g.node,unit.start,unit.end,true);
-      unit.to=visible(g.parent,rect,true)?rect:null;
-    }
-  }
-}
-function playTypography(groups, surface) {
-  groups = groups.filter(g => g.node.isConnected && g.units.every(u => u.to));
-  if (!groups.length) return {end:0,cleanup:()=>{}};
-  const stage = document.createElement('div');
-  stage.className = 'rb-type-stage';
-  stage.setAttribute('aria-hidden','true');
-  stage.inert = true;
-  // Os Range são medidos na janela. Posicione as cópias na caixa do
-  // diálogo, já na camada superior, sem popover ou máscara de tela cheia.
-  const box = surface?.getBoundingClientRect();
-  const originX = surface ? box.left + surface.clientLeft : 0;
-  const originY = surface ? box.top + surface.clientTop : 0;
-  Object.assign(stage.style,{
-    position:surface ? 'absolute' : 'fixed', inset:'0', overflow:'hidden',
-    pointerEvents:'none', zIndex:'25', contain:'strict'
-  });
-  const shadow = stage.attachShadow({mode:'open'});
-  const css = document.createElement('style');
-  css.textContent = '.glyph{position:absolute;display:block;white-space:pre;pointer-events:none;box-sizing:content-box;transform-origin:center;line-height:normal}';
-  shadow.append(css);
-  (surface || document.body).append(stage);
-  const fragment = document.createDocumentFragment(), jobs = [], colorTracks = new Map(), graphicTracks = new Map();
-  const mobile = reurbMobile();
-  // Cada cópia permanece na sua posição medida: a antiga na linha antiga,
-  // a nova na linha nova. Nunca se interpolam palavras entre linhas distintas.
-  for (const g of groups) {
-    // Ambas as fontes usam a mesma tinta viva do elemento original.
-    // Uma única camada de cor por elemento evita atualizar cada letra isoladamente.
-    let track = colorTracks.get(g.parent);
-    if (!track) {
-      const layer = document.createElement('span');
-      layer.style.display = 'contents';
-      layer.style.color = g.oldStyle.color;
-      track = {layer, color:g.oldStyle.color};
-      colorTracks.set(g.parent,track);
-      fragment.append(layer);
-    }
-    for (let i=0;i<g.units.length;i++) {
-      const u=g.units[i];
-      const make=(style,r,old)=>{
-        const glyph=document.createElement('span'); glyph.className='glyph';
-        glyph.textContent=u.value; Object.assign(glyph.style,style,{
-          left:r.left+'px',top:r.top+'px',opacity:old?'1':'0'
-        });
-        glyph.style.color = 'inherit';
-        track.layer.append(glyph);
-        return glyph;
-      };
-      const old=make(g.oldStyle,u.from,true),next=make(g.newStyle,u.to,false);
-      const at=90+g.t*240+i*Math.min(20,420/Math.max(1,g.units.length-1));
-      jobs.push({g,u,old,next,at,outEnd:at+320});
-    }
-  }
-  shadow.append(fragment);
-  // Corrige a linha de base a partir do Range, não da caixa CSS do glifo.
-  const offsets=jobs.map(({old,next})=>[old,next].map(el=>{
-    const r=document.createRange();r.selectNodeContents(el);
-    const text=r.getBoundingClientRect(),box=el.getBoundingClientRect();
-    return {x:box.left-text.left,y:box.top-text.top};
-  }));
-  const intersects=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1 &&
-    Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2;
-  // Caso um novo texto ocupe o lugar de outro antigo (reflow, botões,
-  // legendas), aguarda a saída daquela tinta. Não surgem palavras duplas.
-  let end=0;
-  for(let k=0;k<jobs.length;k++){
-    const {g,u,old,next,at,outEnd}=jobs[k];
-    const graphicLabel=g.parent.closest('.eyebrow, .case-block h3, .refs-title, .refs-head');
-    if(graphicLabel && (!graphicLabel.matches('.eyebrow') || graphicLabel.querySelector('.eyebrow-line'))){
-      let entries=graphicTracks.get(g);
-      if(!entries){entries=[];graphicTracks.set(g,entries);}
-      entries.push({u,old,next});
-    }
-    [old,next].forEach((el,j)=>{
-      const r=j===0?u.from:u.to;
-      el.style.left=(r.left-originX+offsets[k][j].x)+'px';
-      el.style.top=(r.top-originY+offsets[k][j].y)+'px';
-    });
-    let incoming=outEnd+20;
-    for(const other of jobs) if(intersects(other.u.from,u.to)) incoming=Math.max(incoming,other.outEnd+20);
-    old.animate([{opacity:1,transform:'scaleY(1)'},{opacity:0,transform:'scaleY(.88)'}],
-      {duration:320,delay:at,easing:'ease-in-out',fill:'both'});
-    next.animate([{opacity:0,transform:'scaleY(.88)'},{opacity:1,transform:'scaleY(1)'}],
-      {duration:480,delay:incoming,easing:'cubic-bezier(.25,.65,.3,1)',fill:'both'});
-    end=Math.max(end,incoming+480);
-  }
-
-  // Oculta somente os nós de texto capturados. display:contents conserva
-  // espaços, quebras, links, ícones e a caixa original do elemento.
-  const hidden=[];
-  for(const g of groups){
-    if(!g.node.isConnected)continue;
-    const marker=document.createElement('span');
-    marker.className='rb-type-ink';
-    marker.style.setProperty('display','contents','important');
-    marker.style.setProperty('-webkit-text-fill-color','transparent','important');
-    marker.style.setProperty('text-shadow','none','important');
-    g.node.before(marker); marker.append(g.node);
-    hidden.push({marker,node:g.node});
-  }
-  // Os rótulos ao lado do grafismo mantêm sua largura em fluxo normal. A cópia
-  // tipográfica acompanha o deslocamento real da linha durante toda a transição.
-  // Mede somente esses rótulos, não todos os textos do case.
-  const graphicMotion=[];
-  for(const [g,entries] of graphicTracks){
-    const first=entries[0].u;
-    const initial=waveRect(g.node,first.start,first.end,true);
-    if(initial)graphicMotion.push({g,entries,initial,x:null,y:null});
-  }
-  let done=false,timer,colorFrame=0,lastInk=-Infinity;
-  function syncInk() {
-    // Lê a cor efetivamente interpolada pelo CSS, não a cor congelada no
-    // instante da troca de classe. A última imagem coincide com o texto real.
-    const colors = [...colorTracks].map(([el,track])=>[track,getComputedStyle(el).color]);
-    const positions=graphicMotion.map(m=>{
-      const u=m.entries[0].u;
-      const r=waveRect(m.g.node,u.start,u.end,true);
-      return r?{m,x:r.left-m.initial.left,y:r.top-m.initial.top,nx:r.left-u.to.left,ny:r.top-u.to.top}:null;
-    });
-    for (const [track,color] of colors) {
-      if (color !== track.color) {
-        track.layer.style.color=color;
-        track.color=color;
-      }
-    }
-    for(const pos of positions){
-      if(!pos)continue;
-      const {m,x,y,nx,ny}=pos;
-      const key=[x,y,nx,ny].map(v=>v.toFixed(2)).join(',');
-      if(key===m.key)continue;
-      m.key=key;
-      for(const {old,next} of m.entries){
-        old.style.translate=`${x}px ${y}px`;
-        next.style.translate=`${nx}px ${ny}px`;
-      }
-    }
-  }
-  function followInk(now=performance.now()) {
-    if(done)return;
-    // O compositor continua animando a 60 Hz; somente as leituras de
-    // estilo/posição são limitadas a aproximadamente 30 Hz no celular.
-    if(!mobile || now-lastInk>=30){syncInk();lastInk=now;}
-    colorFrame=requestAnimationFrame(followInk);
-  }
-  const cleanup=()=>{
-    if(done)return;done=true;
-    clearTimeout(timer);
-    cancelAnimationFrame(colorFrame);
-    document.removeEventListener('scroll',cleanup,true);
-    surface?.removeEventListener('toggle',onDetailsToggle,true);
-    window.removeEventListener('resize',cleanup);
-    surface?.removeEventListener('close',cleanup);
-    for(const {marker,node} of hidden) if(marker.parentNode) marker.replaceWith(node);
-    stage.remove();
-  };
-  const onDetailsToggle=event=>{if(event.target.matches?.('details'))cleanup();};
-  surface?.addEventListener('toggle',onDetailsToggle,true);
-  document.addEventListener('scroll',cleanup,true);
-  window.addEventListener('resize',cleanup,{once:true});
-  surface?.addEventListener('close',cleanup,{once:true});
-  // Aguarda também o assentamento das caixas antes de devolver a tinta real.
-  end=Math.max(end,1650,graphicMotion.length?2100:0);
-  followInk();
-  timer=setTimeout(cleanup,end+35);
-  return {end,cleanup};
 }
 // Mova a faixa inteira para preservar o recorte e o encaixe horizontal das fotos.
-const PRESS_MEDIA = '.case-gallery, .case-single, .case-video video';
-function visibleMedia(surface) {
+const CASE_MEDIA = '.case-gallery, .case-single, .case-video video';
+// offsetTop mede a diagramação sem a translação animada do texto.
+function layoutTop(el, shell) {
+  let y = 0;
+  for (let node = el; node && node !== shell; node = node.offsetParent) y += node.offsetTop;
+  return y - shell.scrollTop;
+}
+
+function readingAnchor(surface) {
   const shell = surface.querySelector('.case-shell');
   const start = surface.querySelector('.case-toolbar').getBoundingClientRect().bottom;
   const end = shell.getBoundingClientRect().bottom;
-  for (const el of surface.querySelectorAll(PRESS_MEDIA)) {
+  if (shell.scrollTop <= 1) return;
+  // A foto tem prioridade. Fora da galeria, mantenha o trecho em leitura.
+  for (const el of surface.querySelectorAll(CASE_MEDIA)) {
     const {top, bottom} = el.getBoundingClientRect();
-    if (bottom > start && top < end) return {shell, el, top};
+    if (bottom > start && top < end) return {shell, el, top:layoutTop(el, shell)};
+  }
+  // Um título parcialmente encoberto pela barra não deve substituir o
+  // parágrafo que o visitante está lendo quando o título muda de altura.
+  for (const el of surface.querySelectorAll('.case-head .lead, .case-block > :is(p,ul), .refs-head')) {
+    const {top, bottom} = el.getBoundingClientRect();
+    if (bottom > start + 36 && top < end) return {shell, el, top:layoutTop(el, shell)};
   }
 }
 
-function restoreMediaPosition({shell, el, top}) {
+function restoreReadingPosition({shell, el, top}) {
   if (!el.isConnected) return;
   const body = el.closest('.case-body');
   body.style.removeProperty('margin-bottom');
-  const target = Math.round(shell.scrollTop + el.getBoundingClientRect().top - top);
+  const target = Math.round(shell.scrollTop + layoutTop(el, shell) - top);
   // No fim do case, o espaço menor entre a galeria e os créditos pode
   // limitar a rolagem. Compense só a diferença de acabamento do rodapé.
   const extra = Math.ceil(target - (shell.scrollHeight - shell.clientHeight));
-  if (extra > 0 && extra <= 40) body.style.marginBottom = extra + 'px';
+  if (extra > 0 && extra <= 40 && el.matches(CASE_MEDIA)) body.style.marginBottom = extra + 'px';
   shell.scrollTop = target;
 }
 
-// Ao entrar e sair do jornal, o cabeçalho e os parágrafos mudam de
+// Ao mudar a tipografia, o cabeçalho e os parágrafos mudam de
 // alinhamento e de linha. Anime os blocos reais, inclusive quando uma palavra
 // fica em duas linhas e não há uma posição final única para cada fragmento.
-function pressWave(surface, entering) {
+function caseWave(surface, entering) {
   const items = surface.querySelectorAll(
-    '.case-toolbar-label, .case-head > :not(.press-masthead), .case-block > *, .case-aside > :not(.case-block), figcaption, .refs-head, ' + PRESS_MEDIA
+    '.case-toolbar-label, .case-head > :not(.press-masthead), .case-block > *, .case-aside > :not(.case-block), figcaption, .refs-head, .refs-groups, .pal-wheel, ' + CASE_MEDIA
   );
   // Na entrada, a vinheta já tem a própria animação de impressão.
   const masthead = surface.querySelector('.press-masthead');
@@ -654,19 +393,19 @@ function pressWave(surface, entering) {
     .sort((a,b) => a.box.top - b.box.top);
   return rows.map(({el}, i) => {
     const masthead = el.matches('.press-masthead');
-    const rest = {opacity:1, transform:'translateY(0)'};
-    const away = {opacity:0, transform:'translateY(-10px)'};
-    const arrive = {opacity:0, transform:'translateY(14px)'};
+    const rest = {opacity:1, transform:'none'};
+    const away = {opacity:0, transform:el.matches(CASE_MEDIA) ? 'translateY(-8px)' : 'none'};
+    const arrive = {opacity:0, transform:'translateY(10px)'};
     return el.animate(entering ? [arrive,rest] : [rest,away], {
-      duration:entering ? 760 : masthead ? 420 : 310,
-      delay:Math.min(i,8) * (entering ? 65 : 24),
-      easing:entering ? 'cubic-bezier(.19,.8,.25,1)' : 'ease-in-out',
+      duration:entering ? 740 : masthead ? 420 : 380,
+      delay:Math.min(i,8) * (entering ? 45 : 18),
+      easing:entering ? 'cubic-bezier(.33,.08,.25,1)' : 'ease-in-out',
       fill:entering ? 'backwards' : 'forwards'
     });
   });
 }
 
-async function transfigure(btn, apply, fonts, press) {
+async function animateTheme(btn, apply, fonts) {
   const root = document.documentElement;
   // A troca espera as fontes do tema (já pedidas ao abrir o case), no máximo por um instante.
   await Promise.race([fonts, new Promise(r => setTimeout(r, 900))]);
@@ -682,49 +421,42 @@ async function transfigure(btn, apply, fonts, press) {
 
   // Só o que está na tela entra na cadeia; o resto já fica pronto (ninguém vê a troca).
   const surface=btn.closest('dialog[open]');
-  const journal = press && surface;
-  const exit = journal ? pressWave(surface, false) : [];
+  // Preserve a leitura sem interferir se o visitante rolar durante a saída.
+  const anchor = surface && readingAnchor(surface);
+  const scrollStart = anchor?.shell.scrollTop;
+  const exit = surface ? caseWave(surface, false) : [];
   if (exit.length) {
     await Promise.allSettled(exit.map(a => a.finished));
     // Cancela e troca no mesmo quadro, sem expor a fonte intermediária.
     exit.forEach(a => a.cancel());
   }
-  // Meça após cancelar a subida de saída e antes de trocar as fontes.
-  const anchor = journal && surface.open && visibleMedia(surface);
   const visible=reurbVisibility(surface);
-  const all = [...(surface || document.body).querySelectorAll('*')].filter(el => !el.closest('svg, canvas, .paint-stage, .ant-stage, .house-confetti-stage, [hidden]'));
+  const all = [...(surface?.querySelectorAll('*') || [])].filter(el => !el.closest('svg, canvas, .paint-stage, .ant-stage, .house-confetti-stage, [hidden]'));
   const mobile=reurbMobile();
-  const shapes = [], texts = [], controls = [];
+  const shapes = [], headings = [], controls = [];
   for (const el of all) {
     const r = el.getBoundingClientRect();
     if (!visible(el,r)) continue;
     const st = getComputedStyle(el);
     if (st.visibility === 'hidden' || st.display === 'contents') continue;
     // A moldura e o filtro mudam com a foto oculta. Não anime os cantos de novo.
-    if (journal && el.closest(PRESS_MEDIA)) continue;
+    if (el.closest(CASE_MEDIA)) continue;
     const control = el.matches(BUTTON_UNITS);
-    if (control) controls.push(el);
+    if (control && el.closest('.case-toolbar')) controls.push(el);
     const time = control ? .06 + Math.hypot(r.left + r.width / 2 - bx, r.top + r.height / 2 - by) / far * SPREAD : at(r);
     if ((!mobile || control || r.width*r.height>=400) && (st.borderTopLeftRadius !== '0px' || st.borderBottomRightRadius !== '0px' || el.matches('.card, .project-card, .section-alt') || control)) shapes.push([el, time, corners(el, st, r)]);
-    if (el.matches(TEXT_UNITS) && (!el.parentElement.closest(TEXT_UNITS) || control || el.matches('h1,h2,h3,h4,h5,h6,p,blockquote,figcaption,dt,dd'))) texts.push([el, time, st.fontFamily]);
+    if (el.matches('.case-block h3')) headings.push([el,time]);
   }
-  const typography=journal ? [] : collectTypography(texts,surface,visible);
-  for (const [el, t] of shapes) el.style.setProperty('--md', `${t.toFixed(2)}s`);
-  for (const [el, t] of texts) if (!el.style.getPropertyValue('--md')) el.style.setProperty('--md', `${t.toFixed(2)}s`);
+  for (const [el,t] of headings) el.style.setProperty('--md', t.toFixed(2)+'s');
   root.classList.add('rb-morph');
-  // Com o jornal, o conteúdo muda de altura. Cada bloco reaparece no
-  // próprio fluxo e só os controles fixos da barra precisam de deslocamento.
-  const targets = journal ? controls.filter(el => el.closest('.case-toolbar'))
-    : [...controls, ...texts.map(([el]) => el)];
-  buttonLayoutMorph(targets, () => {
+  // Só a barra precisa acompanhar o deslocamento dos controles. As demais
+  // caixas já estão ocultas quando a nova fonte redefine as linhas.
+  const keepPosition = anchor && surface.open && anchor.shell.scrollTop === scrollStart;
+  buttonLayoutMorph(controls, () => {
     apply();
-    if (anchor) restoreMediaPosition(anchor);
-    // Mede a geometria final no DOM nativo antes de iniciar os deslocamentos.
-    captureTypographyDestination(typography,surface);
+    if (keepPosition) restoreReadingPosition(anchor);
   });
-  if (journal && surface.open) pressWave(surface, true);
-  const wave=playTypography(typography,surface);
-  const waveEnd=wave.end;
+  if (surface?.open) caseWave(surface, true);
 
   // Cada canto vai do raio que tinha ao novo, na vez de cada forma (pílulas e círculos viram quadrados
   // aos poucos, e não de uma vez no fim). Os raios são medidos em pixels reais para a curva ser visível.
@@ -738,11 +470,9 @@ async function transfigure(btn, apply, fonts, press) {
     el.animate([kf(from), kf(to)], { duration: control ? 1250 : 950, delay: t * 1000, easing: control ? 'cubic-bezier(.32,.06,.28,1)' : 'cubic-bezier(.65,0,.35,1)', fill: 'backwards' });
   }
 
-  const end = Math.max((.06 + SPREAD + .12) * 1000 + 1300, waveEnd + 100);
-  await new Promise(r => setTimeout(r, end));
-  wave.cleanup();
+  await new Promise(r => setTimeout(r, (SPREAD + .18) * 1000 + 1300));
   root.classList.remove('rb-morph');
-  for (const [el] of [...shapes, ...texts]) el.style.removeProperty('--md');
+  for (const [el] of headings) el.style.removeProperty('--md');
 }
 
 // Camada de tinta: uma tela por cima de tudo (popover no topo, acima do case aberto).

@@ -1828,7 +1828,7 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
   --border-soft:color-mix(in srgb,var(--paint-text) 32%,transparent);
 }
 /* Evita recalcular um filtro animado herdado pelo documento inteiro. */
-:root.press-changing .case-shell { overflow-anchor:none; }
+:root:is(.press-changing,.rb-morph) .case-shell { overflow-anchor:none; }
 /* Na volta do jornal, a base já é a cor final. Só o papel perde
    opacidade, sem repintar o fundo do diálogo a cada quadro do texto. */
 :root.press-return .case-dialog {
