@@ -103,13 +103,47 @@ function setTheme(next, btn) {
     document.querySelectorAll('[data-egg="reurb"]').forEach(b => { const on = next === 'reurb'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', houseLabel(on)); b.title = houseLabel(on); });
   };
   const meta = () => { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = THEME_COLOR[next]; };
-  if (morph) animateTheme(btn, apply, fonts).then(meta).finally(() => {
+  if (morph) animateTheme(btn, apply, fonts, !press).then(meta).finally(() => {
     root.classList.remove('press-changing', 'press-return');
     finishTheme();
   });
   else { setTimeout(apply, delay); setTimeout(meta, quiet ? 0 : dur * .6); }
 }
-const toggleMinasPalette = btn => setTheme(minasActive() ? '' : 'minas', btn);
+const toggleMinasPalette = btn => {
+  if (themeBusy) return;
+  const on = !minasActive();
+  playCuica(on);
+  setTheme(on ? 'minas' : '', btn);
+};
+
+// Cuíca curta: a pressão na pele muda o tom durante a fricção da haste.
+// Um único buffer por sentido, sem rede nem processamento durante a pintura.
+const strokes = new Map();
+function playCuica(on) {
+  const ctx = audio();
+  if (!ctx) return;
+  if (!strokes.has(on)) {
+    const rate = ctx.sampleRate;
+    const buffer = ctx.createBuffer(1, Math.ceil(.29 * rate), rate);
+    const samples = buffer.getChannelData(0), noise = white.getChannelData(0);
+    let phase = 0, rub = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / rate, u = t / .29;
+      rub += .16 * (noise[i] - rub);
+      const bend = 1 / (1 + Math.exp(-16 * (u - .39)));
+      const hz = (on ? 244 + 303 * bend : 508 - 271 * bend) + 48 * Math.exp(-65*t) - 78*u*u;
+      phase += TAU * hz * (1 + .022 * Math.sin(TAU * 29*t) + .045 * rub) / rate;
+      const envelope = (1 - Math.exp(-230*t)) * Math.pow(1-u, .64) * Math.min(1,(1-u)*5);
+      const friction = Math.sin(phase + .22 * Math.sin(2*phase) + .09*rub);
+      samples[i] = .16 * envelope * (friction + .36*Math.sin(2*phase) + .16*Math.sin(3*phase) + .14*rub);
+    }
+    strokes.set(on, buffer);
+  }
+  const source = ctx.createBufferSource();
+  source.buffer = strokes.get(on);
+  source.connect(ctx.destination);
+  source.start();
+}
 // Campainha enviada para o REURB: toca diretamente no gesto do visitante.
 let reurbDoorbell;
 function ringReurbDoorbell() {
@@ -378,10 +412,55 @@ function restoreReadingPosition({shell, el, top}) {
   shell.scrollTop = target;
 }
 
+// A tinta muda por grafema. Os caracteres continuam em linha, dentro de
+// suas palavras, sem posicionar cópias sobre a galeria ou calcular glifos por quadro.
+const graphemes = typeof Intl.Segmenter === 'function'
+  ? new Intl.Segmenter('pt', {granularity:'grapheme'}) : null;
+function animateLetters(el, entering, delay, budget) {
+  const nodes = [];
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let node; (node = walker.nextNode());) {
+    if (node.data.trim() && !node.parentElement.closest('.sr-only, svg, [aria-hidden="true"]')) nodes.push(node);
+  }
+  const length = nodes.reduce((n,node) => n + node.length, 0);
+  if (!length || length > 600 || budget.left <= 0) return;
+  const fine = length <= budget.left && (length <= 72 || el.matches("h2, .lead"));
+  const parts = [], originals = [];
+  for (const node of nodes) {
+    // O contêiner mantém um único item nos títulos e rótulos em flex.
+    const run = document.createElement('span');
+    run.className = 'rb-run';
+    const units = !fine ? node.data.split(/(\s+)/u) : graphemes
+      ? Array.from(graphemes.segment(node.data), entry => entry.segment) : Array.from(node.data);
+    for (const unit of units) {
+      if (!unit.trim()) { run.append(unit); continue; }
+      const part = document.createElement('span');
+      part.textContent = unit;
+      run.append(part);
+      parts.push(part);
+    }
+    originals.push({node,run});
+  }
+  if (parts.length > budget.left) return;
+  budget.left -= parts.length;
+  for (const {node,run} of originals) node.replaceWith(run);
+  const spread = Math.min(entering ? 540 : 300, parts.length * (entering ? 21 : 12));
+  const jobs = parts.map((part,i) => part.animate(
+    [{opacity:0},{opacity:1}], {
+      duration:entering ? 420 : 250, direction:entering ? 'normal' : 'reverse',
+      delay:delay + spread * i / parts.length, easing:'ease-in-out', fill:'both'
+    }
+  ));
+  const restore = () => {
+    for (const {node,run} of originals) run.replaceWith(node);
+  };
+  return {jobs, restore};
+}
+
 // Ao mudar a tipografia, o cabeçalho e os parágrafos mudam de
 // alinhamento e de linha. Anime os blocos reais, inclusive quando uma palavra
 // fica em duas linhas e não há uma posição final única para cada fragmento.
-function caseWave(surface, entering) {
+function caseWave(surface, entering, reurb) {
   const items = surface.querySelectorAll(
     '.case-toolbar-label, .case-head > :not(.press-masthead), .case-block > *, .case-aside > :not(.case-block), figcaption, .refs-head, .refs-groups, .pal-wheel, ' + CASE_MEDIA
   );
@@ -391,21 +470,36 @@ function caseWave(surface, entering) {
     .map(el => ({el, box:el.getBoundingClientRect()}))
     .filter(({box}) => inView(box))
     .sort((a,b) => a.box.top - b.box.top);
-  return rows.map(({el}, i) => {
+  const budget = {left: reurbMobile() ? 252 : 300};
+  const jobs = [], restore = [];
+  rows.forEach(({el}, i) => {
+    const delay = Math.min(i,8) * (reurb ? (entering ? 28 : 12) : (entering ? 45 : 18));
+    if (reurb && el.matches('.case-toolbar-label, .card-kicker, h2, .lead, .case-meta, .case-links, h3, p, ul')) {
+      const letters = animateLetters(el, entering, delay, budget);
+      if (letters) {
+        jobs.push(...letters.jobs);
+        restore.push(letters.restore);
+        return;
+      }
+    }
     const masthead = el.matches('.press-masthead');
     const rest = {opacity:1, transform:'none'};
     const away = {opacity:0, transform:el.matches(CASE_MEDIA) ? 'translateY(-8px)' : 'none'};
     const arrive = {opacity:0, transform:'translateY(10px)'};
-    return el.animate(entering ? [arrive,rest] : [rest,away], {
+    jobs.push(el.animate(entering ? [arrive,rest] : [rest,away], {
       duration:entering ? 740 : masthead ? 420 : 380,
-      delay:Math.min(i,8) * (entering ? 45 : 18),
+      delay,
       easing:entering ? 'cubic-bezier(.33,.08,.25,1)' : 'ease-in-out',
       fill:entering ? 'backwards' : 'forwards'
-    });
+    }));
+  });
+  return Promise.allSettled(jobs.map(a => a.finished)).then(() => {
+    jobs.forEach(a => a.cancel());
+    restore.forEach(fn => fn());
   });
 }
 
-async function animateTheme(btn, apply, fonts) {
+async function animateTheme(btn, apply, fonts, reurb) {
   const root = document.documentElement;
   // A troca espera as fontes do tema (já pedidas ao abrir o case), no máximo por um instante.
   await Promise.race([fonts, new Promise(r => setTimeout(r, 900))]);
@@ -424,12 +518,7 @@ async function animateTheme(btn, apply, fonts) {
   // Preserve a leitura sem interferir se o visitante rolar durante a saída.
   const anchor = surface && readingAnchor(surface);
   const scrollStart = anchor?.shell.scrollTop;
-  const exit = surface ? caseWave(surface, false) : [];
-  if (exit.length) {
-    await Promise.allSettled(exit.map(a => a.finished));
-    // Cancela e troca no mesmo quadro, sem expor a fonte intermediária.
-    exit.forEach(a => a.cancel());
-  }
+  if (surface) await caseWave(surface, false, reurb);
   const visible=reurbVisibility(surface);
   const all = [...(surface?.querySelectorAll('*') || [])].filter(el => !el.closest('svg, canvas, .paint-stage, .ant-stage, .house-confetti-stage, [hidden]'));
   const mobile=reurbMobile();
@@ -442,21 +531,20 @@ async function animateTheme(btn, apply, fonts) {
     // A moldura e o filtro mudam com a foto oculta. Não anime os cantos de novo.
     if (el.closest(CASE_MEDIA)) continue;
     const control = el.matches(BUTTON_UNITS);
-    if (control && el.closest('.case-toolbar')) controls.push(el);
+    if (control && (el.closest('.case-toolbar') || (reurb && el.matches('.case-links .btn')))) controls.push(el);
     const time = control ? .06 + Math.hypot(r.left + r.width / 2 - bx, r.top + r.height / 2 - by) / far * SPREAD : at(r);
     if ((!mobile || control || r.width*r.height>=400) && (st.borderTopLeftRadius !== '0px' || st.borderBottomRightRadius !== '0px' || el.matches('.card, .project-card, .section-alt') || control)) shapes.push([el, time, corners(el, st, r)]);
     if (el.matches('.case-block h3')) headings.push([el,time]);
   }
   for (const [el,t] of headings) el.style.setProperty('--md', t.toFixed(2)+'s');
   root.classList.add('rb-morph');
-  // Só a barra precisa acompanhar o deslocamento dos controles. As demais
-  // caixas já estão ocultas quando a nova fonte redefine as linhas.
+  // A moldura continua visível enquanto a tipografia muda dentro dela.
   const keepPosition = anchor && surface.open && anchor.shell.scrollTop === scrollStart;
   buttonLayoutMorph(controls, () => {
     apply();
     if (keepPosition) restoreReadingPosition(anchor);
   });
-  if (surface?.open) caseWave(surface, true);
+  if (surface?.open) caseWave(surface, true, reurb);
 
   // Cada canto vai do raio que tinha ao novo, na vez de cada forma (pílulas e círculos viram quadrados
   // aos poucos, e não de uma vez no fim). Os raios são medidos em pixels reais para a curva ser visível.
