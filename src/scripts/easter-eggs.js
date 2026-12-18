@@ -5,7 +5,7 @@
 //               original, para fora da tela. Depois traz tudo de volta.
 //   'apito'     RMS Titanic: o timão gira e toca a gravação do apito usada no museu virtual.
 // Nada aqui altera o conteúdo: só transformações temporárias, desfeitas no fim.
-import { startQRArcade, stopQRArcade, prepareQRArcade } from './qr-arcade.js?v=equilibrio-20261217';
+import { startQRArcade, stopQRArcade, prepareQRArcade } from './qr-arcade.js?v=estilos-18a';
 import { shipIcon } from './qr-arcade-art.js?v=nave-tema-20261217';
 import { drawAnt } from './ant-art.js';
 import portraitMidi from '../data/portrait-midi.js';
@@ -64,7 +64,13 @@ globalThis.portfolioPaint = {
   mix: (name = 'minas') => weights[name] ? weightNow(weights[name]) : 0,
 };
 
-let themeBusy = false;
+let themeBusy = false, pendingStyle = null;
+function finishTheme() {
+  themeBusy = false;
+  const button = pendingStyle;
+  pendingStyle = null;
+  if (button?.closest('dialog[open]')) button.click();
+}
 function setTheme(next, btn) {
   const prev = currentTheme();
   if (themeBusy || next === prev) return;
@@ -73,7 +79,7 @@ function setTheme(next, btn) {
   const morph = !quiet && (press || prev === 'reurb' || next === 'reurb'); // muda forma e tipografia, não só cor
   const paint = !quiet && (prev === 'minas' || next === 'minas') && btn.dataset.egg === 'minas-palette';
   const delay = quiet ? 0 : 150, dur = quiet ? 500 : morph ? 2600 : 2200;
-  themeBusy = true; if (!morph) setTimeout(() => { themeBusy = false; }, quiet ? 500 : 1500);
+  themeBusy = btn.dataset.egg; if (!morph) setTimeout(finishTheme, quiet ? 500 : 1500);
   for (const k of Object.keys(weights)) Object.assign(weights[k], { from: weightNow(weights[k]), to: k === next ? 1 : 0, t0: performance.now() + delay, dur });
 
   btn.classList.remove('is-painting'); void btn.offsetWidth; btn.classList.add('is-painting');
@@ -82,6 +88,8 @@ function setTheme(next, btn) {
   const fonts = next === 'titanic' ? loadPressFonts() : next === 'reurb' ? loadReurbFonts() : Promise.resolve();
   if (press && morph) root.classList.add('press-changing');
   const apply = () => {
+    // Uma identidade escolhida pelo visitante encerra a cor temporária do arcade.
+    root.classList.remove('qr-arcade-theme', 'qr-arcade-return');
     for (const [k, c] of Object.entries(THEME_CLASS)) root.classList.toggle(c, k === next);
     root.style.colorScheme = next === 'reurb' || next === 'titanic' ? 'light' : '';
     document.querySelectorAll('[data-egg="apito"]').forEach(b => {
@@ -96,7 +104,7 @@ function setTheme(next, btn) {
   const meta = () => { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = THEME_COLOR[next]; };
   if (morph) transfigure(btn, apply, fonts, press).then(meta).finally(() => {
     root.classList.remove('press-changing');
-    themeBusy = false;
+    finishTheme();
   });
   else { setTimeout(apply, delay); setTimeout(meta, quiet ? 0 : dur * .6); }
 }
@@ -1168,6 +1176,11 @@ export function bindEasterEggs(root) {
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-egg]');
     if (!b) return;
+    // Ao mudar de case depressa, respeite a última escolha sem sobrepor duas animações.
+    if (themeBusy && ['apito', 'minas-palette', 'reurb'].includes(b.dataset.egg) && b.dataset.egg !== themeBusy) {
+      pendingStyle = b;
+      return;
+    }
     if (b.dataset.egg === 'formigas') playAnts(b);
     else if (b.dataset.egg === 'apito') {
       playWhistle(b);

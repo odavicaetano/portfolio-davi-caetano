@@ -7,13 +7,13 @@ import { createStage, paintTint, loadGLB, normalize, contactShadow, fitDistance 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export async function init(container) {
-  const { scene, camera, setFrame } = createStage(container, { fov: 30 });
+  const { scene, camera, renderer, setFrame } = createStage(container, { fov: 30 });
   const key = new DirectionalLight(0xffffff, 2.2); key.position.set(2, 3, 4); scene.add(key);
   // Contraluz e preenchimento no verde-água da identidade (#75C6BB); a luz principal continua branca.
   const rim = new DirectionalLight(0x75c6bb, 2.5); rim.position.set(-3, 1, -3); scene.add(rim);
   const fill = new DirectionalLight(0xa9dcd4, 0.7); fill.position.set(-2, -1, 3); scene.add(fill);
   // Pincel de Minas: contraluz laranja do sol e preenchimento magenta. REURB: âmbar e terracota.
-  paintTint(rim.color, { minas: 0xff7e05, reurb: 0xe99b25 }); paintTint(fill.color, { minas: 0xf57cb2, reurb: 0xc14423 });
+  paintTint(rim.color, { minas: 0xff7e05, reurb: 0xe99b25, titanic: 0xffdfad }); paintTint(fill.color, { minas: 0xf57cb2, reurb: 0xc14423, titanic: 0xfff0d6 });
 
   const gltf = await loadGLB(new URL('../../assets/models/oculos/oculos.glb', import.meta.url).href);
   const model = gltf.scene;
@@ -47,18 +47,25 @@ export async function init(container) {
     };
   }
   const modern = dissolve(model);
-  let antique, previousMix = 0;
-  function updateStyle() {
-    const mix = reduced ? +document.documentElement.classList.contains('titanic-theme')
-      : globalThis.portfolioPaint?.mix('titanic') || 0;
+  // A órbita pausa fora da tela. A dissolução também deve contar apenas
+  // quadros exibidos, sem saltar pelo tempo que o visitante passou no case.
+  const newspaper = () => document.documentElement.classList.contains('titanic-theme');
+  let antique, progress = Number(newspaper()), previousMix = -1;
+  function updateStyle(dt) {
+    const target = Number(newspaper());
+    const step = dt / 1.35;
+    progress = reduced ? target : progress + Math.max(-step, Math.min(step, target - progress));
+    const mix = progress * progress * (3 - 2 * progress);
     if (mix === previousMix) return;
-    if (!antique) {
+    if (!antique && mix > 0) {
       const round = spectacles();
       rig.add(round);
       antique = dissolve(round);
     }
     modern(1 - mix);
-    antique(mix);
+    antique?.(mix);
+    // A cor acompanha a armação, inclusive ao inverter a troca a meio caminho.
+    renderer.domElement.style.filter = mix ? `grayscale(${mix}) sepia(${mix * .46}) brightness(${1 - .16 * mix})` : '';
     previousMix = mix;
   }
   const shadow = contactShadow(size.x * 1.1, size.z * 1.6 + 0.4, 0.6);
@@ -122,9 +129,9 @@ export async function init(container) {
   // para a troca da imagem pelo 3D não dar salto.
   let last = -1, t0 = -1;
   setFrame(t => {
-    updateStyle();
     if (t0 < 0) { t0 = t; last = t; }
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    updateStyle(dt);
     const ramp = Math.min(1, (t - t0) / 2200), ease = ramp * ramp * (3 - 2 * ramp);
     if (!dragging) {
       rig.rotation.y += velocity; velocity *= 0.92;
@@ -145,7 +152,10 @@ export async function init(container) {
       hop.position.y = Math.sin((t - t0) / 1400) * 0.03 * ease; // flutuação leve
     }
   });
-  container.classList.add('is-ready');
+  scene.onAfterRender = () => {
+    delete scene.onAfterRender;
+    requestAnimationFrame(() => container.classList.add('is-ready'));
+  };
 }
 
 const easeInOut = k => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
@@ -194,8 +204,8 @@ function spectacles() {
     }
     return { wire, surface, finish };
   }
-  const brass = batch({color:0x91602c, metalness:.88, roughness:.29});
-  const trim = batch({color:0xe6b977, metalness:.8, roughness:.24});
+  const brass = batch({color:0x875528, metalness:.72, roughness:.32, emissive:0x583c23, emissiveIntensity:.55});
+  const trim = batch({color:0xd6a366, metalness:.7, roughness:.25, emissive:0x926438, emissiveIntensity:.45});
   const glass = batch({color:0xbba584, metalness:.5, roughness:.12, transparent:true, opacity:.21, depthWrite:false});
   for (const sign of [-1,1]) {
     const ring = (r,z) => t => new Vector3(sign*.478+r*Math.cos(t*tau), r*Math.sin(t*tau), z);

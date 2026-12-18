@@ -114,7 +114,7 @@ p:last-child { margin-bottom: 0; }
   transition: transform .45s var(--ease-out), background-color .3s, border-color .3s, color .3s, box-shadow .4s;
   -webkit-tap-highlight-color: transparent;
 }
-.btn > span, .btn > svg { position: relative; z-index: 1; transition: transform .45s var(--ease-out); }
+.btn > span:not(.sr-only), .btn > svg { position: relative; z-index: 1; transition: transform .45s var(--ease-out); }
 .btn-primary { background: var(--text); color: var(--accent-ink); }
 /* Preenchimento que sobe do ponto de contato */
 .btn-primary::before {
@@ -271,7 +271,7 @@ p:last-child { margin-bottom: 0; }
 /* A imagem de reserva é o primeiro quadro do 3D (fundo transparente, proporção 1,6): com "contain"
    ela coincide com o enquadramento do visualizador em qualquer largura, e a troca não dá salto. */
 .hero-glasses .viewer-fallback { object-fit: contain; }
-#hero3DContainer.is-ready .viewer-fallback { transition: opacity .5s linear .7s; }
+#hero3DContainer.is-ready .viewer-fallback { transition: opacity .6s ease-in-out; }
 .object-label { display: inline-flex; align-items: center; gap: .5rem; font-size: .66rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 .label-tr { position: absolute; top: 8%; right: 4%; color: var(--neon); }
 .vision-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--neon); animation: blink 2.4s infinite; }
@@ -385,7 +385,8 @@ p:last-child { margin-bottom: 0; }
 .viewer-canvas canvas { display: block; width: 100% !important; height: 100% !important; outline: none; }
 .viewer-fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .8s var(--ease-out); }
 .viewer-canvas.is-ready .viewer-fallback { opacity: 0; pointer-events: none; }
-#hero3DContainer canvas { position: absolute; inset: 0; z-index: 1; animation: fade-in .6s linear; }
+#hero3DContainer canvas { position:absolute; inset:0; z-index:1; opacity:0; transition:opacity .6s ease-in-out; }
+#hero3DContainer.is-ready canvas { opacity:1; }
 @keyframes fade-in { from { opacity: 0; } }
 .statue-canvas { position: relative; inset: auto; flex: 1; min-height: clamp(460px, 62vh, 680px); background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--paint-hover) 16%, transparent), transparent 58%), linear-gradient(var(--paint-bg), var(--paint-canvas)); }
 .statue-canvas canvas { position: absolute; inset: 0; opacity: 0; }
@@ -827,7 +828,7 @@ dialog { color: var(--text); }
 .case-block .card-tools { padding-left: 0; }
 .case-aside .card-tools li { font: 400 .86rem/1.5 var(--font-body); color: var(--text-2); }
 .case-links .btn, .card-actions .link-action { max-width: 100%; white-space: normal; line-height: 1.45; }
-.case-links .btn > span { min-width: 0; overflow-wrap: anywhere; }
+.case-links .btn > span:not(.sr-only) { min-width:0; overflow-wrap:anywhere; text-align:center; text-box-trim:trim-both; text-box-edge:cap alphabetic; }
 .project-card .link-action.is-disabled { pointer-events: auto; cursor: default; }
 .case-palette ul { grid-template-columns: repeat(auto-fill, minmax(min(118px, 100%), 1fr)); }
 .case-gallery figcaption { color: var(--text-2); }
@@ -1838,7 +1839,7 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
    e popovers e exigiria rasterizar novamente a página a cada rolagem. */
 /* Uma única passagem na camada do jogo inclui menus e HUD sem tingir a nave duas vezes. */
 :root.titanic-theme .qr-arcade-active::backdrop { background:rgba(39,32,22,.38); }
-:root.titanic-theme :is(.qr-arcade,img,video,iframe,canvas,.pal-ring>li,.score-note,.case-egg svg,.ant-stage,.paint-stage):not(:where(.qr-arcade *)) {
+:root.titanic-theme :is(.qr-arcade,img,video,iframe,canvas,.pal-ring>li,.score-note,.case-egg svg,.ant-stage,.paint-stage):not(:where(.qr-arcade *, #hero3DContainer canvas)) {
   filter:grayscale(1) sepia(.46) contrast(1.09) brightness(.945);
 }
 :root:is(.press-changing,.titanic-theme) {

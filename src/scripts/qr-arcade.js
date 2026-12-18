@@ -14,12 +14,14 @@ const closeIcon='<svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="c
 function activateTheme(){
   clearTimeout(themeTimer);
   root().classList.remove('qr-arcade-return');
-  root().classList.add('qr-arcade-theme');
+  // O jornal já colore a camada inteira do jogo, inclusive os menus.
+  root().classList.toggle('qr-arcade-theme', !root().classList.contains('titanic-theme'));
 }
 function returnTheme(){
   clearTimeout(themeTimer);
+  if (!root().classList.contains('qr-arcade-theme')) return;
   const el=root(),quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  themeTimer=setTimeout(()=>{el.classList.add('qr-arcade-return');void el.offsetWidth;el.classList.remove('qr-arcade-theme');themeTimer=setTimeout(()=>el.classList.remove('qr-arcade-return'),quiet?0:10080);},10000);
+  themeTimer=setTimeout(()=>{if(!el.classList.contains('qr-arcade-theme'))return;el.classList.add('qr-arcade-return');void el.offsetWidth;el.classList.remove('qr-arcade-theme');themeTimer=setTimeout(()=>el.classList.remove('qr-arcade-return'),quiet?0:10080);},10000);
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a);
 const MAX_LIVES=3,FULL_HEART_POINTS=50;
