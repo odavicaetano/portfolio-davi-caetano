@@ -1921,12 +1921,58 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
   .press-edition { letter-spacing:.055em; gap:.45rem; grid-template-columns:1fr 29% 1fr; text-wrap:balance; }
   .press-edition span { max-width:10ch; }
   .press-edition span:last-child { justify-self:end; }
-  :root.titanic-theme .press-name { font-size:clamp(2.15rem,10.8vw,3.6rem); }
+  :root.titanic-theme .press-name { font-size:clamp(1.55rem,8.75vw,3.6rem); }
   :root.titanic-theme .case-toolbar-label { font-size:.7rem; }
   :root.titanic-theme .case-head .card-kicker { font-size:.7rem; }
   :root.titanic-theme .case-head .lead { text-wrap:pretty; }
 }
 @media (prefers-reduced-motion:no-preference) {
-  :root.titanic-theme .press-masthead { animation:press-imprint 1s .55s both; }
-  @keyframes press-imprint { from { opacity:0; transform:translateY(-7px); } to { opacity:1; transform:none; } }
+  :root.titanic-theme .press-masthead { animation:press-imprint 1.55s .38s both; }
+  :root.titanic-theme .press-edition { animation:press-imprint 1.45s .63s both; }
+  :root.titanic-theme .press-edition svg { animation:press-sail 1.85s .69s cubic-bezier(.25,.08,.18,1) both; }
+  @keyframes press-imprint { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:none; } }
+  @keyframes press-sail {
+    from { opacity:0; transform:translate(-18%,4px); }
+    64% { opacity:.86; transform:translate(-2%,-1px); }
+    to { opacity:1; transform:none; }
+  }
+  .press-film { position:fixed; inset:0; z-index:2147483646; overflow:hidden; pointer-events:none; contain:strict; }
+  .press-film::before { content:""; position:absolute; inset:0;
+    background:radial-gradient(ellipse at 44% 40%,#fff3ce 0%,#ffdfa080 55%,#36190399 100%);
+    animation:press-lamp 1.45s linear infinite; }
+  @keyframes press-lamp {
+    0%,100% {opacity:.03} 22% {opacity:.09} 29% {opacity:.045} 42% {opacity:.12}
+    61% {opacity:.055} 80% {opacity:.095} 87% {opacity:.05}
+  }
+  .press-film i { position:absolute; top:-35%; height:170%; width:1px;
+    background:linear-gradient(transparent,#fff7d9 26%,transparent 48%,#fff7d9 52%,#fff7d9 84%,transparent);
+    box-shadow:1px 0 #32170866; animation:press-scratch 1.27s steps(13) infinite; }
+  .press-film i:nth-child(even) { animation-duration:1.83s; background:#37241088; }
+  .press-film i:nth-child(3n) { box-shadow:4px 0 #fff6d887; }
+  @keyframes press-scratch {
+    0%,46%,100% { opacity:0; transform:translate(0,10%); }
+    12%,60% { opacity:.3; transform:translate(2px,-8%); }
+    19%,76% { opacity:.12; transform:translate(-1px,0); }
+    34%,85% { opacity:.46; transform:translate(1px,-16%); }
+  }
+}
+/* Filetes de impressão, com pontas espelhadas e florão central. */
+:root.titanic-theme {
+  --fleuron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 20'%3E%3Cg id='a'%3E%3Cpath d='M0 10Q12 7 22 10Q12 13 0 10M37 10C27 -3 18 2 22 6C25 8 26 4 24 4Q29 2 37 10M37 10C27 23 18 18 22 14C25 12 26 16 24 16Q29 18 37 10M40 0Q34 4 40 10Q46 4 40 0M40 20Q34 16 40 10Q46 16 40 20M31 10L40 7L49 10L40 13Z'/%3E%3Ccircle cx='27' cy='10' r='1.6'/%3E%3C/g%3E%3Cuse href='%23a' transform='translate(80) scale(-1 1)'/%3E%3C/svg%3E");
+}
+:root.titanic-theme .press-name { display:flex; gap:.24em; align-items:center; justify-content:center; }
+:root.titanic-theme .press-name::before,:root.titanic-theme .press-name::after {
+  content:""; width:1.18em; height:.34em; background:currentColor; mask:var(--fleuron) center/contain no-repeat;
+}
+:root.titanic-theme .press-name::after { transform:scaleX(-1); }
+:root.titanic-theme :is(.section-head,.case-head) { position:relative; border-bottom:0; }
+:root.titanic-theme :is(.section-head,.case-head)::after {
+  content:""; position:absolute; inset:auto 0 -9px; height:18px; background:var(--text); pointer-events:none;
+  mask:var(--fleuron) center/72px 18px no-repeat,
+    linear-gradient(black,black) left center/calc(50% - 36px) 1px no-repeat,
+    linear-gradient(black,black) right center/calc(50% - 36px) 1px no-repeat;
+}
+:root.titanic-theme .case-block h3::after {
+  content:""; flex:1; min-width:1.5em; height:1em; background:currentColor;
+  mask:var(--fleuron) right center/contain no-repeat;
 }

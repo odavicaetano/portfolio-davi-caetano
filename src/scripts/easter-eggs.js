@@ -58,11 +58,29 @@ const houseLabel = on => on ? 'Restaurar a identidade original' : 'Reconstruir o
 // Mistura de cada identidade (0 a 1), lida a cada quadro pelos palcos 3D (three-common.js) para
 // levar as luzes e os materiais de destaque junto com a interface.
 const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-const weights = { minas: { from: 0, to: 0, t0: 0, dur: 1 }, reurb: { from: 0, to: 0, t0: 0, dur: 1 } };
+const weights = { titanic: { from: 0, to: 0, t0: 0, dur: 1 }, minas: { from: 0, to: 0, t0: 0, dur: 1 }, reurb: { from: 0, to: 0, t0: 0, dur: 1 } };
 const weightNow = w => w.from + (w.to - w.from) * easeInOut(Math.min(1, Math.max(0, (performance.now() - w.t0) / w.dur)));
 globalThis.portfolioPaint = {
   mix: (name = 'minas') => weights[name] ? weightNow(weights[name]) : 0,
 };
+
+// Película temporária. Só se anima a composição, sem ruído calculado por quadro.
+function rollFilm(btn) {
+  const film = document.createElement('div');
+  film.className = 'press-film';
+  film.setAttribute('aria-hidden', 'true');
+  for (const left of [6, 21, 39, 68, 83, 94]) {
+    const line = document.createElement('i');
+    line.style.left = left + '%';
+    line.style.animationDelay = -Math.random() * 2 + 's';
+    film.append(line);
+  }
+  // O diálogo modal ocupa a camada superior do navegador.
+  (btn.closest('dialog[open]') || document.body).append(film);
+  const reel = film.animate([{opacity:0},{opacity:1,offset:.22},{opacity:.8,offset:.6},{opacity:0}],
+    {duration:2850, easing:'ease-in-out', fill:'both'});
+  reel.finished.then(() => film.remove(), () => film.remove());
+}
 
 let themeBusy = false;
 function setTheme(next, btn) {
@@ -84,10 +102,11 @@ function setTheme(next, btn) {
   const masthead = morph && prev === 'titanic' && btn.closest('dialog')?.querySelector('.press-masthead');
   const retract = masthead?.isConnected
     ? masthead.animate([{opacity:1},{opacity:0,transform:'translateY(-6px)'}],
-        {duration:280,easing:'ease-in',fill:'forwards'}) : null;
+        {duration:510,easing:'ease-in',fill:'forwards'}) : null;
 
   const apply = () => {
     for (const [k, c] of Object.entries(THEME_CLASS)) root.classList.toggle(c, k === next);
+    if (press && morph) rollFilm(btn);
     root.style.colorScheme = next === 'reurb' || next === 'titanic' ? 'light' : '';
     document.querySelectorAll('[data-egg="apito"]').forEach(b => {
       b.setAttribute('aria-pressed', pressActive());

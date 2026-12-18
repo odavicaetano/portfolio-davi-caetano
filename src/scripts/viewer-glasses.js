@@ -1,7 +1,7 @@
 // Hero: os óculos do autor (oculos.glb, convertido do OBJ original com a textura original).
 // Rotação lenta automática, arraste horizontal para girar (a rolagem vertical da página continua livre)
 // e um "aceno" ao tocar duas vezes.
-import { DirectionalLight, Group, SRGBColorSpace } from '../vendor/three-bundle.min.js';
+import { DirectionalLight, Group, Mesh, MeshStandardMaterial, PlaneGeometry, Vector3, SRGBColorSpace } from '../vendor/three-bundle.min.js';
 import { createStage, paintTint, loadGLB, normalize, contactShadow, fitDistance } from './three-common.js?v=reurb-20261216';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -27,6 +27,40 @@ export async function init(container) {
   const rig = new Group();   // gira o objeto
   const hop = new Group();   // animação do aceno
   rig.add(model); hop.add(rig); scene.add(hop);
+  // As duas armações compartilham a órbita e a luz. No fim da dissolução
+  // só uma continua visível e os materiais recuperam seus valores originais.
+  function dissolve(object) {
+    const materials = new Map();
+    object.traverse(o => {
+      if (o.isMesh) for (const m of [o.material].flat()) {
+        materials.set(m, {opacity:m.opacity, transparent:m.transparent, depthWrite:m.depthWrite});
+      }
+    });
+    return alpha => {
+      object.visible = alpha > 0;
+      for (const [m, original] of materials) {
+        const blend = alpha > 0 && alpha < 1;
+        m.transparent = blend || original.transparent;
+        m.depthWrite = !blend && original.depthWrite;
+        m.opacity = original.opacity * alpha;
+      }
+    };
+  }
+  const modern = dissolve(model);
+  let antique, previousMix = 0;
+  function updateStyle() {
+    const mix = reduced ? +document.documentElement.classList.contains('titanic-theme')
+      : globalThis.portfolioPaint?.mix('titanic') || 0;
+    if (mix === previousMix) return;
+    if (!antique) {
+      const round = spectacles();
+      rig.add(round);
+      antique = dissolve(round);
+    }
+    modern(1 - mix);
+    antique(mix);
+    previousMix = mix;
+  }
   const shadow = contactShadow(size.x * 1.1, size.z * 1.6 + 0.4, 0.6);
   shadow.position.y = -size.y / 2 - 0.25;
   scene.add(shadow);
@@ -88,6 +122,7 @@ export async function init(container) {
   // para a troca da imagem pelo 3D não dar salto.
   let last = -1, t0 = -1;
   setFrame(t => {
+    updateStyle();
     if (t0 < 0) { t0 = t; last = t; }
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
     const ramp = Math.min(1, (t - t0) / 2200), ease = ramp * ramp * (3 - 2 * ramp);
@@ -117,3 +152,67 @@ const easeInOut = k => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
 
 
 
+// Óculos da edição especial. Cada acabamento reúne várias superfícies
+// numa única geometria indexada, sem carregar texturas ou outro GLB.
+function spectacles() {
+  const frame = new Group(), tau = Math.PI * 2;
+  function batch(material) {
+    const xyz = [], indices = [];
+    function surface(rows, cols, sample) {
+      const base = xyz.length / 3;
+      for (let i = 0; i <= rows; i++) {
+        for (let j = 0; j < cols; j++) {
+          xyz.push(...sample(i / rows, tau * j / cols));
+          if (!i) continue;
+          const a = base + i * cols + j, b = base + i * cols + (j + 1) % cols;
+          indices.push(a - cols, b - cols, a, a, b - cols, b);
+        }
+      }
+    }
+    // Transporta a seção circular ao longo do fio, inclusive na curva da orelha.
+    function wire(path, radius, steps = 32) {
+      let axis = new Vector3(0, 0, 1), center, u, v;
+      surface(steps, 10, (t, a) => {
+        if (!a) {
+          center = path(t);
+          const dir = path(t + .0001).sub(path(t - .0001)).normalize();
+          if (Math.abs(axis.dot(dir)) > .99) axis.set(0, 1, 0);
+          u = new Vector3().crossVectors(dir, axis).normalize();
+          v = axis = new Vector3().crossVectors(u, dir);
+        }
+        const r = typeof radius === 'function' ? radius(t) : radius;
+        return center.clone().addScaledVector(u, r * Math.cos(a)).addScaledVector(v, r * Math.sin(a)).toArray();
+      });
+    }
+    function finish() {
+      const geometry = new PlaneGeometry(1, 1, xyz.length / 6 - 1, 1);
+      geometry.deleteAttribute('uv');
+      geometry.attributes.position.array.set(xyz);
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      frame.add(new Mesh(geometry, new MeshStandardMaterial({side:2, ...material})));
+    }
+    return { wire, surface, finish };
+  }
+  const brass = batch({color:0x91602c, metalness:.88, roughness:.29});
+  const trim = batch({color:0xe6b977, metalness:.8, roughness:.24});
+  const glass = batch({color:0xbba584, metalness:.5, roughness:.12, transparent:true, opacity:.21, depthWrite:false});
+  for (const sign of [-1,1]) {
+    const ring = (r,z) => t => new Vector3(sign*.478+r*Math.cos(t*tau), r*Math.sin(t*tau), z);
+    brass.wire(ring(.384,.73), .021, 88);
+    trim.wire(ring(.386,.748), .006, 88);
+    glass.surface(10, 72, (t,a) => [sign*.478+.38*t*Math.cos(a), .38*t*Math.sin(a), .73+.044*(1-t*t)]);
+    const hinge = t => new Vector3(sign*(.846+.105*t), .045, .73-.045*t*t);
+    brass.wire(hinge, .029, 10);
+    trim.wire(t => new Vector3(sign*.941, .045+.082*(t-.5), .694), t=>.026+.007*Math.cos(t*tau), 12);
+    brass.wire(t => new Vector3(sign*(.94+.027*Math.sin(t*Math.PI)), .045-.045*t, .69-1.29*t), t=>.012+.011*(1-t)**7, 20);
+    for (const z of [.605,.57,.535]) trim.wire(t => new Vector3(sign*(.942+.06*(.69-z)),.042,z-.014*t), .021, 2);
+    brass.wire(t => new Vector3(sign*(.94-.11*t*t), .19*(Math.cos(t*2.32)-1), -.6-.22*Math.sin(t*2.32)), t=>.013+.007*Math.sin(t*Math.PI), 30);
+    const pad = t => new Vector3(sign*(.117+.043*t), -.02-.15*t, .72-.088*Math.sin(t*2.2));
+    trim.wire(pad, t=>.009+.021*Math.sin(t*Math.PI), 14);
+  }
+  brass.wire(t => new Vector3(.26*(t-.5),.136+.073*Math.sin(Math.PI*t),.73+.066*Math.sin(Math.PI*t)), .019);
+  trim.wire(t => new Vector3(.1*(t-.5),.21-.052*(t-.5)**2,.796-.05*(t-.5)**2), .021, 12);
+  brass.finish(); trim.finish(); glass.finish();
+  return frame;
+}

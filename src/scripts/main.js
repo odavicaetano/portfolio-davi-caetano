@@ -1,7 +1,7 @@
 import { projects, categories, statusLabel } from '../data/projects.js?v=qr-arcade-suno-20261216';
 import media from '../data/media.js?v=partitura-20261216';
 import { openLightbox } from './lightbox.js';
-import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=gazeta-20261217';
+import { eggButton, bindEasterEggs, stopEasterEggs, bindPianoGallery } from './easter-eggs.js?v=extra-20261217b';
 
 import { initReurbSkyline } from './reurb-skyline.js?v=casas-20261216';
 
@@ -246,7 +246,7 @@ function teachingGroup(title, items) {
 
 // Vinheta tipográfica da edição especial. O casco e as chaminés usam a tinta do tema.
 const pressMasthead = `<div class="press-masthead" aria-hidden="true">
-  <div class="press-name">Davi Caetano</div>
+  <div class="press-name">Extra! Extra!</div>
   <div class="press-edition">
     <span>Edição especial</span>
     <svg viewBox="0 0 240 62" fill="currentColor" stroke="none" focusable="false">
@@ -771,7 +771,7 @@ const afterLoad = fn => {
   else { addEventListener('load', go, { once: true }); setTimeout(run, 6000); }
 };
 if (webglOk()) {
-  afterLoad(() => whenVisible(hero3D, () => import('./viewer-glasses.js?v=reurb-20261216c').then(mod => mod.init(hero3D)).catch(showFallback), '0px'));
+  afterLoad(() => whenVisible(hero3D, () => import('./viewer-glasses.js?v=extra-20261217b').then(mod => mod.init(hero3D)).catch(showFallback), '0px'));
   whenVisible(statue, () => import('./viewer-statue.js?v=retorno-20261217').then(mod => mod.init(statue)).catch(() => {
     $('#statueLoaderText').textContent = 'Não foi possível carregar o modelo 3D neste navegador.';
   }));
