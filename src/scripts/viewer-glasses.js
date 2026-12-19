@@ -25,8 +25,9 @@ export async function init(container) {
   });
   const { size } = normalize(model, 2);
   const rig = new Group();   // gira o objeto
+  const swap = new Group();  // giro e escala da troca de armação
   const hop = new Group();   // animação do aceno
-  rig.add(model); hop.add(rig); scene.add(hop);
+  rig.add(model); swap.add(rig); hop.add(swap); scene.add(hop);
   // As duas armações compartilham a órbita e a luz. No fim da dissolução
   // só uma continua visível e os materiais recuperam seus valores originais.
   function dissolve(object) {
@@ -51,9 +52,13 @@ export async function init(container) {
   // quadros exibidos, sem saltar pelo tempo que o visitante passou no case.
   const newspaper = () => document.documentElement.classList.contains('titanic-theme');
   let antique, progress = Number(newspaper()), previousMix = -1;
+  // Troca em giro, sem as duas armações sobrepostas: a atual dá meia volta encolhendo,
+  // some no ponto mais estreito e a outra cresce completando o giro. Assim não aparece
+  // o "fantasma" da armação anterior por trás da nova.
+  const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
   function updateStyle(dt) {
     const target = Number(newspaper());
-    const step = dt / 1.35;
+    const step = dt / 1.1;
     progress = reduced ? target : progress + Math.max(-step, Math.min(step, target - progress));
     const mix = progress * progress * (3 - 2 * progress);
     if (mix === previousMix) return;
@@ -62,8 +67,13 @@ export async function init(container) {
       rig.add(round);
       antique = dissolve(round);
     }
-    modern(1 - mix);
-    antique?.(mix);
+    modern(1 - smooth(.4, .5, mix));
+    antique?.(smooth(.5, .6, mix));
+    const pinch = Math.sin(Math.PI * mix);
+    swap.scale.setScalar(1 - .82 * pinch * pinch);
+    swap.rotation.y = mix * Math.PI * 2;
+    swap.position.y = .12 * pinch;
+    shadow.material.opacity = 1 - .7 * pinch;
     // A cor acompanha a armação, inclusive ao inverter a troca a meio caminho.
     renderer.domElement.style.filter = mix ? `grayscale(${mix}) sepia(${mix * .46}) brightness(${1 - .16 * mix})` : '';
     previousMix = mix;

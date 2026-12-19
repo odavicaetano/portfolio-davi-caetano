@@ -40,7 +40,11 @@ for (const f of ['index.html', 'src/data/projects.js', '404.html']) {
 }
 // 6. Links externos.
 const ext = new Set([...html.matchAll(/href="(https:[^"]+)"/g)].map(m => m[1]));
-projects.forEach(p => p.links.forEach(l => ext.add(l.href)));
+projects.forEach(p => p.links.forEach(l => {
+  // Links internos (apresentações hospedadas no próprio site) são conferidos no disco.
+  if (/^https?:/.test(l.href)) ext.add(l.href);
+  else if (!existsSync(l.href.replace(/\/$/, '/index.html'))) problems.push(`Link interno sem destino: ${l.href} (${p.id})`);
+}));
 const linkReport = [];
 if (!offline) {
   await Promise.all([...ext].map(async url => {

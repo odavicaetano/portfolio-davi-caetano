@@ -112,37 +112,68 @@ function setTheme(next, btn) {
 const toggleMinasPalette = btn => {
   if (themeBusy) return;
   const on = !minasActive();
-  playCuica(on);
+  playBrush(on);
   setTheme(on ? 'minas' : '', btn);
 };
 
-// Cuíca curta: a pressão na pele muda o tom durante a fricção da haste.
-// Um único buffer por sentido, sem rede nem processamento durante a pintura.
-const strokes = new Map();
-function playCuica(on) {
+// Som do pincel: uma pincelada (sopro de cerdas filtrado que atravessa o estéreo, no sentido
+// das tintas) e um arpejo curto de marimba, subindo ao pintar e descendo ao restaurar.
+// Tudo sintetizado na hora, sem arquivo de áudio; cerca de 1 s, abaixo do volume do restante do site.
+function playBrush(on) {
   const ctx = audio();
   if (!ctx) return;
-  if (!strokes.has(on)) {
-    const rate = ctx.sampleRate;
-    const buffer = ctx.createBuffer(1, Math.ceil(.29 * rate), rate);
-    const samples = buffer.getChannelData(0), noise = white.getChannelData(0);
-    let phase = 0, rub = 0;
-    for (let i = 0; i < samples.length; i++) {
-      const t = i / rate, u = t / .29;
-      rub += .16 * (noise[i] - rub);
-      const bend = 1 / (1 + Math.exp(-16 * (u - .39)));
-      const hz = (on ? 244 + 303 * bend : 508 - 271 * bend) + 48 * Math.exp(-65*t) - 78*u*u;
-      phase += TAU * hz * (1 + .022 * Math.sin(TAU * 29*t) + .045 * rub) / rate;
-      const envelope = (1 - Math.exp(-230*t)) * Math.pow(1-u, .64) * Math.min(1,(1-u)*5);
-      const friction = Math.sin(phase + .22 * Math.sin(2*phase) + .09*rub);
-      samples[i] = .16 * envelope * (friction + .36*Math.sin(2*phase) + .16*Math.sin(3*phase) + .14*rub);
+  const t0 = ctx.currentTime + .02;
+  const out = ctx.createGain();
+  out.gain.value = .55;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -18; comp.ratio.value = 4;
+  out.connect(comp).connect(ctx.destination);
+  const pan = (node, from, to, dur) => {
+    if (!ctx.createStereoPanner) return node;
+    const p = ctx.createStereoPanner();
+    p.pan.setValueAtTime(from, t0); p.pan.linearRampToValueAtTime(to, t0 + dur);
+    node.connect(p); return p;
+  };
+
+  // Pincelada: ruído em passa-faixa varrendo as frequências, com leve tremor das cerdas.
+  const noise = ctx.createBufferSource();
+  noise.buffer = white; noise.playbackRate.value = .9;
+  const band = ctx.createBiquadFilter();
+  band.type = 'bandpass'; band.Q.value = 1.4;
+  const [lo, hi] = on ? [700, 4200] : [4200, 700];
+  band.frequency.setValueAtTime(lo, t0);
+  band.frequency.exponentialRampToValueAtTime(hi, t0 + .42);
+  const sweep = ctx.createGain();
+  sweep.gain.setValueAtTime(0, t0);
+  sweep.gain.linearRampToValueAtTime(.32, t0 + .06);
+  sweep.gain.setTargetAtTime(0, t0 + .22, .09);
+  const bristle = ctx.createOscillator(), depth = ctx.createGain();
+  bristle.frequency.value = 23; depth.gain.value = .06;
+  bristle.connect(depth).connect(sweep.gain);
+  noise.connect(band).connect(sweep);
+  pan(sweep, on ? -.6 : .6, on ? .6 : -.6, .45).connect(out);
+  noise.start(t0, Math.random()); noise.stop(t0 + .7);
+  bristle.start(t0); bristle.stop(t0 + .7);
+
+  // Marimba: fundamental mais o parcial de 4× (afinação de lâmina), com ataque de baqueta.
+  const notes = [587.33, 739.99, 880, 1174.66]; // ré maior pentatônica: ré, fá#, lá, ré
+  (on ? notes : notes.slice().reverse()).forEach((hz, i) => {
+    const t = t0 + .12 + i * .085, len = .9 - i * .08;
+    const v = ctx.createGain();
+    v.gain.setValueAtTime(0, t);
+    v.gain.linearRampToValueAtTime(.2 - i * .02, t + .006);
+    v.gain.exponentialRampToValueAtTime(.0008, t + len);
+    for (const [ratio, level, decay] of [[1, 1, len], [4, .22, .12], [10, .05, .04]]) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = hz * ratio;
+      g.gain.setValueAtTime(level, t);
+      g.gain.exponentialRampToValueAtTime(.0008, t + decay);
+      o.connect(g).connect(v);
+      o.start(t); o.stop(t + len + .05);
     }
-    strokes.set(on, buffer);
-  }
-  const source = ctx.createBufferSource();
-  source.buffer = strokes.get(on);
-  source.connect(ctx.destination);
-  source.start();
+    const side = (i / (notes.length - 1)) * 1.1 - .55;
+    pan(v, on ? side : -side, on ? side : -side, .01).connect(out);
+  });
 }
 // Campainha enviada para o REURB: toca diretamente no gesto do visitante.
 let reurbDoorbell;
