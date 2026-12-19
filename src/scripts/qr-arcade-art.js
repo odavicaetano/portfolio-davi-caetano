@@ -122,51 +122,136 @@ export const enemySpecs=[
   {name:'Glitch Eye',size:28,hp:3,points:50,speed:29,rate:1.55,spread:3},
   {name:'Core Guardian',size:60,hp:18,points:250,speed:16,rate:2.5,spread:3}
 ];
-// Low-resolution, two-tone QR motifs are drawn in reserved areas. Every
-// silhouette has its own readable geometry; no decorative layer overlaps a finder.
+// Inimigos em pixel art espelhada: cada linha traz a metade esquerda e a direita é refletida.
+// O verde da arena continua na carcaça; cada espécie ganha uma cor própria de "olho" ou núcleo
+// (âmbar, ciano, violeta, magenta, vermelho), para não se confundir com a nave do jogador.
+const INK={...Object.fromEntries(P.map((c,i)=>[String(i),c])),
+  a:'#ff4fa3',b:'#ffc23d',c:'#5fe8ff',d:'#ff5a5a',e:'#b16aff',f:'#ffffff',g:'#7a1d4a',h:'#4a2390',i:'#a3561a',j:'#1f6f8f'};
+function mirrored(rows){
+  const half=rows[0].length,w=half*2,c=make(w,Math.max(w,rows.length)),g=c.getContext('2d');
+  const top=Math.floor((c.height-rows.length)/2);
+  rows.forEach((row,y)=>[...row].forEach((v,x)=>{
+    if(v==='.')return;
+    g.fillStyle=INK[v];g.fillRect(x,y+top,1,1);g.fillRect(w-1-x,y+top,1,1);
+  }));
+  return c;
+}
+const ENEMY_ROWS=[
+  // QR Drone: disco com cúpula, luzes no aro e um scanner vermelho por baixo.
+  ['........','......00','.....036','....0367','....0356','..000345','.0333333','034b4434',
+   '03444444','.0033333','...00222','....022d','.....00d','......00','........','........'],
+  null, // Bit Spinner: gerado por coordenadas polares (gira em jogo).
+  // Scanner Fighter: ponta de flecha voltada para baixo, motor âmbar e visor ciano no bico.
+  ['.......0','00....0b','040...03','0440..03','03440.03','.0344034','..034434','..033344',
+   '...03344','...00334','....0334','....0034','.....03c','.....0cc','......0c','.......0'],
+  // Data Bomber: casco largo, reator violeta e cápsulas laterais.
+  ['........','...00000','..033333','.0344444','03445555','03440hee','0344heef','0344hhee',
+   '03440hhh','03344444','0e033333','0e0.0222','.0..0022','....00e0','.....0e.','........'],
+  // Glitch Eye: losango blindado com uma íris magenta e reflexo branco.
+  ['.......0','......03','.....034','....0344','...03477','..034777','.03477aa','0347aa00',
+   '0347aa0f','.03477aa','..034777','...03477','....0344','.....034','......03','.......0'],
+  // Core Guardian: cruzador com canhões duplos e núcleo âmbar.
+  ['.00.......','0330....00','0440...034','0440..0344','03400.0344','.033003445','..03334455',
+   '.003444555','0334450000','034450iibb','03445ibbbf','03445ibbbb','034450iibb','0334450000',
+   '.003444555','..03344455','...0033444','....002333','......0dd2','.......000'],
+];
+function spinnerSprite(){
+  const S=16,c=make(S,S),g=c.getContext('2d'),grid=[];
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+    const dx=x-7.5,dy=y-7.5,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
+    let v=null;
+    if(r<2.4)v=r<1.2?'f':'e';
+    else if(r<3.3)v='h';
+    else if(r>4.3&&r<5.7)v=r<5?'5':'4';
+    else if(r>=5.7&&r<7.9&&((a+r*.2+8*Math.PI)%(Math.PI/2))<.5)v=r<6.8?'6':'3';
+    else if(r>=3.3&&r<=4.3&&((a+Math.PI*2)%(Math.PI/2))<.35)v='3';
+    grid.push(v);
+  }
+  // Contorno escuro em volta de todo pixel colorido.
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+    let v=grid[y*S+x];
+    if(!v&&[[1,0],[-1,0],[0,1],[0,-1]].some(([ox,oy])=>grid[(y+oy)*S+x+ox]&&x+ox>=0&&x+ox<S&&y+oy>=0&&y+oy<S))v='0';
+    if(v){g.fillStyle=INK[v];g.fillRect(x,y,1,1);}
+  }
+  return c;
+}
 export function enemySprites(){
-  const widths=[13,13,14,16,14,19];
-  return widths.map((w,k)=>{
-    const c=make(w,w),g=c.getContext('2d');
-    const r=(x,y,width,height,color)=>{g.fillStyle=P[color];g.fillRect(x,y,width,height)};
-    const sym=(x,y,width,height,color)=>{r(x,y,width,height,color);r(w-x-width,y,width,height,color)};
-    const finder=(x,y,size=5,ink=7)=>{
-      r(x,y,size,size,ink);r(x+1,y+1,size-2,size-2,1);
-      r(x+2,y+2,size-4,size-4,ink);
-    };
-    const bits=(points,ink=6)=>points.forEach(([x,y])=>r(x,y,1,1,ink));
-    if(k===0){
-      // Square QR drone, three classic corner targets and a data field.
-      r(1,0,11,13,3);r(0,1,13,11,3);r(1,1,11,11,1);
-      finder(1,1);finder(7,1);finder(1,7);r(5,0,3,1,7);r(4,12,5,1,4);r(6,12,1,1,7);
-      bits([[7,7],[8,7],[10,7],[11,8],[7,9],[9,9],[10,9],[8,11],[10,11],[11,11]],5);
-      r(0,4,1,5,5);r(12,4,1,5,5);
-    }else if(k===1){
-      // Pinwheel with isolated central finder and four offset pixel arms.
-      r(4,1,5,11,3);r(1,4,11,5,3);r(3,3,7,7,1);
-      r(5,0,3,3,6);r(10,5,3,3,6);r(5,10,3,3,6);r(0,5,3,3,6);
-      r(8,2,3,2,4);r(9,8,2,3,4);r(2,9,3,2,4);r(2,2,2,3,4);
-      finder(4,4,5);bits([[4,2],[10,4],[8,10],[2,8]],7);
-    }else if(k===2){
-      // Arrowhead fighter, mirrored QR wings, one bright lower engine.
-      r(5,0,4,13,2);r(4,2,6,11,3);r(3,4,8,7,1);
-      sym(0,3,3,8,3);sym(1,4,5,6,1);
-      finder(1,4,5,6);finder(8,4,5,6);
-      r(6,1,2,3,7);r(6,5,2,5,5);r(5,11,4,2,4);r(6,12,2,2,7);sym(0,1,2,3,4);sym(0,10,2,3,6);
-    }else if(k===3){
-      // Heavy spacecraft with swept wings and QR reactor.
-      r(6,0,4,15,3);r(4,3,8,10,2);sym(2,5,3,7,3);sym(0,9,3,5,4);sym(1,11,2,4,6);r(5,4,6,8,1);finder(5,5,5,7);r(7,1,2,3,6);r(6,13,4,2,5);r(7,15,2,1,7);
-    }else if(k===4){
-      // Diamond-shaped Glitch Eye, a single extra-large scanning target.
-      r(5,0,4,14,3);r(3,2,8,10,3);r(1,4,12,6,3);r(0,6,14,2,4);
-      r(4,3,6,8,1);r(2,5,10,4,1);
-      finder(4,4,7,7);
-      sym(0,2,2,2,5);sym(1,3,2,2,4);sym(0,10,2,2,5);sym(1,9,2,2,4);sym(0,6,2,2,6);
-      bits([[6,1],[7,2],[2,5],[1,7],[11,6],[12,8],[6,12],[7,13]],5);
-    }else{
-      // Broad star cruiser, tapered nose, separate wing engines.
-      r(8,0,3,18,4);r(6,2,7,14,3);r(4,5,11,10,2);sym(2,7,3,9,3);sym(0,11,3,6,4);sym(1,15,2,3,7);r(7,3,5,12,1);finder(7,4,5,7);finder(3,9,5,6);finder(11,9,5,6);r(8,15,3,3,5);r(9,18,1,1,7);
-    }
+  return ENEMY_ROWS.map(rows=>rows?mirrored(rows):spinnerSprite());
+}
+// Silhueta branca de cada sprite: o inimigo pisca em branco por um instante ao levar dano.
+export function flashSprites(list){
+  return list.map(src=>{
+    const c=make(src.width,src.height),g=c.getContext('2d');
+    g.drawImage(src,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#ffffff';g.fillRect(0,0,c.width,c.height);
     return c;
   });
+}
+
+// Troféu em 3D renderizado em pixel art: um sólido de revolução com estrias, alças e uma estrela
+// gravada. Cada quadro é uma volta parcial; o brilho fica fixo em relação à luz, as estrias,
+// a estrela e as alças giram, e é isso que dá a sensação de volume.
+export function trophyFrames(count=32,S=40){
+  const gold=['#3b1d04','#6b3a0b','#9a5a14','#c98424','#e9aa36','#ffce57','#ffe58f','#fff7d6'];
+  const L=[-.55,-.45,.7],Ln=Math.hypot(...L),light=L.map(v=>v/Ln);
+  const cx=S/2;
+  const R=y=>{ // raio da taça em cada linha (pixels)
+    if(y<5||y>34)return 0;
+    if(y<=6)return 12.2;                       // borda
+    if(y<=20){const t=(y-6)/14;return 11.6*Math.sqrt(Math.max(0,1-t*t*t));} // bojo
+    if(y<=22)return 3.2;                       // colarinho
+    if(y<=27)return 2.1;                       // haste
+    if(y<=29)return 5.2;                       // anel
+    if(y<=31)return 7.4;                       // base
+    return 9.2;                                // pedestal
+  };
+  const frames=[];
+  for(let f=0;f<count;f++){
+    const th=f/count*Math.PI*2;
+    const c=make(S,S),g=c.getContext('2d'),zbuf=new Float32Array(S*S).fill(-1e9),col=new Array(S*S).fill(null);
+    const put=(x,y,z,color)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=S||y>=S)return;const i=y*S+x;if(z>zbuf[i]){zbuf[i]=z;col[i]=color;}};
+    for(let y=0;y<S;y++){
+      const r=R(y);if(!r)continue;
+      for(let x=0;x<S;x++){
+        const dx=x+.5-cx;if(Math.abs(dx)>=r)continue;
+        const z=Math.sqrt(r*r-dx*dx),n=[dx/r,y<=6?-.35:y>28?-.2:.1,z/r],nl=Math.hypot(...n);
+        const d=Math.max(0,(n[0]*light[0]+n[1]*light[1]+n[2]*light[2])/nl);
+        const spec=Math.pow(Math.max(0,1-Math.abs(dx/r+.42)*3.2),3);
+        let s=.12+.68*d+.5*spec;
+        const azimuth=Math.atan2(z,dx)-th;
+        if(y>7&&y<20&&Math.cos(6*azimuth)>.86)s*=.62;          // estrias do bojo
+        if(y>=30&&y<=31&&Math.cos(10*azimuth)>.7)s*=.75;        // frisos da base
+        if(y===6||y===29||y===32)s*=.7;                        // vincos entre as peças
+        put(x,y,z,gold[Math.max(0,Math.min(7,Math.round(s*7)))]);
+      }
+    }
+    // Interior da boca (elipse escura vista de cima).
+    for(let x=-11;x<=11;x++){const h=Math.sqrt(Math.max(0,1-(x/11.5)**2))*1.6;for(let y=-h;y<=h;y+=.5)put(cx+x-.5,5.5+y,20,y<0?gold[1]:gold[0]);}
+    // Alças: dois laços que acompanham o giro, com profundidade.
+    for(const side of [0,Math.PI]){
+      const ph=th+side;
+      for(let s=0;s<=1;s+=.02){
+        const rr=11.2+5.2*Math.sin(Math.PI*s),yy=8.5+9*s,x=Math.cos(ph)*rr,z=Math.sin(ph)*rr;
+        const bodyZ=Math.abs(x)<R(Math.round(yy))?Math.sqrt(R(Math.round(yy))**2-x*x):-1e9;
+        if(z<0&&-z<bodyZ)continue;
+        const shade=z>0?(s<.5?6:5):3;
+        for(const [ox,oy] of [[0,0],[1,0],[0,1]])put(cx+x-.5+ox,yy+oy,z+.6,gold[shade]);
+      }
+    }
+    // Estrela gravada na frente da taça.
+    const sa=th+Math.PI/2,sz=Math.sin(sa);
+    if(sz>.15){
+      const sx=cx+Math.cos(sa)*10.6-.5,sy=12.5,k=sz;
+      for(const [ox,oy] of [[0,-2],[-1,-1],[0,-1],[1,-1],[-2,0],[-1,0],[0,0],[1,0],[2,0],[-1,1],[1,1],[-2,2],[2,2]])
+        put(sx+ox*k,sy+oy,30,oy<0?'#fff7d6':'#ffffff');
+    }
+    // Contorno escuro, como nos demais sprites.
+    const out=col.slice();
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+      if(col[y*S+x])continue;
+      if([[1,0],[-1,0],[0,1],[0,-1]].some(([ox,oy])=>{const X=x+ox,Y=y+oy;return X>=0&&Y>=0&&X<S&&Y<S&&col[Y*S+X];}))out[y*S+x]='#1b0d02';
+    }
+    out.forEach((v,i)=>{if(v){g.fillStyle=v;g.fillRect(i%S,Math.floor(i/S),1,1);}});
+    frames.push(c);
+  }
+  return frames;
 }

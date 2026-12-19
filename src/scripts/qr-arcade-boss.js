@@ -94,7 +94,8 @@ export function hitQRBoss(q,x0,y0,x1,y1){
     if(x>=0&&x<q.n&&y>=0&&y<q.n&&q.tiles[y*q.n+x]){cx=x;cy=y;break;}
   }
   if(cx<0)return [];
-  if(q.shield>0){q.lastImpact=q.age;return [{x:cx,y:cy,kind:0}];}
+  // Escudo ativo: o tiro é absorvido. O retorno marca o ponto, sem quebrar nem render prêmios.
+  if(q.shield>0){q.lastImpact=q.age;return [{x:cx,y:cy,kind:0,shielded:true}];}
   const removed=[];
   function breakTile(x,y){
     if(x<0||x>=q.n||y<0||y>=q.n)return;
