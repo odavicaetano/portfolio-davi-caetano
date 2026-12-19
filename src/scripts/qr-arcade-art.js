@@ -122,61 +122,68 @@ export const enemySpecs=[
   {name:'Glitch Eye',size:28,hp:3,points:50,speed:29,rate:1.55,spread:3},
   {name:'Core Guardian',size:60,hp:18,points:250,speed:16,rate:2.5,spread:3}
 ];
-// Inimigos em pixel art espelhada: cada linha traz a metade esquerda e a direita é refletida.
-// O verde da arena continua na carcaça; cada espécie ganha uma cor própria de "olho" ou núcleo
-// (âmbar, ciano, violeta, magenta, vermelho), para não se confundir com a nave do jogador.
-const INK={...Object.fromEntries(P.map((c,i)=>[String(i),c])),
-  a:'#ff4fa3',b:'#ffc23d',c:'#5fe8ff',d:'#ff5a5a',e:'#b16aff',f:'#ffffff',g:'#7a1d4a',h:'#4a2390',i:'#a3561a',j:'#1f6f8f'};
-function mirrored(rows){
-  const half=rows[0].length,w=half*2,c=make(w,Math.max(w,rows.length)),g=c.getContext('2d');
-  const top=Math.floor((c.height-rows.length)/2);
-  rows.forEach((row,y)=>[...row].forEach((v,x)=>{
-    if(v==='.')return;
-    g.fillStyle=INK[v];g.fillRect(x,y+top,1,1);g.fillRect(w-1-x,y+top,1,1);
-  }));
-  return c;
-}
-const ENEMY_ROWS=[
-  // QR Drone: disco com cúpula, luzes no aro e um scanner vermelho por baixo.
-  ['........','......00','.....036','....0367','....0356','..000345','.0333333','034b4434',
-   '03444444','.0033333','...00222','....022d','.....00d','......00','........','........'],
-  null, // Bit Spinner: gerado por coordenadas polares (gira em jogo).
-  // Scanner Fighter: ponta de flecha voltada para baixo, motor âmbar e visor ciano no bico.
-  ['.......0','00....0b','040...03','0440..03','03440.03','.0344034','..034434','..033344',
-   '...03344','...00334','....0334','....0034','.....03c','.....0cc','......0c','.......0'],
-  // Data Bomber: casco largo, reator violeta e cápsulas laterais.
-  ['........','...00000','..033333','.0344444','03445555','03440hee','0344heef','0344hhee',
-   '03440hhh','03344444','0e033333','0e0.0222','.0..0022','....00e0','.....0e.','........'],
-  // Glitch Eye: losango blindado com uma íris magenta e reflexo branco.
-  ['.......0','......03','.....034','....0344','...03477','..034777','.03477aa','0347aa00',
-   '0347aa0f','.03477aa','..034777','...03477','....0344','.....034','......03','.......0'],
-  // Core Guardian: cruzador com canhões duplos e núcleo âmbar.
-  ['.00.......','0330....00','0440...034','0440..0344','03400.0344','.033003445','..03334455',
-   '.003444555','0334450000','034450iibb','03445ibbbf','03445ibbbb','034450iibb','0334450000',
-   '.003444555','..03344455','...0033444','....002333','......0dd2','.......000'],
-];
-function spinnerSprite(){
-  const S=16,c=make(S,S),g=c.getContext('2d'),grid=[];
-  for(let y=0;y<S;y++)for(let x=0;x<S;x++){
-    const dx=x-7.5,dy=y-7.5,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
-    let v=null;
-    if(r<2.4)v=r<1.2?'f':'e';
-    else if(r<3.3)v='h';
-    else if(r>4.3&&r<5.7)v=r<5?'5':'4';
-    else if(r>=5.7&&r<7.9&&((a+r*.2+8*Math.PI)%(Math.PI/2))<.5)v=r<6.8?'6':'3';
-    else if(r>=3.3&&r<=4.3&&((a+Math.PI*2)%(Math.PI/2))<.35)v='3';
-    grid.push(v);
+// Inimigos: fragmentos de QR Code. Cada espécie é um pedaço "rasgado" de um código, com módulos
+// claros e escuros, marcadores de canto (os quadrados grandes do QR) e, nos maiores, padrões de
+// sincronismo e de alinhamento. A cor própria de cada espécie aparece só no miolo dos marcadores.
+const QR_LIGHT='#e6fff1',QR_DARK='#052018',QR_EDGE='#021009';
+const bit=(x,y,k)=>((Math.imul(x+11,73856093)^Math.imul(y+7,19349663)^Math.imul(k+3,83492791))>>>7)%5<2;
+function qrPiece(S,k,inside,{finders=[],accent,timing=null,align=null}={}){
+  const c=make(S,S),g=c.getContext('2d'),grid=new Array(S*S).fill(null);
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++)if(inside(x,y))grid[y*S+x]=bit(x,y,k)?QR_DARK:QR_LIGHT;
+  const set=(x,y,v)=>{if(x>=0&&y>=0&&x<S&&y<S)grid[y*S+x]=v;};
+  if(timing){ // linha e coluna alternadas, como no QR real
+    const [tx,ty,len,vertical]=timing;
+    for(let i=0;i<len;i++)vertical?set(tx,ty+i,i%2?QR_LIGHT:QR_DARK):set(tx+i,ty,i%2?QR_LIGHT:QR_DARK);
   }
-  // Contorno escuro em volta de todo pixel colorido.
+  for(const [fx,fy,s] of finders){
+    for(let y=-1;y<=s;y++)for(let x=-1;x<=s;x++)if(grid[(fy+y)*S+fx+x]!==undefined&&inside(fx+x,fy+y))set(fx+x,fy+y,QR_LIGHT); // zona de respiro
+    for(let y=0;y<s;y++)for(let x=0;x<s;x++){
+      const ring=Math.min(x,y,s-1-x,s-1-y);
+      set(fx+x,fy+y,ring===0?QR_DARK:ring===1?QR_LIGHT:accent);
+    }
+  }
+  if(align){const [ax,ay]=align;for(let y=0;y<5;y++)for(let x=0;x<5;x++){const r=Math.max(Math.abs(x-2),Math.abs(y-2));set(ax+x,ay+y,r===2?QR_DARK:r===1?QR_LIGHT:accent);}}
+  // Contorno fino em volta do recorte, para o fragmento se destacar no fundo escuro.
   for(let y=0;y<S;y++)for(let x=0;x<S;x++){
     let v=grid[y*S+x];
-    if(!v&&[[1,0],[-1,0],[0,1],[0,-1]].some(([ox,oy])=>grid[(y+oy)*S+x+ox]&&x+ox>=0&&x+ox<S&&y+oy>=0&&y+oy<S))v='0';
-    if(v){g.fillStyle=INK[v];g.fillRect(x,y,1,1);}
+    if(!v&&[[1,0],[-1,0],[0,1],[0,-1]].some(([ox,oy])=>{const X=x+ox,Y=y+oy;return X>=0&&Y>=0&&X<S&&Y<S&&grid[Y*S+X]&&grid[Y*S+X]!==QR_EDGE;}))v=QR_EDGE;
+    if(v){g.fillStyle=v;g.fillRect(x,y,1,1);}
   }
   return c;
 }
+// Borda rasgada: alguns módulos da beira somem, sempre do mesmo jeito para cada espécie.
+const torn=(x,y,k,depth)=>((Math.imul(x*31+y*17+k*7,2654435761)>>>24)%depth)===0;
 export function enemySprites(){
-  return ENEMY_ROWS.map(rows=>rows?mirrored(rows):spinnerSprite());
+  return [
+    // QR Drone: um pedaço quadrado com os três marcadores e uma "asa" de módulos de cada lado.
+    qrPiece(15,0,(x,y)=>{
+      const body=x>=2&&x<=12&&y>=2&&y<=12,wing=y>=6&&y<=9&&(x<2||x>12);
+      return (body&&!(x>=10&&y>=10&&torn(x,y,0,2)))||wing;
+    },{finders:[[2,2,5],[8,2,5],[2,8,5]],accent:'#ffc23d'}),
+    // Bit Spinner: uma cruz de QR com o marcador no centro; gira em jogo.
+    qrPiece(15,1,(x,y)=>{
+      const arm=Math.abs(x-7)<=2||Math.abs(y-7)<=2,r=Math.max(Math.abs(x-7),Math.abs(y-7));
+      return arm&&r<=7&&!(r===7&&torn(x,y,1,2));
+    },{finders:[[5,5,5]],accent:'#b16aff'}),
+    // Scanner Fighter: ponta de flecha de QR voltada para baixo, marcadores nas asas.
+    qrPiece(16,2,(x,y)=>{
+      const half=y<5?8:8-(y-5)*.78,cx=Math.abs(x-7.5);
+      return cx<half&&!(y<2&&cx<2)&&!(y>12&&torn(x,y,2,3));
+    },{finders:[[1,1,5],[10,1,5]],accent:'#5fe8ff',timing:[6,6,4,false]}),
+    // Data Bomber: faixa larga rasgada, com padrão de sincronismo e um marcador central.
+    qrPiece(18,3,(x,y)=>{
+      if(y<4||y>14)return false;
+      if((y===4||y===14)&&torn(x,y,3,2))return false;
+      return true;
+    },{finders:[[6,6,5]],accent:'#b16aff',timing:[0,5,18,false],align:null}),
+    // Glitch Eye: losango de QR com um marcador grande como olho (íris magenta).
+    qrPiece(15,4,(x,y)=>Math.abs(x-7)+Math.abs(y-7)<=7&&!(Math.abs(x-7)+Math.abs(y-7)===7&&torn(x,y,4,2)),
+      {finders:[[4,4,7]],accent:'#ff4fa3'}),
+    // Core Guardian: um bloco de QR quase inteiro, com três marcadores, sincronismo,
+    // alinhamento e o canto inferior direito arrancado.
+    qrPiece(21,5,(x,y)=>!(x+y>=34&&torn(x,y,5,2))&&!(x+y>=37),
+      {finders:[[0,0,7],[14,0,7],[0,14,7]],accent:'#ffc23d',timing:[8,6,5,false],align:[12,12]}),
+  ];
 }
 // Silhueta branca de cada sprite: o inimigo pisca em branco por um instante ao levar dano.
 export function flashSprites(list){

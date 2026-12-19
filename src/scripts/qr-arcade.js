@@ -1,5 +1,5 @@
 // QR Studio: Pixel Invasion. Independent, temporary arcade layer.
-import {playerSprite, enemySprites, flashSprites, trophyFrames, enemySpecs, heartIcon, pauseIcon, playIcon, speakerIcon, powerSpecs, dropSprites} from './qr-arcade-art.js?v=redesenho-20261219';
+import {playerSprite, enemySprites, flashSprites, trophyFrames, enemySpecs, heartIcon, pauseIcon, playIcon, speakerIcon, powerSpecs, dropSprites} from './qr-arcade-art.js?v=fragmentos-20261219';
 import {createQRBoss,layoutQRBoss,advanceQRBoss,hitQRBoss,qrBossPorts,qrBossColor,QR_BOSS_DARK,drawBossRim,drawBossJet} from './qr-arcade-boss.js?v=redesenho-20261219';
 import {fieldSize,contact,wavePlan,entry,advanceEntry} from './qr-arcade-flight.js?v=voo-20261217';
 let active=null;
