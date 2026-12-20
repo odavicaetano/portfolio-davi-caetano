@@ -2013,3 +2013,16 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
 /* Troca de identidade no celular (easter-eggs.js, veilTheme): véu na cor nova e troca sem transições por baixo. */
 .theme-veil { position: fixed; inset: 0; z-index: 100; pointer-events: none; opacity: 0; }
 :root.theme-instant, :root.theme-instant *, :root.theme-instant *::before, :root.theme-instant *::after { transition: none !important; }
+
+/* Troca de identidade no computador (easter-eggs.js, animateTheme): o fundo atrás do case fica
+   opaco e a página escondida sai do cálculo de estilo enquanto as cores mudam. */
+.case-dialog::backdrop { transition: background-color .35s ease; }
+:root.theme-dim .case-dialog::backdrop { background-color: var(--paint-scrim); }
+:root.theme-behind-off .case-dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root.theme-behind-off body > :not(dialog, script, .paint-stage, .ant-stage) { content-visibility: hidden; }
+/* Jornal do Titanic: fotos, vídeos e ícones entram e saem do sépia junto com as cores, sem pipocar. */
+@media (prefers-reduced-motion: no-preference) {
+  :root.press-changing :is(img,video,iframe,canvas,.pal-ring>li,.score-note,.ant-stage,.paint-stage):not(:where(.qr-arcade *, #hero3DContainer canvas)) {
+    transition: filter 1.5s cubic-bezier(.45,.05,.25,1) .25s;
+  }
+}

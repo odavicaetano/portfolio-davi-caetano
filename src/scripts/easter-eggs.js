@@ -5,7 +5,7 @@
 //               original, para fora da tela. Depois traz tudo de volta.
 //   'apito'     RMS Titanic: o timão gira e toca a gravação do apito usada no museu virtual.
 // Nada aqui altera o conteúdo: só transformações temporárias, desfeitas no fim.
-import { startQRArcade, stopQRArcade, prepareQRArcade } from './qr-arcade.js?v=explosao-20261220';
+import { startQRArcade, stopQRArcade, prepareQRArcade } from './qr-arcade.js?v=mix-20261220';
 import { shipIcon } from './qr-arcade-art.js?v=originais-20261219';
 import { drawAnt } from './ant-art.js';
 import portraitMidi from '../data/portrait-midi.js';
@@ -46,7 +46,8 @@ function loadPressFonts() {
       link.onload = link.onerror = resolve;
       document.head.append(link);
     }).then(() => Promise.all(['900 42px "Playfair Display"', '700 24px "Playfair Display"',
-      '36px UnifrakturMaguntia'].map(font => document.fonts.load(font)))).catch(() => {});
+      '36px UnifrakturMaguntia'].map(font => document.fonts.load(font))))
+      .then(() => warmFonts(['900 42px \"Playfair Display\"', '700 24px \"Playfair Display\"', '36px UnifrakturMaguntia'])).catch(() => {});
   }
   return pressFonts;
 }
@@ -109,7 +110,7 @@ function setTheme(next, btn) {
   const meta = () => { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = THEME_COLOR[next]; };
   if (lite) { veilTheme(next, btn, apply, meta, fonts, paint ? 650 : prev === 'reurb' || next === 'reurb' ? 900 : 350).finally(finishTheme); return; }
   if (morph) animateTheme(btn, apply, fonts, !press).then(meta).finally(() => {
-    root.classList.remove('press-changing', 'press-return');
+    root.classList.remove('press-changing', 'press-return', 'theme-dim', 'theme-behind-off');
     finishTheme();
   });
   else { setTimeout(apply, delay); setTimeout(meta, quiet ? 0 : dur * .6); }
@@ -145,39 +146,70 @@ async function veilTheme(next, btn, apply, meta, fonts, wait = 0) {
 const toggleMinasPalette = btn => {
   if (themeBusy) return;
   const on = !minasActive();
-  playCuica(on);
+  playBrush(on);
   setTheme(on ? 'minas' : '', btn);
 };
 
-// Cuíca de Minas em Fragmentos: dois sons gerados na ElevenLabs (assets/audio/minas-cuica-*.mp3),
-// um "cuíc" que sobe ao pintar e um gemido que desce ao restaurar. Os arquivos são baixados quando
-// o case abre; ao tocar, o silêncio inicial é cortado e o volume dos dois é igualado.
-const CUICA = { true: 'minas-cuica-entrada.mp3', false: 'minas-cuica-saida.mp3' };
-const cuicaBytes = {}, cuicaReady = {};
-function prefetchCuica() {
-  for (const on of [true, false]) cuicaBytes[on] ||= fetch(new URL('../../assets/audio/' + CUICA[on], import.meta.url)).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
-}
-function cuicaBuffer(ctx, on) {
-  prefetchCuica();
-  return cuicaReady[on] ||= cuicaBytes[on].then(bytes => bytes && ctx.decodeAudioData(bytes.slice(0))).then(buffer => {
-    if (!buffer) return null;
-    const d = buffer.getChannelData(0); let peak = 0;
-    for (const v of d) peak = Math.max(peak, Math.abs(v));
-    let start = 0; while (start < d.length && Math.abs(d[start]) < peak * .12) start++;
-    return { buffer, offset: Math.max(0, start / buffer.sampleRate - .02), gain: peak ? .5 / peak : 1 };
-  }).catch(() => null);
-}
-function playCuica(on) {
+// Som do pincel: uma pincelada (sopro de cerdas filtrado que atravessa o estéreo, no sentido
+// das tintas) e um arpejo curto de marimba, subindo ao pintar e descendo ao restaurar.
+// Tudo sintetizado na hora, sem arquivo de áudio; cerca de 1 s, abaixo do volume do restante do site.
+function playBrush(on) {
   const ctx = audio();
   if (!ctx) return;
-  cuicaBuffer(ctx, on).then(sound => {
-    if (!sound) return;
-    const src = ctx.createBufferSource(), g = ctx.createGain();
-    src.buffer = sound.buffer; g.gain.value = sound.gain;
-    src.connect(g).connect(ctx.destination);
-    src.start(ctx.currentTime + .01, sound.offset);
+  const t0 = ctx.currentTime + .02;
+  const out = ctx.createGain();
+  out.gain.value = .55;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -18; comp.ratio.value = 4;
+  out.connect(comp).connect(ctx.destination);
+  const pan = (node, from, to, dur) => {
+    if (!ctx.createStereoPanner) return node;
+    const p = ctx.createStereoPanner();
+    p.pan.setValueAtTime(from, t0); p.pan.linearRampToValueAtTime(to, t0 + dur);
+    node.connect(p); return p;
+  };
+
+  // Pincelada: ruído em passa-faixa varrendo as frequências, com leve tremor das cerdas.
+  const noise = ctx.createBufferSource();
+  noise.buffer = white; noise.playbackRate.value = .9;
+  const band = ctx.createBiquadFilter();
+  band.type = 'bandpass'; band.Q.value = 1.4;
+  const [lo, hi] = on ? [700, 4200] : [4200, 700];
+  band.frequency.setValueAtTime(lo, t0);
+  band.frequency.exponentialRampToValueAtTime(hi, t0 + .42);
+  const sweep = ctx.createGain();
+  sweep.gain.setValueAtTime(0, t0);
+  sweep.gain.linearRampToValueAtTime(.32, t0 + .06);
+  sweep.gain.setTargetAtTime(0, t0 + .22, .09);
+  const bristle = ctx.createOscillator(), depth = ctx.createGain();
+  bristle.frequency.value = 23; depth.gain.value = .06;
+  bristle.connect(depth).connect(sweep.gain);
+  noise.connect(band).connect(sweep);
+  pan(sweep, on ? -.6 : .6, on ? .6 : -.6, .45).connect(out);
+  noise.start(t0, Math.random()); noise.stop(t0 + .7);
+  bristle.start(t0); bristle.stop(t0 + .7);
+
+  // Marimba: fundamental mais o parcial de 4× (afinação de lâmina), com ataque de baqueta.
+  const notes = [587.33, 739.99, 880, 1174.66]; // ré maior pentatônica: ré, fá#, lá, ré
+  (on ? notes : notes.slice().reverse()).forEach((hz, i) => {
+    const t = t0 + .12 + i * .085, len = .9 - i * .08;
+    const v = ctx.createGain();
+    v.gain.setValueAtTime(0, t);
+    v.gain.linearRampToValueAtTime(.2 - i * .02, t + .006);
+    v.gain.exponentialRampToValueAtTime(.0008, t + len);
+    for (const [ratio, level, decay] of [[1, 1, len], [4, .22, .12], [10, .05, .04]]) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = hz * ratio;
+      g.gain.setValueAtTime(level, t);
+      g.gain.exponentialRampToValueAtTime(.0008, t + decay);
+      o.connect(g).connect(v);
+      o.start(t); o.stop(t + len + .05);
+    }
+    const side = (i / (notes.length - 1)) * 1.1 - .55;
+    pan(v, on ? side : -side, on ? side : -side, .01).connect(out);
   });
-}// Campainha enviada para o REURB: toca diretamente no gesto do visitante.
+}
+// Campainha enviada para o REURB: toca diretamente no gesto do visitante.
 let reurbDoorbell;
 function ringReurbDoorbell() {
   try {
@@ -314,11 +346,22 @@ function houseConfetti(btn, cx, cy, colors) {
 /* ---------- REURB: fontes e formas do livreto ---------- */
 const REURB_FONTS = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,800;0,9..144,900;1,9..144,600&family=Montserrat:wght@400;500;600;700;800&display=optional';
 let reurbFonts;
-export function loadReurbFonts() {
+export // Desenha uma amostra invisível nas fontes de uma identidade logo que elas carregam. Sem isso, a
+// primeira troca de tema prepara as letras no meio da animação e engasga (~180 ms medidos).
+function warmFonts(fonts) {
+  const el = document.createElement('div');
+  el.setAttribute('aria-hidden', 'true');
+  el.style.cssText = 'position:fixed;left:-9999px;top:0;width:10px;height:10px;overflow:hidden;contain:strict;pointer-events:none';
+  el.innerHTML = fonts.map(f => `<span style='font:${f}'>Áéõçã REURB O futuro tem endereço 0123</span>`).join('');
+  document.body.append(el);
+  void el.offsetHeight;
+  setTimeout(() => el.remove(), 1500);
+}function loadReurbFonts() {
   if (!reurbFonts) {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = REURB_FONTS;
     reurbFonts = new Promise(res => { l.onload = res; l.onerror = res; document.head.append(l); })
       .then(() => Promise.all(['600 1em Fraunces','700 1em Fraunces','800 1em Fraunces','900 1em Fraunces','italic 600 1em Fraunces','400 1em Montserrat','500 1em Montserrat','600 1em Montserrat','700 1em Montserrat','800 1em Montserrat'].map(f => document.fonts.load(f))))
+      .then(() => warmFonts(['600 20px Fraunces','700 20px Fraunces','800 20px Fraunces','900 20px Fraunces','italic 600 20px Fraunces','400 16px Montserrat','500 16px Montserrat','600 16px Montserrat','700 16px Montserrat','800 16px Montserrat']))
       .catch(() => {});
   }
   return reurbFonts;
@@ -551,7 +594,12 @@ async function animateTheme(btn, apply, fonts, reurb) {
   // Preserve a leitura sem interferir se o visitante rolar durante a saída.
   const anchor = surface && readingAnchor(surface);
   const scrollStart = anchor?.shell.scrollTop;
+  // O fundo atrás do case escurece até ficar opaco enquanto o texto sai; então a página escondida
+  // sai do cálculo de estilo. Cada quadro da troca de cores cai de ~15 ms para ~3 ms, e a
+  // primeira troca de classe de ~180 ms para ~14 ms. No fim, a página volta já com as cores novas.
+  if (surface) root.classList.add('theme-dim');
   if (surface) await caseWave(surface, false, reurb);
+  if (surface) root.classList.add('theme-behind-off');
   const visible=reurbVisibility(surface);
   const all = [...(surface?.querySelectorAll('*') || [])].filter(el => !el.closest('svg, canvas, .paint-stage, .ant-stage, .house-confetti-stage, [hidden]'));
   const mobile=reurbMobile();
@@ -592,7 +640,9 @@ async function animateTheme(btn, apply, fonts, reurb) {
   }
 
   await new Promise(r => setTimeout(r, (SPREAD + .18) * 1000 + 1300));
-  root.classList.remove('rb-morph');
+  root.classList.remove('rb-morph', 'theme-behind-off');
+  await Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), new Promise(r => setTimeout(r, 120))]);
+  root.classList.remove('theme-dim');
   for (const [el] of headings) el.style.removeProperty('--md');
 }
 
@@ -679,7 +729,7 @@ const HOUSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stro
 export const eggButton = egg => (egg === 'reurb' && loadReurbFonts(), egg === 'reurb')
   ? `<button class="case-egg case-egg-house" type="button" data-egg="reurb" aria-pressed="${reurbActive()}" aria-label="${houseLabel(reurbActive())}" title="${houseLabel(reurbActive())}">${HOUSE_ICON}</button>`
   : egg === 'minas-palette'
-  ? (prefetchCuica(), `<button class="case-egg case-egg-brush" type="button" data-egg="minas-palette" aria-pressed="${minasActive()}" aria-label="${brushLabel(minasActive())}" title="${brushLabel(minasActive())}">${BRUSH_ICON}</button>`)
+  ? `<button class="case-egg case-egg-brush" type="button" data-egg="minas-palette" aria-pressed="${minasActive()}" aria-label="${brushLabel(minasActive())}" title="${brushLabel(minasActive())}">${BRUSH_ICON}</button>`
   : egg === 'formigas'
   ? `<button class="case-egg case-egg-ant" type="button" data-egg="formigas" aria-label="Chamar as formigas" title="Chamar as formigas">${ANT_ICON}</button>`
   : egg === 'qr-arcade'

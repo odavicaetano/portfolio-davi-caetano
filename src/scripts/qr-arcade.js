@@ -127,9 +127,9 @@ export function startQRArcade(button){
   let ac=null,master=null,sfx=null,noise=null,track=null,objectURL=null,muted=false,closed=false,closing=false;
   try{
     ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.55;master.connect(ac.destination);ac.resume().catch(()=>{});
-    // Efeitos num barramento próprio, comprimido, acima da música: explosões e itens se destacam
-    // sem estourar quando muitos sons coincidem.
-    sfx=ac.createGain();sfx.gain.value=1.7;const glue=ac.createDynamicsCompressor();glue.threshold.value=-20;glue.ratio.value=5;glue.attack.value=.003;glue.release.value=.18;sfx.connect(glue);glue.connect(master);
+    // A música conduz o jogo. Os efeitos passam por um barramento próprio, um pouco abaixo dela,
+    // com compressor só para não estourar quando muitos sons coincidem.
+    sfx=ac.createGain();sfx.gain.value=.9;const glue=ac.createDynamicsCompressor();glue.threshold.value=-20;glue.ratio.value=5;glue.attack.value=.003;glue.release.value=.18;sfx.connect(glue);glue.connect(master);
     noise=ac.createBuffer(1,Math.floor(ac.sampleRate*.65),ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   }catch{}
   const soundOn=()=>ac&&!closed&&!muted&&ac.state==='running';
@@ -188,7 +188,7 @@ export function startQRArcade(button){
   // (tanques, chefões e a nave do jogador) duram mais e ganham um segundo estouro.
   function boom(big=false){
     if(!soundOn())return;
-    try{const t=ac.currentTime,dur=big?.78:.4,steps=big?14:9,vol=big?.24:.14;
+    try{const t=ac.currentTime,dur=big?.78:.4,steps=big?14:9,vol=big?.12:.065;
     const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
     s.buffer=chipBuffer();
     s.playbackRate.setValueAtTime(big?1:1.35,t);
@@ -197,15 +197,15 @@ export function startQRArcade(button){
     for(let k=0;k<=steps;k++)g.gain.setValueAtTime(vol*Math.pow(1-k/steps,1.5)+.0001,t+k*dur/steps);
     s.connect(f);f.connect(g);g.connect(sfx||master);s.start(t,Math.random()*.1);s.stop(t+dur+.02);
     s.onended=()=>{s.disconnect();f.disconnect();g.disconnect()};
-    beep(big?130:200,big?32:55,big?.5:.24,big?.13:.07,'triangle');
+    beep(big?130:200,big?32:55,big?.5:.24,big?.065:.035,'triangle');
     if(big){
       const s2=ac.createBufferSource(),g2=ac.createGain();s2.buffer=chipBuffer();s2.playbackRate.value=.5;
-      g2.gain.setValueAtTime(.0001,t+.16);g2.gain.linearRampToValueAtTime(.1,t+.18);g2.gain.exponentialRampToValueAtTime(.0005,t+.6);
+      g2.gain.setValueAtTime(.0001,t+.16);g2.gain.linearRampToValueAtTime(.05,t+.18);g2.gain.exponentialRampToValueAtTime(.0005,t+.6);
       s2.connect(g2);g2.connect(sfx||master);s2.start(t+.16,.3);s2.stop(t+.62);s2.onended=()=>{s2.disconnect();g2.disconnect()};
     }}catch(error){console.warn('Arcade explosion audio',error)}
   }  function milestone(){[523,659,784,1047].forEach((f,i)=>beep(f,f,.13,.10,'triangle',i*.075))}
   let musicGain=null,musicSource=null,musicBuffer=null,musicStarted=0,trackDuration=180;
-  function startMusic(){if(!musicBuffer||closed||closing)return;try{musicSource?.stop()}catch{};musicSource=ac.createBufferSource();musicSource.buffer=musicBuffer;musicSource.loop=true;musicGain=ac.createGain();musicGain.gain.value=0;musicSource.connect(musicGain);musicGain.connect(master);musicStarted=ac.currentTime;musicSource.start();musicGain.gain.setTargetAtTime(.24,ac.currentTime,.35);}
+  function startMusic(){if(!musicBuffer||closed||closing)return;try{musicSource?.stop()}catch{};musicSource=ac.createBufferSource();musicSource.buffer=musicBuffer;musicSource.loop=true;musicGain=ac.createGain();musicGain.gain.value=0;musicSource.connect(musicGain);musicGain.connect(master);musicStarted=ac.currentTime;musicSource.start();musicGain.gain.setTargetAtTime(.30,ac.currentTime,.35);}
   function finishMusic(){
     if(!musicSource||!musicGain||!musicBuffer)return;
     // A batida final entra logo depois da transição. Se já chegamos lá, deixe tocar.
@@ -218,7 +218,7 @@ export function startQRArcade(button){
     const cross=.65;
     const finale=ac.createBufferSource(),g=ac.createGain();finale.buffer=musicBuffer;finale.connect(g);g.connect(master);
     const out=new Float32Array(96),incoming=new Float32Array(96),volume=oldGain.gain.value;
-    for(let i=0;i<96;i++){const angle=i/95*Math.PI/2;out[i]=volume*Math.cos(angle);incoming[i]=.24*Math.sin(angle);}
+    for(let i=0;i<96;i++){const angle=i/95*Math.PI/2;out[i]=volume*Math.cos(angle);incoming[i]=.30*Math.sin(angle);}
     oldGain.gain.cancelScheduledValues(now);oldGain.gain.setValueCurveAtTime(out,now,cross);
     g.gain.setValueCurveAtTime(incoming,now,cross);
     finale.start(now,Math.max(0,trackDuration-length));try{old.stop(now+cross+.05)}catch{}
