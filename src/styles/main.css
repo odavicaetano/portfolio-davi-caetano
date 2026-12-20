@@ -2009,3 +2009,7 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
     background:color-mix(in srgb,var(--paint-bg) 96%,transparent);
   }
 }
+
+/* Troca de identidade no celular (easter-eggs.js, veilTheme): véu na cor nova e troca sem transições por baixo. */
+.theme-veil { position: fixed; inset: 0; z-index: 100; pointer-events: none; opacity: 0; }
+:root.theme-instant, :root.theme-instant *, :root.theme-instant *::before, :root.theme-instant *::after { transition: none !important; }

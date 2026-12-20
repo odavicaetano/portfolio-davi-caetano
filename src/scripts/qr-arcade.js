@@ -170,25 +170,40 @@ export function startQRArcade(button){
     [523,659,784].forEach(f=>beep(f,f,.9,.05,'triangle',.5));
     beep(1047,1047,1,.06,'triangle',.5);hiss(600,6000,.9,.05,'bandpass',.45,.9);
   }
-  function boom(big=false){
-    if(!ac||closed||muted||ac.state!=='running'||!noise)return;
-    try{const t=ac.currentTime,dur=big?.48:.27;
-    // Explosão de arcade: estalo granulado, ruído descendente e impacto grave.
-    const s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();
-    s.buffer=noise;f.type='lowpass';f.Q.value=1.15;
-    f.frequency.setValueAtTime(big?3100:4100,t);
-    f.frequency.exponentialRampToValueAtTime(big?100:160,t+dur);
-    g.gain.setValueAtTime(.001,t);
-    g.gain.linearRampToValueAtTime(big?.19:.105,t+.007);
-    g.gain.exponentialRampToValueAtTime(big?.065:.035,t+.045);
-    g.gain.exponentialRampToValueAtTime(.0008,t+dur);
-    s.connect(f);f.connect(g);g.connect(sfx||master);s.start(t);s.stop(t+dur+.015);
-    beep(big?145:215,big?42:70,big?.29:.17,big?.085:.045,'triangle');
-    beep(big?560:740,95,.055,.025,'square');
-    beep(big?95:160,48,big?.34:.18,.045,'sine');
-    if(big)beep(210,55,.23,.035,'triangle',.09);s.onended=()=>{s.disconnect();f.disconnect();g.disconnect()};}catch(error){console.warn('Arcade explosion audio',error)}
+  // Ruído de console 8-bit: um registrador de deslocamento (LFSR de 15 bits) segura cada valor por
+  // alguns ciclos, como o canal de ruído dos chips antigos. Gerado uma vez por partida.
+  let chipNoise=null;
+  function chipBuffer(){
+    if(chipNoise||!ac)return chipNoise;
+    const sr=ac.sampleRate,len=Math.floor(sr*.9),b=ac.createBuffer(1,len,sr),d=b.getChannelData(0);
+    let lfsr=1,hold=0,v=1;const period=Math.max(1,Math.round(sr/12000));
+    for(let i=0;i<len;i++){
+      if(--hold<=0){hold=period;const bit=(lfsr^(lfsr>>1))&1;lfsr=(lfsr>>1)|(bit<<14);v=lfsr&1?1:-1;}
+      d[i]=v;
+    }
+    return chipNoise=b;
   }
-  function milestone(){[523,659,784,1047].forEach((f,i)=>beep(f,f,.13,.10,'triangle',i*.075))}
+  // Explosão de nave em pixel art: o ruído do chip desce de tom e o volume cai em degraus
+  // (como os 16 níveis de volume dos consoles), com um baque grave por baixo. As grandes
+  // (tanques, chefões e a nave do jogador) duram mais e ganham um segundo estouro.
+  function boom(big=false){
+    if(!soundOn())return;
+    try{const t=ac.currentTime,dur=big?.78:.4,steps=big?14:9,vol=big?.24:.14;
+    const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+    s.buffer=chipBuffer();
+    s.playbackRate.setValueAtTime(big?1:1.35,t);
+    s.playbackRate.exponentialRampToValueAtTime(big?.09:.2,t+dur);
+    f.type='lowpass';f.Q.value=.7;f.frequency.setValueAtTime(big?7000:8000,t);f.frequency.exponentialRampToValueAtTime(big?350:600,t+dur);
+    for(let k=0;k<=steps;k++)g.gain.setValueAtTime(vol*Math.pow(1-k/steps,1.5)+.0001,t+k*dur/steps);
+    s.connect(f);f.connect(g);g.connect(sfx||master);s.start(t,Math.random()*.1);s.stop(t+dur+.02);
+    s.onended=()=>{s.disconnect();f.disconnect();g.disconnect()};
+    beep(big?130:200,big?32:55,big?.5:.24,big?.13:.07,'triangle');
+    if(big){
+      const s2=ac.createBufferSource(),g2=ac.createGain();s2.buffer=chipBuffer();s2.playbackRate.value=.5;
+      g2.gain.setValueAtTime(.0001,t+.16);g2.gain.linearRampToValueAtTime(.1,t+.18);g2.gain.exponentialRampToValueAtTime(.0005,t+.6);
+      s2.connect(g2);g2.connect(sfx||master);s2.start(t+.16,.3);s2.stop(t+.62);s2.onended=()=>{s2.disconnect();g2.disconnect()};
+    }}catch(error){console.warn('Arcade explosion audio',error)}
+  }  function milestone(){[523,659,784,1047].forEach((f,i)=>beep(f,f,.13,.10,'triangle',i*.075))}
   let musicGain=null,musicSource=null,musicBuffer=null,musicStarted=0,trackDuration=180;
   function startMusic(){if(!musicBuffer||closed||closing)return;try{musicSource?.stop()}catch{};musicSource=ac.createBufferSource();musicSource.buffer=musicBuffer;musicSource.loop=true;musicGain=ac.createGain();musicGain.gain.value=0;musicSource.connect(musicGain);musicGain.connect(master);musicStarted=ac.currentTime;musicSource.start();musicGain.gain.setTargetAtTime(.24,ac.currentTime,.35);}
   function finishMusic(){
