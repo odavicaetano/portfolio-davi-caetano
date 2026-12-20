@@ -769,7 +769,8 @@ export function startQRArcade(button){
     // A pressão cresce com o avanço da fase (abates), não com os pontos: antes, o nível máximo
     // chegava antes da metade do caminho e o resto da fase ficava no limite.
     level=1+Math.floor(9*Math.min(1,kills/STAGE_TARGET));invul=Math.max(0,invul-dt);
-    shield=Math.max(0,shield-dt);if(shield<=0&&shieldReserve){shieldReserve=0;shield=8;shieldFade=1;}if(shield<=0&&!shieldReserve)masterTime=Math.max(0,masterTime-dt);if(masterTime<=0)masterFade=Math.max(0,masterFade-dt*2.8);if(shield<=0)shieldFade=Math.max(0,shieldFade-dt*2.8);
+    // O dourado corre sempre; o escudo azul fica parado enquanto ele dura e só então volta a gastar.
+    masterTime=Math.max(0,masterTime-dt);if(masterTime<=0)shield=Math.max(0,shield-dt);if(shield<=0&&shieldReserve){shieldReserve=0;shield=8;shieldFade=1;}if(masterTime<=0)masterFade=Math.max(0,masterFade-dt*2.8);if(shield<=0)shieldFade=Math.max(0,shieldFade-dt*2.8);
     syncStrength();
     if(state==='ready'&&!secretArmed)return;
     const dx=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0);
