@@ -2010,9 +2010,6 @@ html.reurb-theme .section-head { border-bottom-color: transparent; border-image:
   }
 }
 
-/* Troca de identidade no celular (easter-eggs.js, veilTheme): véu na cor nova e troca sem transições por baixo. */
-.theme-veil { position: fixed; inset: 0; z-index: 100; pointer-events: none; opacity: 0; }
-:root.theme-instant, :root.theme-instant *, :root.theme-instant *::before, :root.theme-instant *::after { transition: none !important; }
 
 /* Troca de identidade no computador (easter-eggs.js, animateTheme): o fundo atrás do case fica
    opaco e a página escondida sai do cálculo de estilo enquanto as cores mudam. */

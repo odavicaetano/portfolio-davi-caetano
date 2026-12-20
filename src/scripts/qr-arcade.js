@@ -466,21 +466,21 @@ export function startQRArcade(button){
     if(!hasWeapon)sinceWeapon++;
     if(drops.length>=3)return;
     const needHeart=hurt&&!hasHeart&&sinceHeart>=(critical?4:8);
-    const needWeapon=!hasWeapon&&sinceWeapon>=(powers.length?8:5);
+    const needWeapon=!hasWeapon&&sinceWeapon>=(powers.length?10:6);
     const canGold=masterTime<=0&&elapsed-lastMaster>=40&&!drops.some(d=>d.type==='master');
     const canShield=(!shield||!shieldReserve)&&!drops.some(d=>d.type==='shield');
-    const weaponChance=e.kind>=3?.19:.12;
+    const weaponChance=e.kind>=3?.14:.08;
     if(needHeart)return 'heart';
-    if(canGold&&((lastMaster<0&&kills>=firstGoldAt)||Math.random()<.018))return 'master';
+    if(canGold&&((lastMaster<0&&kills>=firstGoldAt)||Math.random()<.01))return 'master';
     if(needWeapon||e.kind===5){
       const weapon=weaponDrop();
       if(weapon)return weapon;
       if(e.kind===5)return hurt&&!hasHeart?'heart':canShield?'shield':null;
     }
-    if(elapsed-lastDrop<1.2)return;
+    if(elapsed-lastDrop<1.6)return;
     if(hurt&&!hasHeart&&Math.random()<(critical?.26:.15))return 'heart';
     if(!hasWeapon&&powers.length<9&&Math.random()<weaponChance)return weaponDrop();
-    if(canShield&&Math.random()<(shield?.012:.045))return 'shield';
+    if(canShield&&Math.random()<(shield?.008:.03))return 'shield';
     if(!hurt&&!hasHeart&&Math.random()<(e.kind>=3?.13:.09))return 'heart';
   }
   function maybeDrop(e){
@@ -493,11 +493,11 @@ export function startQRArcade(button){
     }else{
       if(drops.length>=3)return;
       const roll=Math.random(),heartChance=e.kind===5?.20:e.kind>=3?.10:e.kind>=1?.07:.05;
-      const powerChance=e.kind===5?1:e.kind>=3?.15:e.kind>=1?.10:.075;
+      const powerChance=e.kind===5?1:e.kind>=3?.12:e.kind>=1?.08:.06;
       if(lives<MAX_LIVES&&roll<heartChance)type='heart';
-      else if(masterTime<=0&&elapsed-lastMaster>=40&&!drops.some(d=>d.type==='master')&&((lastMaster<0&&kills>=firstGoldAt)||roll>.982))type='master';
+      else if(masterTime<=0&&elapsed-lastMaster>=40&&!drops.some(d=>d.type==='master')&&((lastMaster<0&&kills>=firstGoldAt)||roll>.99))type='master';
       else if(!drops.some(d=>d.type==='shield')&&(shield<=0?roll<heartChance+.035:shieldReserve===0&&roll<.008))type='shield';
-      else if(e.kind===5||(elapsed-lastDrop>2.2&&roll<(lives<MAX_LIVES?heartChance:0)+powerChance)){
+      else if(e.kind===5||(elapsed-lastDrop>2.8&&roll<(lives<MAX_LIVES?heartChance:0)+powerChance)){
         type=weaponDrop()||(lives<MAX_LIVES&&!drops.some(d=>d.type==='heart')?'heart':shield<=0&&!drops.some(d=>d.type==='shield')?'shield':null);
       }
       // Com a vida cheia, o coração de bônus só entra se nenhum outro item saiu.
@@ -527,6 +527,16 @@ export function startQRArcade(button){
   function resetWaves(){
     wave=streak=swarmWave=swarmClock=afterglow=0;sideSign=1;lastKill=-10;lastSwarmSound=-1;
   }
+  function spawnBee(intensity){
+    const kind=Math.floor(Math.random()*3),size=14+kind*2+Math.floor(Math.random()*3),r=size/2;
+    const spec={...enemySpecs[kind],size,hp:1+Math.round(intensity*1.5),speed:0,points:10};
+    const roll=Math.random(),side=roll<.3?-1:roll<.6?1:0;
+    const x=side<0?-r-rand(2,20):side>0?W+r+rand(2,20):rand(r,W-r);
+    const y=side?rand(-r,H*.45):-r-rand(2,30);
+    const speed=rand(78,118)*(mobile?.9:1),a=Math.atan2(player.y-y,player.x-x)+rand(-.6,.6);
+    enemies.push({x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,speed,base:rand(0,6.28),buzz:rand(5,9),homing:rand(.9,1.6),
+      age:0,kind,mini:true,spec,orbital:false,orbs:null,swarm:true,bee:true,visible:0,hp:spec.hp,v:0,fire:9,angle:0,hit:0});
+  }
   function addWave(kind,spec,count,side,curve,mini=false,orbital=false,swarm=false){
     const r=spec.size/2;
     const focus=swarm||count>1||Math.random()<.4;
@@ -546,16 +556,12 @@ export function startQRArcade(button){
     if(!gold)afterglow=Math.max(0,afterglow-dt);
     const intensity=gold?1:afterglow/1.6;
     if(intensity>0){
+      // Enxame: cada nave entra sozinha, de um ponto e num instante próprios, e persegue a nave
+      // em zigue-zague, como abelhas. Mais densas no auge do poder dourado, rareando no fim.
       swarmClock-=dt;
-      const room=(mobile?27:38)-enemies.length-goldWave;
-      if(swarmClock<=0&&room>0){
-        // Enxame em formação: filas que entram em arco, alternando os lados e o topo.
-        const count=Math.min(room,Math.ceil((3+swarmWave%2+(W>600?1:0))*intensity));
-        const kind=swarmWave%3,from=[1,-1,0][swarmWave%3];
-        const spec={...enemySpecs[kind],size:16+kind*2,hp:1+Math.ceil(intensity*2),speed:72+kind*6,points:10};
-        addWave(kind,spec,count,from,true,true,false,true);
-        swarmWave++;swarmClock=.62+(1-intensity)*.7;
-      }
+      let room=(mobile?24:34)-enemies.length-goldWave;
+      while(swarmClock<=0&&room-->0){spawnBee(intensity);swarmWave++;swarmClock+=rand(.06,.16)/Math.max(.35,intensity);}
+      if(swarmClock<0)swarmClock=0;
     }
     if(spawn>0)return;
     const plan=wavePlan(power,streak,level,W,enemies.length);
@@ -623,6 +629,16 @@ export function startQRArcade(button){
     const g=trophyCanvas.getContext('2d'),frameIndex=Math.floor(trophySpin/(Math.PI*2)*trophyArt.length)%trophyArt.length;
     g.clearRect(0,0,40,40);g.drawImage(trophyArt[frameIndex],0,0);
   }
+  // Placa que leva o tiro: sobe um pouco, acelera para o lado e cai girando (abertura e vitória).
+  function flyAway(el,dir,rect,spin){if(quiet||!el.animate){el.remove();return}const frames=[],n=72,duration=1550,dist=dir*Math.min(innerWidth*.6,520),drop=innerHeight-rect.top+40,lift=Math.min(120,innerHeight*.14);for(let k=0;k<=n;k++){const t=k/n,x=dist*(1-Math.pow(1-t,1.7)),y=-lift*2*t+(drop+lift*2)*t*t,angle=spin*(.25*t+.75*t*t);frames.push({offset:t,transform:'translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) rotate('+angle.toFixed(1)+'deg) scale('+(1-.14*t).toFixed(3)+')',opacity:t<.5?1:Math.max(0,1-(t-.5)/.5)});}el.animate(frames,{duration,easing:'linear',fill:'forwards'}).finished.then(()=>el.remove()).catch(()=>el.remove())}
+  // Cópia solta da placa de mensagem, na mesma posição e com o mesmo fundo.
+  function looseMessage(){
+    const r=message.getBoundingClientRect(),back=message.cloneNode(true);
+    back.querySelector('button')?.remove();back.removeAttribute('role');back.setAttribute('aria-hidden','true');
+    back.style.cssText='position:fixed;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;transform:none;margin:0;z-index:8;pointer-events:none';
+    back.style.backgroundColor=getComputedStyle(message).backgroundColor;
+    overlay.append(back);return {back,r};
+  }
   function exitInterface(victory){
     if(quiet)return;
     const duration=victory?760:350;
@@ -634,7 +650,8 @@ export function startQRArcade(button){
         // Na vitória o placar espera o troféu chegar à taça da barra de progresso.
         {duration,delay:victory?2500+i*70:i*18,easing:'ease-in-out',fill:'forwards'});
     });
-    if(!message.hidden)message.animate([
+    // Na vitória a placa é derrubada pelo tiro (endVictory); aqui só a saída comum.
+    if(!message.hidden&&!victory)message.animate([
       {translate:'0 0',opacity:1},
       {translate:'0 -24px',opacity:0}
     ],{duration:victory?880:380,easing:'ease-in-out',fill:'forwards'});
@@ -653,6 +670,8 @@ export function startQRArcade(button){
       trophyCanvas.style.cssText='position:absolute;left:'+(tr.left-or.left)+'px;top:'+(tr.top-or.top)+'px;width:'+tr.width+'px;height:'+tr.height+'px;z-index:20;pointer-events:none;image-rendering:pixelated';
       overlay.append(trophyCanvas);startButton.style.visibility='hidden';
       trophySpeed=16;
+      // A placa de trás leva o tiro e cai para o lado, como a placa do início.
+      {const {back,r}=looseMessage();message.style.visibility='hidden';flyAway(back,-1,r,-75);}
       const x=(tr.left+tr.width/2-cr.left)*W/cr.width,y=(tr.top+tr.height/2-cr.top)*H/cr.height;
       for(let i=0;i<70;i++)particles.push({x,y,vx:rand(-85,85),vy:rand(-95,15),life:rand(1.6,3),color:['#ffe28a','#00d084','#bcffd6'][i%3],size:i%3+1});
       const target=cup?.getBoundingClientRect();
@@ -789,7 +808,7 @@ export function startQRArcade(button){
         overlay.append(back,clone);
         // Os dois pedaços do painel saem em arco suave, sem quicar: sobem um pouco, aceleram
         // para os lados e caem girando, desaparecendo na segunda metade do percurso.
-        const fly=(el,dir,rect,spin)=>{if(quiet||!el.animate){el.remove();return}const frames=[],n=72,duration=1550,dist=dir*Math.min(innerWidth*.6,520),drop=innerHeight-rect.top+40,lift=Math.min(120,innerHeight*.14);for(let k=0;k<=n;k++){const t=k/n,x=dist*(1-Math.pow(1-t,1.7)),y=-lift*2*t+(drop+lift*2)*t*t,angle=spin*(.25*t+.75*t*t);frames.push({offset:t,transform:'translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) rotate('+angle.toFixed(1)+'deg) scale('+(1-.14*t).toFixed(3)+')',opacity:t<.5?1:Math.max(0,1-(t-.5)/.5)});}el.animate(frames,{duration,easing:'linear',fill:'forwards'}).finished.then(()=>el.remove()).catch(()=>el.remove())};fly(clone,1,br,160);fly(back,-1,r,-75);reset(true);spawn=1.65;boom(true);return;}if(b.y<0)bullets.splice(i,1);}return;
+        const fly=flyAway;fly(clone,1,br,160);fly(back,-1,r,-75);reset(true);spawn=1.65;boom(true);return;}if(b.y<0)bullets.splice(i,1);}return;
     }
     spawn-=dt;
     if(kills>=STAGE_TARGET&&!finalBoss){
@@ -848,20 +867,29 @@ export function startQRArcade(button){
       const e=enemies[i],spec=e.spec,radius=spec.size/2;
       const fromX=oldX-e.x,fromY=oldY-e.y;
       e.age+=dt;e.hit=Math.max(0,e.hit-dt);
-      e.y+=e.v*dt;
+      if(e.bee){
+        // Abelha: puxa para a nave com inércia e zigue-zague lateral; depois de passar, segue reto.
+        const dx=player.x-e.x,dy=player.y-e.y,dist=Math.hypot(dx,dy)||1;
+        if(e.age<e.homing*3&&dy>-20){
+          const wob=Math.sin(e.age*e.buzz+e.base)*.9,tx=dx/dist,ty=dy/dist,k=1-Math.exp(-dt*e.homing*2.2);
+          e.vx+=((tx-ty*wob)*e.speed-e.vx)*k;e.vy+=((ty+tx*wob)*e.speed-e.vy)*k;
+        }
+        e.x+=e.vx*dt;e.y+=e.vy*dt;
+        if(e.x< -40||e.x>W+40||(e.y< -70&&e.age>2)){enemies.splice(i,1);continue;}
+      }else{e.y+=e.v*dt;
       if(e.route)advanceEntry(e,W);
       else{
         const sway=e.kind===1?42:e.kind===2?48:e.kind===4?34:18;
         const aim=e.kind===4?clamp((player.x-e.x)*.4,-25,25):0;
         e.x=clamp(e.x+(Math.sin(e.age*(e.kind===2?3.5:2)+e.base)*sway+aim)*dt,radius,W-radius);
-      }
+      }}
       if(e.x>=radius&&e.x<=W-radius&&e.y>=radius)e.visible=(e.visible||0)+dt;
       if(e.swarm&&masterTime<=0)e.hp=Math.min(e.hp,1+Math.round(afterglow*1.25));
       if(e.kind===1&&!quiet)e.angle+=dt*2.1;
       if(e.kind===5&&e.y>H*.24)e.y=H*.24;
       if(applyShieldContact(i,fromX,fromY,dt))continue;
       if(e.y>H+radius){enemies.splice(i,1);continue}
-      if(Math.abs(e.x-player.x)<radius+9&&Math.abs(e.y-player.y)<radius+10){if(e.kind!==5)enemies.splice(i,1);lose();continue}
+      if(Math.abs(e.x-player.x)<radius+9&&Math.abs(e.y-player.y)<radius+10){if(e.swarm&&masterTime>0){destroyEnemy(i,'shot');continue;}if(e.kind!==5)enemies.splice(i,1);lose();continue}
       if(e.swarm||!e.visible)continue;
       e.fire-=dt;
       const spinner=e.kind===1,limit=mobile?32:56;
@@ -903,16 +931,16 @@ export function startQRArcade(button){
             return;
           }
           blueExplosion(x,y,impact.kind?12:8);
-          const heartChance=(mobile||lives===MAX_LIVES) ? .02 : lives===1 ? .06 : .035;
+          const heartChance=lives===MAX_LIVES ? .006 : lives===1 ? .03 : .015;
           if(drops.length<3&&!drops.some(d=>d.type==='heart')&&Math.random()<heartChance){
             drops.push({type:'heart',x,y,age:0,phase:Math.random()*6.28});
           }
-          // A cada parte do QR destruída cai uma arma (ou escudo), para recuperar o poder
-          // perdido durante a batalha.
+          // Uma arma só cai quando a nave está quase sem poder, no máximo a cada grande parte
+          // do QR destruída; o escudo, só na última vida. A batalha continua sendo um desafio.
           q.loot=(q.loot||0)+removed.length;
-          if(q.loot>=230&&drops.length<3){
+          if(q.loot>=480&&drops.length<2){
             q.loot=0;
-            const t=weaponDrop()||(!shield&&!drops.some(d=>d.type==='shield')?'shield':null);
+            const t=powers.length<2?weaponDrop():lives===1&&!shield&&!drops.some(d=>d.type==='shield')?'shield':null;
             if(t)drops.push({type:t,x,y,age:0,phase:Math.random()*6.28});
           }
           if(elapsed-lastBlueSound>.1){
@@ -942,6 +970,7 @@ export function startQRArcade(button){
     const spec=e.spec,size=spec.size;
     ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y));
     if(e.angle)ctx.rotate(spinnerAngle(e));
+    else if(e.bee)ctx.rotate(clamp(-e.vx/(e.speed||1),-1,1)*.5);
     // Dano: a silhueta pisca em branco nos primeiros quadros do impacto.
     const art=e.hit>.05?enemyFlash:enemyArt;
     if(e.orbital){ctx.drawImage(art[4],-size*.29,-size*.29,size*.58,size*.58);for(let k=0;k<3;k++)if(e.orbs[k]>0){const a=e.age*2+k*Math.PI*2/3,x=Math.cos(a)*size*.38,y=Math.sin(a)*size*.38;rect(x-5,y-3,10,6,'#006f43');rect(x-3,y-5,6,10,'#00a663');rect(x-2,y-2,4,4,'#bcffd6');}}else ctx.drawImage(art[e.kind],-size/2,-size/2,size,size);

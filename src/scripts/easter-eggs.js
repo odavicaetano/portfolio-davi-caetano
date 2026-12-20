@@ -5,7 +5,7 @@
 //               original, para fora da tela. Depois traz tudo de volta.
 //   'apito'     RMS Titanic: o timão gira e toca a gravação do apito usada no museu virtual.
 // Nada aqui altera o conteúdo: só transformações temporárias, desfeitas no fim.
-import { startQRArcade, stopQRArcade, prepareQRArcade } from './qr-arcade.js?v=mix-20261220';
+import { startQRArcade, stopQRArcade, prepareQRArcade } from './qr-arcade.js?v=abelhas-20261220';
 import { shipIcon } from './qr-arcade-art.js?v=originais-20261219';
 import { drawAnt } from './ant-art.js';
 import portraitMidi from '../data/portrait-midi.js';
@@ -65,7 +65,7 @@ globalThis.portfolioPaint = {
   mix: (name = 'minas') => weights[name] ? weightNow(weights[name]) : 0,
 };
 
-let themeBusy = false, pendingStyle = null;
+let themeBusy = false, pendingStyle = null, pressToggled = false;
 function finishTheme() {
   themeBusy = false;
   const button = pendingStyle;
@@ -80,19 +80,16 @@ function setTheme(next, btn) {
   const morph = !quiet && (press || prev === 'reurb' || next === 'reurb'); // muda forma e tipografia, não só cor
   const paint = !quiet && (prev === 'minas' || next === 'minas') && btn.dataset.egg === 'minas-palette';
   const delay = quiet ? 0 : 150, dur = quiet ? 500 : morph ? 2600 : 2200;
-  // Celular: trocar ~30 cores do site inteiro quadro a quadro obriga a redesenhar a página toda
-  // a cada quadro, e os blocos que o aparelho não termina a tempo aparecem pretos. Lá a troca
-  // acontece de uma vez, por baixo de um véu na cor da identidade nova (ver veilTheme).
-  const lite = !quiet && reurbMobile();
-  themeBusy = btn.dataset.egg; if (!morph && !lite) setTimeout(finishTheme, quiet ? 500 : 1500);
+  themeBusy = btn.dataset.egg; if (!morph) setTimeout(finishTheme, quiet ? 500 : 1500);
   for (const k of Object.keys(weights)) Object.assign(weights[k], { from: weightNow(weights[k]), to: k === next ? 1 : 0, t0: performance.now() + delay, dur });
 
   btn.classList.remove('is-painting'); void btn.offsetWidth; btn.classList.add('is-painting');
   setTimeout(() => btn.classList.remove('is-painting'), 900);
   if (paint) paintStrokes(btn, next === 'minas' ? MINAS_INK : PETROL_INK);
   const fonts = next === 'titanic' ? loadPressFonts() : next === 'reurb' ? loadReurbFonts() : Promise.resolve();
-  if (press && morph && !lite) root.classList.add('press-changing');
-  if (morph && !lite && prev === 'titanic' && !next) root.classList.add('press-return');
+  if (press) pressToggled = true; // ao fechar o case, a página volta ao início (ver bindEasterEggs)
+  if (press && morph) root.classList.add('press-changing');
+  if (morph && prev === 'titanic' && !next) root.classList.add('press-return');
   const apply = () => {
     // Uma identidade escolhida pelo visitante encerra a cor temporária do arcade.
     root.classList.remove('qr-arcade-theme', 'qr-arcade-return');
@@ -108,39 +105,17 @@ function setTheme(next, btn) {
     document.querySelectorAll('[data-egg="reurb"]').forEach(b => { const on = next === 'reurb'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', houseLabel(on)); b.title = houseLabel(on); });
   };
   const meta = () => { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = THEME_COLOR[next]; };
-  if (lite) { veilTheme(next, btn, apply, meta, fonts, paint ? 650 : prev === 'reurb' || next === 'reurb' ? 900 : 350).finally(finishTheme); return; }
   if (morph) animateTheme(btn, apply, fonts, !press).then(meta).finally(() => {
     root.classList.remove('press-changing', 'press-return', 'theme-dim', 'theme-behind-off');
     finishTheme();
   });
-  else { setTimeout(apply, delay); setTimeout(meta, quiet ? 0 : dur * .6); }
-}
-// Troca de identidade no celular: o véu entra (já na cor do fundo novo), a página troca de uma vez
-// sem transições por baixo dele, o aparelho tem dois quadros para redesenhar tudo e o véu sai.
-// Fica abaixo das pinceladas, da casinha e dos confetes, que continuam à vista.
-async function veilTheme(next, btn, apply, meta, fonts, wait = 0) {
-  const root = document.documentElement;
-  await Promise.race([fonts, new Promise(r => setTimeout(r, 900))]);
-  if (wait) await new Promise(r => setTimeout(r, wait)); // deixa a pincelada, a casinha ou o timão aparecerem antes
-  const veil = document.createElement('div');
-  veil.className = 'theme-veil'; veil.setAttribute('aria-hidden', 'true');
-  veil.style.background = THEME_COLOR[next];
-  (btn.closest('dialog[open]') || document.body).append(veil);
-  // Cada etapa tem tempo-limite: com a aba em segundo plano as animações param, e a troca não pode travar.
-  const settle = (anim, ms) => Promise.race([anim.finished, new Promise(r => setTimeout(r, ms + 250))]);
-  try {
-    await settle(veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'ease-in', fill: 'forwards' }), 280);
-    root.classList.add('theme-instant');
-    apply(); meta();
-    void getComputedStyle(root).color;
-    await Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), new Promise(r => setTimeout(r, 120))]);
-    root.classList.remove('theme-instant');
-    await settle(veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 560, easing: 'ease-out', fill: 'forwards' }), 560);
-  } catch {
-    apply(); meta();
-  } finally {
-    root.classList.remove('theme-instant');
-    veil.remove();
+  else {
+    // Pincel de Minas: a mesma economia da troca de forma (fundo do case opaco e página
+    // escondida fora do cálculo enquanto as cores assentam). No celular é o que evita blocos pretos.
+    const surface = !quiet && btn.closest('dialog[open]');
+    if (surface) { root.classList.add('theme-dim'); setTimeout(() => root.classList.add('theme-behind-off'), 380); }
+    setTimeout(apply, Math.max(delay, surface ? 400 : 0)); setTimeout(meta, quiet ? 0 : dur * .6);
+    if (surface) setTimeout(() => { root.classList.remove('theme-behind-off'); requestAnimationFrame(() => root.classList.remove('theme-dim')); }, 400 + 3300);
   }
 }
 const toggleMinasPalette = btn => {
@@ -1104,6 +1079,13 @@ async function playWhistle(btn) {
 }
 
 export function bindEasterEggs(root) {
+  // Jornal do Titanic: depois de ligar ou desligar o efeito, fechar o case leva a página de volta
+  // ao início, para o visitante ver o portfólio inteiro na nova edição desde a abertura.
+  root.addEventListener('close', () => {
+    if (!pressToggled) return;
+    pressToggled = false;
+    setTimeout(() => scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' }), 80);
+  });
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-egg]');
     if (!b) return;
